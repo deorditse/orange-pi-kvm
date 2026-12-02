@@ -1,0 +1,13 @@
+[Unit]
+Description=Orange Pi KVM USB HID gadget
+After=sys-kernel-config.mount
+Before=opikvm.service
+ConditionPathExists=/sys/kernel/config
+
+[Service]
+Type=oneshot
+ExecStart=/opt/orange-pi-kvm/scripts/setup_hid_gadget.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

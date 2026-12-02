@@ -1,0 +1,30 @@
+[Unit]
+Description=Orange Pi browser KVM
+After=opikvm-gadget.service opikvm-network.service opikvm-video.service
+Wants=opikvm-gadget.service opikvm-network.service opikvm-video.service
+
+[Service]
+Type=simple
+User=opikvm
+Group=opikvm
+SupplementaryGroups=video
+EnvironmentFile=/etc/opikvm.env
+Environment=PYTHONPATH=/opt/orange-pi-kvm/src
+ExecStart=/opt/orange-pi-kvm/.venv/bin/python -m opikvm
+Restart=on-failure
+RestartSec=2
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectKernelLogs=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+ReadWritePaths=/etc/opikvm /etc/opikvm.env /run
+
+
+[Install]
+WantedBy=multi-user.target

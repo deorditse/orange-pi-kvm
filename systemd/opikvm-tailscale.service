@@ -1,0 +1,19 @@
+[Unit]
+Description=Orange Pi KVM Tailscale status coordinator
+After=tailscaled.service opikvm-network.service
+Wants=tailscaled.service opikvm-network.service
+
+[Service]
+Type=simple
+User=opikvm
+Group=opikvm
+ExecStart=/opt/orange-pi-kvm/scripts/tailscale_monitor.sh
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

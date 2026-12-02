@@ -1,0 +1,29 @@
+[Unit]
+Description=Orange Pi KVM HDMI capture worker
+After=local-fs.target
+
+[Service]
+Type=simple
+User=opikvm
+Group=opikvm
+SupplementaryGroups=video
+EnvironmentFile=/etc/opikvm.env
+Environment=PYTHONPATH=/opt/orange-pi-kvm/src
+ExecStart=/opt/orange-pi-kvm/.venv/bin/python -m opikvm.video_worker
+Restart=always
+RestartSec=2
+RuntimeDirectory=opikvm
+RuntimeDirectoryMode=0775
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/run/opikvm
+
+[Install]
+WantedBy=multi-user.target

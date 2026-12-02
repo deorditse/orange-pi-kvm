@@ -1,0 +1,19 @@
+[Unit]
+Description=Orange Pi KVM Wi-Fi setup and recovery
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/opikvm.env
+Environment=PYTHONPATH=/opt/orange-pi-kvm/src
+ExecStart=/opt/orange-pi-kvm/.venv/bin/python -m opikvm.network_service
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/etc/NetworkManager/system-connections /run/NetworkManager
+
+[Install]
+WantedBy=multi-user.target
