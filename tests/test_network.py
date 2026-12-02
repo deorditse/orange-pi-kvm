@@ -38,6 +38,9 @@ class NetworkManagerTests(unittest.TestCase):
         flat = " ".join(" ".join(command) for command in commands)
         self.assertIn("192.168.4.1/24", flat)
         self.assertIn("12345678", flat)
+        self.assertIn("802-11-wireless-security.proto rsn", flat)
+        self.assertIn("802-11-wireless-security.pairwise ccmp", flat)
+        self.assertIn("802-11-wireless-security.group ccmp", flat)
 
     def test_connect_uses_argument_array_and_redacts_password(self):
         runner = FakeRunner([""])

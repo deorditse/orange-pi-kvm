@@ -113,6 +113,9 @@ class NetworkManager:
             "ipv4.method", "shared", "ipv4.addresses", self.setup_address,
             "ipv6.method", "disabled", "802-11-wireless.mode", "ap", "802-11-wireless.band", "bg",
             "802-11-wireless-security.key-mgmt", "wpa-psk", "802-11-wireless-security.psk", self.setup_password,
+            "802-11-wireless-security.proto", "rsn",
+            "802-11-wireless-security.pairwise", "ccmp",
+            "802-11-wireless-security.group", "ccmp",
             "connection.autoconnect", "no",
         ], secret=True)
 
