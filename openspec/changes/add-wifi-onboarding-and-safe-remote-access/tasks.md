@@ -97,6 +97,7 @@
 - [x] 13.4 Verify all Pydantic models import and API tests run on the board's actual Python 3.9.2; use supported runtime-inspected typing instead of relying only on future annotations
 - [ ] 13.5 Resolve brief watchdog-lock contention without discarding accepted network handoffs, grant in-progress DHCP a bounded grace period, recognize generated Wi-Fi profiles and show manual connected LAN as ready; verify deterministic lock/clock/parser/DOM tests
 - [ ] 13.6 Verify root-controlled atomic runtime.env migration and writable-directory sandbox behavior, secret-safe diagnostics, and reset/removal of generated project-only profiles; rerun original negative fixtures and fresh acceptance review
+- [ ] 13.7 Correct implicit NoNewPrivileges on systemd 247 for the sudo-helper web boundary; retain unprivileged UID, filesystem/cgroup protections and the root command allowlist, and verify an actual sandbox helper call plus deployed process NoNewPrivs
 
 ## Revision Notes
 

@@ -107,6 +107,10 @@ HID device nodes, UDC state, selected UVC device, NetworkManager state, Tailscal
 6. Verify setup AP, onboarding, Wi-Fi, Tailscale, HID, video, and recovery on hardware.
 7. Rollback by disabling new units and restoring the previous `/opt/orange-pi-kvm`, env file, and service files; the uninstall path must not delete unrelated network profiles.
 
+### systemd 247 privilege-transition compatibility
+
+The chosen web boundary is an unprivileged `opikvm` process invoking only a fixed root-owned sudo helper. On systemd 247 several hardening switches implicitly set kernel NoNewPrivs even when `systemctl show` reports `NoNewPrivileges=no`: ProtectKernelTunables, ProtectKernelModules, ProtectKernelLogs, RestrictSUIDSGID, LockPersonality and MemoryDenyWriteExecute are incompatible with that deliberate transition. Omit those switches from the web unit only; preserve User/Group, ProtectSystem=strict, ProtectHome, PrivateTmp, ProtectControlGroups and narrow writable directories. Other services which do not use sudo retain their own hardening. Validate the actual `/proc/PID/status` and a sandboxed helper invocation, not only unit text or systemctl's configured-value report.
+
 ### Automatic update architecture
 
 Use a boot oneshot plus a NetworkManager infrastructure `up` dispatcher hook to enqueue the same updater. A lock coalesces overlapping triggers; a successful current-SHA check does not restart services. Offline triggers have bounded network timeouts and are nonfatal; no periodic polling is required by this scope. Dispatcher hooks enqueue work rather than blocking NetworkManager. Updater restart must not recursively trigger an endless update loop.

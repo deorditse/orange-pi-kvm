@@ -16,13 +16,11 @@ RestartSec=2
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ProtectKernelTunables=true
-ProtectKernelModules=true
 ProtectControlGroups=true
-ProtectKernelLogs=true
-RestrictSUIDSGID=true
-LockPersonality=true
-MemoryDenyWriteExecute=true
+# The fixed sudo helper is the intentional privilege boundary. On systemd 247
+# syscall hardening (including ProtectKernel* and RestrictSUIDSGID) implicitly
+# enables NoNewPrivileges, even when systemctl show reports the configured "no".
+NoNewPrivileges=false
 ReadWritePaths=/etc/opikvm /etc/NetworkManager/system-connections /run/opikvm /run/opikvm-network.lock
 
 

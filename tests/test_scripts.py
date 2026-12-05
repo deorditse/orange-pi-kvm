@@ -1,4 +1,5 @@
 import sys
+import configparser
 import unittest
 from pathlib import Path
 
@@ -7,6 +8,23 @@ sys.path.insert(0, str(ROOT / "src"))
 
 
 class PlatformFilesTests(unittest.TestCase):
+    def test_web_sudo_boundary_does_not_implicitly_enable_no_new_privileges(self):
+        unit = configparser.ConfigParser(interpolation=None)
+        unit.read(ROOT/'systemd/opikvm.service')
+        service = unit['Service']
+        self.assertEqual(service['User'], 'opikvm')
+        self.assertEqual(service['ProtectSystem'], 'strict')
+        self.assertEqual(service['ProtectHome'], 'true')
+        self.assertEqual(service['ProtectControlGroups'], 'true')
+        boolean_guards = ['NoNewPrivileges','PrivateDevices','ProtectKernelTunables',
+                          'ProtectKernelModules','ProtectKernelLogs','ProtectClock',
+                          'MemoryDenyWriteExecute','RestrictRealtime','RestrictSUIDSGID',
+                          'DynamicUser','LockPersonality']
+        for key in boolean_guards:
+            self.assertIn(service.get(key, 'false').lower(), ['false','no','0'], key+' prevents the intended sudo helper transition on systemd 247')
+        for key in ['SystemCallFilter','SystemCallArchitectures','RestrictAddressFamilies','RestrictNamespaces']:
+            self.assertFalse(service.get(key, '').strip(), key+' implicitly enables NoNewPrivileges')
+
     def test_install_has_setup_contract_and_no_reverse_tunnel(self):
         text = (ROOT / "scripts/install.sh").read_text()
         for value in ("OrangePi-KVM-Setup", "12345678", "192.168.4.1", "tailscale.com/install.sh"):
