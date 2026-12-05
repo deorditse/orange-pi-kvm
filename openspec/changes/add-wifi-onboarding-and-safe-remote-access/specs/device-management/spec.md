@@ -56,3 +56,19 @@ The authenticated settings page SHALL provide Wi-Fi scanning and replacement, ho
 #### Scenario: Credential replacement
 - **WHEN** an authenticated user supplies current credentials and valid replacement credentials
 - **THEN** replacement is atomic, defaults remain disabled, and the page explains how to reauthenticate
+
+### Requirement: Minimal everyday dashboard
+The normal dashboard SHALL prioritize only the remote screen and explicit connect/disconnect and fullscreen actions. Settings SHALL be reachable through one clearly labelled control. Technical component states, service names, update SHAs, video tuning and administrative actions SHALL remain available under closed-by-default advanced settings rather than competing with everyday control. Interface copy SHALL use short, plain Russian labels and actionable empty/error states. Simplification SHALL NOT remove authentication, provisioning safeguards, network recovery or input-release behavior.
+
+#### Scenario: Everyday use
+- **WHEN** a configured user opens the application through LAN or Tailscale
+- **THEN** the remote screen and primary connection action are immediately apparent without a technical status grid, service selector, Git revision or default-credential instructions on the main surface
+- **AND** opening settings or disconnecting releases held input and relinquishes the input socket
+
+#### Scenario: Missing capture or unfinished setup
+- **WHEN** hardware capture is absent or local provisioning is incomplete
+- **THEN** the interface presents one understandable next step instead of a wall of diagnostics, and unfinished provisioning remains isolated from KVM input
+
+#### Scenario: Less frequently used settings
+- **WHEN** the user opens settings and expands advanced options
+- **THEN** existing diagnostics, video tuning, revision status and confirmed administrative operations are still accessible

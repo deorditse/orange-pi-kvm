@@ -1,5 +1,5 @@
 (()=>{
-const $=id=>document.getElementById(id),screen=$("screen"),status=$("status");let socket,buttons=0,onboardingComplete=false;
+const $=id=>document.getElementById(id),screen=$("screen"),status=$("status");let socket,cadChannel,cadTimer,buttons=0,onboardingComplete=false,streamFailed=false;
 const api = async (url, options = {}) => {
   const response = await fetch(url, {cache: "no-store", ...options,
     headers: {"Content-Type": "application/json", ...(options.headers || {})}});
@@ -12,21 +12,28 @@ const api = async (url, options = {}) => {
   return data;
 };
 const send=m=>{if(socket?.readyState===WebSocket.OPEN){socket.send(JSON.stringify(m));return true}status.textContent="Нет канала управления";status.className="bad";return false};
+const connectionUI = () => {
+  const active = Boolean(socket && socket.readyState < 2);
+  $("capture").textContent = active ? "Отключиться" : "Подключиться";
+  $("cad").disabled = !onboardingComplete || Boolean(cadChannel);
+};
 const connect = () => {
   const channel = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/input`);
   socket = channel;
-  channel.onopen = () => { status.textContent = "Канал управления подключён"; status.className = "ok"; };
+  connectionUI();
+  channel.onopen = () => { if (socket !== channel) return; status.textContent = "Управление подключено"; status.className = "ok"; connectionUI(); };
   channel.onmessage = event => {
+    if (socket !== channel) return;
     try {
       const message = JSON.parse(event.data);
-      if (!message.ok && message.error) { status.textContent = message.error; status.className = "bad"; }
+      if (!message.ok && message.error) { $("technicalDetails").textContent = message.error; status.textContent = "Управление недоступно. Проверьте подключение USB к компьютеру."; status.className = "bad"; }
     } catch { status.textContent = "Ошибка канала управления"; }
   };
   channel.onclose = event => {
     if (socket !== channel) return;
     socket = undefined;
     leaveControl();
-    status.textContent = event.code === 4429 ? "Другая сессия управляет устройством. Повторите захват после её завершения." : "Канал управления закрыт. Нажмите «Захватить мышь» для повторного подключения.";
+    status.textContent = event.code === 4429 ? "Устройством уже управляет другой пользователь. Попробуйте позже." : "Связь закрыта. Нажмите «Подключиться», чтобы повторить.";
     status.className = "bad";
   };
 };
@@ -43,8 +50,17 @@ const refresh = async () => {
     const s = await api("/api/status");
     onboardingComplete = Boolean(s.onboarding_complete);
     ["remoteSettings", "deviceSettings", "videoSettings", "updateSettings"].forEach(id => $(id).hidden = !onboardingComplete);
-    ["setupForm", "setupNote", "bootstrapForm"].forEach(id => $(id).hidden = onboardingComplete);
-    ["capture", "cad", "fullscreen"].forEach(id => $(id).disabled = !onboardingComplete);
+    ["setupForm", "setupNote"].forEach(id => $(id).hidden = onboardingComplete);
+    $("bootstrapForm").hidden = true;
+    $("setupNote").hidden = onboardingComplete || s.network?.mode !== "setup";
+    $("backToScreen").hidden = !onboardingComplete;
+    $("settingsTitle").textContent = onboardingComplete ? "Настройки" : "Настройка устройства";
+    ["capture", "fullscreen"].forEach(id => $(id).disabled = !onboardingComplete);
+    $("wifiForm").hidden = !onboardingComplete;
+    $("advancedSettings").hidden = !onboardingComplete;
+    $("screenAdvanced").hidden = !onboardingComplete;
+    connectionUI();
+    if (!socket) { status.textContent = onboardingComplete ? "Готово к подключению" : "Завершите настройку устройства"; status.className = ""; }
 
     mark("keyboardState", "Клавиатура", s.keyboard);
     mark("mouseState", "Мышь", s.mouse);
@@ -55,6 +71,7 @@ const refresh = async () => {
     catch (error) { /* No previous transaction or offline; keep last known result. */ }
     const ts = s.tailscale || {};
     $("tailscaleStatus").textContent = [ts.connected ? "Подключён" : (ts.state || "Недоступен"), ts.dns_name, ...(ts.ips || []), ts.error].filter(Boolean).join(" · ");
+    $("tailscaleSummary").textContent = ts.connected ? "Подключён" : "Не подключён";
     if (onboardingComplete) {
       try {
         const update = await api("/api/updates/status");
@@ -63,8 +80,8 @@ const refresh = async () => {
         $("updateStatus").textContent = `Статус обновлений недоступен: ${error.message}`;
       }
     }
-    $("captureNotice").hidden = Boolean(s.video && s.video_service && onboardingComplete);
-    $("captureNotice").textContent = !onboardingComplete ? "HDMI и управление доступны после локальной настройки." : !s.video ? "HDMI capture отсутствует: подключите USB UVC захват. Наличие Cedrus /dev/video0 не означает HDMI capture. Настройки и USB HID доступны независимо." : "Видеосервис недоступен; остальные настройки продолжают работать.";
+    $("captureNotice").hidden = Boolean(s.video && s.video_service && onboardingComplete && !streamFailed);
+    $("captureNotice").textContent = !onboardingComplete ? "Завершите настройку, чтобы открыть экран." : !s.video ? "Нет изображения. Подключите устройство захвата HDMI." : "Не удалось получить изображение. Проверьте подключение HDMI.";
     if (s.video && s.video_service && onboardingComplete) {
       if (!$("video").src) $("video").src = "/stream.mjpeg";
     } else {
@@ -89,7 +106,8 @@ const refresh = async () => {
     tab.classList.toggle("attention", !onboardingComplete);
     if (!onboardingComplete && !tab.classList.contains("active")) tab.click();
   } catch (error) {
-    status.textContent = `Статус недоступен: ${error.message}`; status.className = "bad";
+    $("technicalDetails").textContent = error.message;
+    status.textContent = "Нет связи с устройством. Проверьте подключение к сети."; status.className = "bad";
   }
 };
 const release=()=>{buttons=0;if(socket?.readyState===WebSocket.OPEN)send({type:"release"})};
@@ -98,18 +116,54 @@ const capture = () => {
   if (!socket || socket.readyState > WebSocket.OPEN) connect();
   screen.focus(); screen.requestPointerLock();
 };
-screen.onclick=capture;$("capture").onclick=capture;
+screen.onclick=capture;$("capture").onclick=()=>socket && socket.readyState < 2 ? leaveControl() : capture();
 const leaveControl = () => {
+  closeCAD();
   release();
   const channel = socket;
   socket = undefined;
+  connectionUI();
+  status.textContent = "Отключено"; status.className = "";
   if (channel && channel.readyState < 2) channel.close();
   if (document.pointerLockElement === screen) document.exitPointerLock();
 };
-$("release").onclick=leaveControl;$("cad").onclick=()=>send({type:"cad"});$("fullscreen").onclick=async()=>document.fullscreenElement?document.exitFullscreen():screen.requestFullscreen();
+const closeCAD = () => {
+  clearTimeout(cadTimer);
+  const channel = cadChannel; cadChannel = undefined;
+  if (channel?.readyState === WebSocket.OPEN) channel.send(JSON.stringify({type:"release"}));
+  if (channel && channel.readyState < 2) channel.close();
+  connectionUI();
+};
+$("cad").onclick = () => {
+  if (!onboardingComplete || cadChannel) return;
+  if (socket?.readyState === WebSocket.OPEN) { send({type:"cad"}); return; }
+  const channel = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/input`);
+  cadChannel = channel; connectionUI();
+  $("cadResult").textContent = "Отправка…";
+  cadTimer = setTimeout(() => { if (cadChannel !== channel) return; $("cadResult").textContent = "Нет ответа. Попробуйте ещё раз."; closeCAD(); }, 5000);
+  channel.onopen = () => { if (cadChannel === channel) channel.send(JSON.stringify({type:"cad"})); };
+  channel.onmessage = event => {
+    if (cadChannel !== channel) return;
+    try {
+      const message = JSON.parse(event.data);
+      $("cadResult").textContent = message.ok ? "Комбинация отправлена" : "Не удалось отправить комбинацию. Проверьте подключение USB.";
+    } catch { $("cadResult").textContent = "Не удалось получить ответ."; }
+    closeCAD();
+  };
+  channel.onerror = () => { if (cadChannel !== channel) return; $("cadResult").textContent = "Нет соединения. Попробуйте ещё раз."; closeCAD(); };
+  channel.onclose = () => {
+    if (cadChannel !== channel) return;
+    $("cadResult").textContent = "Управление недоступно или занято другой сессией.";
+    closeCAD();
+  };
+};
+$("release").onclick=leaveControl;$("fullscreen").onclick=async()=>document.fullscreenElement?document.exitFullscreen():screen.requestFullscreen();
 document.onpointerlockchange=()=>{document.body.classList.toggle("pointer-locked",document.pointerLockElement===screen);if(document.pointerLockElement!==screen)leaveControl()};document.onfullscreenchange=()=>{if(!document.fullscreenElement)leaveControl()};document.onmousemove=e=>{if(document.pointerLockElement===screen&&(e.movementX||e.movementY))send({type:"mouse",dx:e.movementX,dy:e.movementY,wheel:0,buttons})};
 document.onmousedown=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();buttons|=e.button===0?1:e.button===2?2:e.button===1?4:0;send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.onmouseup=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();buttons&=~(e.button===0?1:e.button===2?2:e.button===1?4:0);send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.addEventListener("wheel",e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();send({type:"mouse",dx:0,dy:0,wheel:Math.sign(e.deltaY),buttons})},{passive:false});document.oncontextmenu=e=>{if(document.pointerLockElement===screen)e.preventDefault()};document.onkeydown=e=>{if(document.pointerLockElement===screen){e.preventDefault();if(!e.repeat)send({type:"key",code:e.code,down:true})}};document.onkeyup=e=>{if(document.pointerLockElement===screen){e.preventDefault();send({type:"key",code:e.code,down:false})}};window.onblur=leaveControl;window.onbeforeunload=release;
-document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{leaveControl();document.querySelectorAll(".tab,.panel").forEach(e=>e.classList.remove("active"));t.classList.add("active");$(t.dataset.panel).classList.add("active")});
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{leaveControl();document.querySelectorAll(".tab,.panel").forEach(e=>e.classList.remove("active"));t.classList.add("active");$(t.dataset.panel).classList.add("active");
+  const settings = t.dataset.panel !== "kvmPanel";
+  $("capture").hidden = settings || !onboardingComplete; $("fullscreen").hidden = settings || !onboardingComplete;
+  document.querySelector('[data-panel="setupPanel"]').hidden = settings});
 const scan = async () => {
   const button = $("scanWifi"), list = $("wifiOptions"), out = $("scanResult");
   if (button.disabled) return;
@@ -152,15 +206,15 @@ $("setupForm").onsubmit = async event => {
   }
 };
 const post = (url, body) => api(url, {method: "POST", body: JSON.stringify(body)});
-$("bootstrapNote").textContent = "Одноразовый токен локальной консоли действует 10 минут; не вводите его в URL. LAN требует HTTPS, вход 123/123 через LAN запрещён. Активная сеть сохраняется. Для собственного сертификата проверьте устройство перед принятием предупреждения браузера.";
+$("bootstrapNote").textContent = "Получите код настройки у администратора в локальной консоли. Он действует 10 минут; вводите его только здесь. Откройте HTTPS-адрес устройства и проверьте сертификат. Стандартный вход через LAN запрещён. Действующая Wi‑Fi сеть сохранится.";
 $("bootstrapForm").onsubmit = async event => {
   event.preventDefault();
   const form = $("bootstrapForm"), out = $("bootstrapResult");
   if (form.dataset.busy) return;
   form.dataset.busy = "true";
   try {
-    if (location.protocol !== "https:") throw new Error("Для LAN bootstrap откройте HTTPS адрес устройства.");
-    out.textContent = "Проверка токена…";
+    if (location.protocol !== "https:") throw new Error("Откройте HTTPS-адрес устройства для настройки.");
+    out.textContent = "Проверка кода настройки…";
     await api("/api/bootstrap/complete", {method: "POST", credentials: "omit", body: JSON.stringify({
       token: $("bootstrapToken").value, username: $("bootstrapUsername").value,
       password: $("bootstrapPassword").value, hostname: $("bootstrapHostname").value
@@ -231,20 +285,28 @@ const initialize = async () => {
   try {
     const bootstrap = await api("/api/bootstrap/status", {credentials: "omit"});
     if (bootstrap.bootstrap_available && !bootstrap.complete) {
-      ["setupForm", "deviceSettings", "remoteSettings", "videoSettings", "updateSettings", "scanWifi"].forEach(id => $(id).hidden = true);
+      ["setupForm", "setupNote", "deviceSettings", "remoteSettings", "videoSettings", "updateSettings", "scanWifi", "wifiSection", "advancedSettings", "screenAdvanced", "capture", "fullscreen", "backToScreen"].forEach(id => $(id).hidden = true);
       $("bootstrapForm").hidden = false;
       ["capture", "cad", "fullscreen"].forEach(id => $(id).disabled = true);
       document.querySelector('[data-panel="setupPanel"]').click();
-      status.textContent = "Локальная настройка через HTTPS токен";
+      status.textContent = "Завершите настройку устройства";
       return;
     }
   } catch (error) {
-    status.textContent = `Проверка bootstrap недоступна: ${error.message}`;
+    $("technicalDetails").textContent = error.message;
+    status.textContent = "Не удалось проверить устройство. Обновите страницу.";
     return;
   }
   await refresh();
   scan();
   setInterval(refresh, 5000);
 };
+$("video").onerror = () => {
+  streamFailed = true;
+  $("captureNotice").hidden = false;
+  $("captureNotice").textContent = "Не удалось получить изображение. Проверьте подключение HDMI и обновите страницу.";
+};
+$("video").onload = () => { streamFailed = false; if (onboardingComplete) $("captureNotice").hidden = true; };
+connectionUI();
 initialize();
 })();

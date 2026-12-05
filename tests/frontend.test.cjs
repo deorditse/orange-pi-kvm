@@ -40,7 +40,11 @@ function page(status = {onboarding_complete: false}, protocol = 'https:', routes
     static OPEN = 1;
     constructor(url) {this.url = url; this.readyState = 1; this.sent = []; sockets.push(this);}
     send(data) {this.sent.push(JSON.parse(data));}
-    close() {this.readyState = 3; this.onclose?.({code:1000});}
+    close() {
+      this.readyState = 2;
+      if (!this.deferClose) this.finishClose();
+    }
+    finishClose() {this.readyState = 3; this.onclose?.({code:1000});}
   }
   let response = {ok: true, message: 'saved'};
   const window = {open() {throw Error('Use an explicit safe link, not an async popup');}};
@@ -59,6 +63,50 @@ function page(status = {onboarding_complete: false}, protocol = 'https:', routes
     async settle() {await new Promise(setImmediate);},
     async submit(id) {await elements[id].onsubmit({preventDefault() {}});}};
 }
+
+test('layout is plain and supports mobile controls without fixed-width forms', () => {
+  const css = fs.readFileSync(path.join(root, 'web/style.css'), 'utf8');
+  assert.doesNotMatch(css, /gradient\(/);
+  assert.match(css, /min-height:\s*44px/);
+  assert.match(css, /minmax\(0,\s*1fr\)/);
+  assert.match(css, /@media\s*\(max-width:\s*640px\)/);
+});
+
+test('everyday surface has only screen actions and one settings entry; advanced starts closed', () => {
+  const html = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
+  const header = html.match(/<header>[\s\S]*?<\/header>/)[0];
+  assert.match(header, /id="capture"[^>]*>Подключиться</);
+  assert.match(header, /Настройки/);
+  assert.doesNotMatch(header, /id="cad"|Захватить|data-panel="statusPanel"/);
+  assert.match(html, /<details id="advancedSettings" hidden>/);
+  const advanced = html.split('<details id="advancedSettings" hidden>')[1].split('</details>')[0];
+  for (const id of ['hostnameForm', 'videoSettings', 'updateStatus', 'statusGrid', 'serviceName', 'reboot', 'keyboardState']) assert.ok(advanced.includes(`id="${id}"`), id);
+  assert.match(html, /<details id="wifiSection">/);
+  assert.match(html, /<details id="credentialsSection">/);
+});
+
+test('connect toggles to disconnect, navigation releases and returning never reconnects', async () => {
+  const p = page({onboarding_complete:true}); await p.settle();
+  assert.equal(p.elements.capture.textContent, 'Подключиться');
+  assert.equal(p.elements.cad.disabled, false);
+  p.elements.capture.click();
+  p.sockets[0].onopen();
+  assert.equal(p.elements.capture.textContent, 'Отключиться');
+  assert.equal(p.elements.cad.disabled, false);
+  p.elements.capture.click();
+  assert.equal(p.sockets[0].readyState, 3);
+  assert.equal(p.elements.capture.textContent, 'Подключиться');
+  assert.equal(p.elements.cad.disabled, false);
+  p.elements.capture.click(); p.sockets[1].onopen();
+  p.document.querySelector('[data-panel="setupPanel"]').click();
+  assert.equal(p.sockets[1].sent.at(-1).type, 'release');
+  assert.equal(p.sockets[1].readyState, 3);
+  assert.equal(p.elements.capture.hidden, true);
+  p.document.querySelector('[data-panel="kvmPanel"]').click();
+  assert.equal(p.sockets.length, 2);
+  assert.equal(p.elements.capture.hidden, false);
+  assert.equal(p.elements.capture.textContent, 'Подключиться');
+});
 
 test('manually connected LAN is displayed ready without a project profile name', async () => {
   const p = page({onboarding_complete:true, network:{mode:'other',state:'connected',connection:'resume-wifi'}});
@@ -290,4 +338,165 @@ test('scan failures remain visible in normal settings with manual SSID fallback'
   assert.match(p.elements.scanResult.textContent, /Radio unavailable/);
   assert.equal(p.elements.scanWifi.disabled, false);
   assert.equal(p.elements.settingsSsid.disabled, false);
+});
+
+test('missing capture uses one actionable message and technical details stay in advanced settings', async () => {
+  const p = page({onboarding_complete:true, video:false, tailscale:{state:'NeedsLogin', error:'daemon offline'}}); await p.settle();
+  assert.match(p.elements.captureNotice.textContent, /Подключите.*HDMI/i);
+  assert.doesNotMatch(p.elements.captureNotice.textContent, /Cedrus|UVC|dev\/video|HID/);
+  assert.equal(p.elements.tailscaleSummary.textContent, 'Не подключён');
+  assert.match(p.elements.tailscaleStatus.textContent, /NeedsLogin/);
+});
+
+test('bootstrap hides irrelevant setup and control disclosures', async () => {
+  const p = page({}, 'https:', {'/api/bootstrap/status':{complete:false, bootstrap_available:true}}); await p.settle();
+  for (const id of ['setupNote', 'wifiSection', 'advancedSettings', 'screenAdvanced', 'capture', 'fullscreen', 'backToScreen']) assert.equal(p.elements[id].hidden, true, id);
+  assert.equal(p.elements.bootstrapForm.hidden, false);
+});
+
+test('unfinished setup has no everyday controls even after returning to screen', async () => {
+  const p = page(); await p.settle();
+  for (const id of ['capture', 'fullscreen', 'advancedSettings', 'screenAdvanced', 'wifiForm']) assert.equal(p.elements[id].hidden, true, id);
+  p.document.querySelector('[data-panel="kvmPanel"]').click();
+  assert.equal(p.elements.capture.hidden, true);
+  p.elements.screen.click();
+  assert.equal(p.sockets.length, 0);
+});
+
+test('CAD timeout, navigation and failed acknowledgement close its transient session without reconnect', async () => {
+  for (const reason of ['timeout', 'navigation', 'error']) {
+    const p = page({onboarding_complete:true}); await p.settle();
+    p.elements.cad.click(); const channel = p.sockets[0]; channel.onopen();
+    if (reason === 'timeout') p.timeouts[0]();
+    if (reason === 'navigation') p.document.querySelector('[data-panel="setupPanel"]').click();
+    if (reason === 'error') channel.onmessage({data:JSON.stringify({ok:false,error:'HID unavailable'})});
+    assert.equal(channel.readyState, 3, reason);
+    assert.deepEqual(channel.sent.at(-1), {type:'release'});
+    assert.equal(p.sockets.length, 1);
+    assert.equal(p.elements.cad.disabled, false);
+  }
+});
+
+for (const event of ['error', 'success message', 'failure message', 'malformed message']) {
+  test(`canceled connecting CAD ${event} cannot affect its replacement`, async () => {
+    const p = page({onboarding_complete:true}); await p.settle();
+    p.elements.cad.click();
+    const old = p.sockets[0]; old.readyState = 0; old.deferClose = true;
+    p.document.querySelector('[data-panel="setupPanel"]').click();
+    assert.equal(old.readyState, 2, 'Cancellation has not delivered the close callback yet');
+    p.document.querySelector('[data-panel="kvmPanel"]').click();
+    p.elements.cad.click();
+    const current = p.sockets[1]; current.readyState = 0;
+    const pending = p.elements.cadResult.textContent;
+    if (event === 'error') old.onerror();
+    else old.onmessage({data:event === 'malformed message' ? '{' : JSON.stringify({ok:event === 'success message', error:'old failure'})});
+    assert.equal(current.readyState, 0, 'Old event must not close the new connecting socket');
+    assert.equal(p.elements.cadResult.textContent, pending);
+    assert.equal(p.elements.cad.disabled, true);
+    old.onopen(); old.finishClose();
+    assert.deepEqual(old.sent, [], 'Canceled connection must never send CAD');
+    assert.equal(p.elements.cadResult.textContent, pending);
+    current.readyState = 1; current.onopen();
+    assert.deepEqual(current.sent, [{type:'cad'}]);
+    current.onmessage({data:JSON.stringify({ok:true})});
+    assert.equal(p.elements.cadResult.textContent, 'Комбинация отправлена');
+    assert.equal(current.readyState, 3);
+    assert.deepEqual(current.sent.at(-1), {type:'release'});
+    assert.equal(p.elements.cad.disabled, false);
+    assert.equal(p.sockets.length, 2, 'Cleanup must not reconnect');
+  });
+}
+
+test('a queued canceled CAD timeout cannot close its replacement or consume its timeout', async () => {
+  const p = page({onboarding_complete:true}); await p.settle();
+  p.elements.cad.click();
+  const old = p.sockets[0]; old.readyState = 0; old.deferClose = true;
+  const queuedTimeout = p.timeouts[0];
+  p.document.querySelector('[data-panel="setupPanel"]').click();
+  p.document.querySelector('[data-panel="kvmPanel"]').click();
+  p.elements.cad.click();
+  const current = p.sockets[1]; current.onopen();
+  const pending = p.elements.cadResult.textContent;
+  queuedTimeout();
+  assert.equal(current.readyState, 1);
+  assert.equal(p.elements.cadResult.textContent, pending);
+  assert.equal(p.elements.cad.disabled, true);
+  old.finishClose();
+  p.timeouts[1]();
+  assert.equal(current.readyState, 3);
+  assert.deepEqual(current.sent.at(-1), {type:'release'});
+  assert.match(p.elements.cadResult.textContent, /Нет ответа/);
+  assert.equal(p.elements.cad.disabled, false);
+});
+
+for (const event of ['open', 'failure message', 'malformed message', 'close']) {
+  test(`canceled input ${event} cannot overwrite replacement connection UI`, async () => {
+    const p = page({onboarding_complete:true}); await p.settle();
+    p.elements.capture.click();
+    const old = p.sockets[0]; old.readyState = 0; old.deferClose = true;
+    p.document.querySelector('[data-panel="setupPanel"]').click();
+    p.document.querySelector('[data-panel="kvmPanel"]').click();
+    p.elements.capture.click();
+    const current = p.sockets[1]; current.readyState = 0;
+    const before = [p.elements.status.textContent, p.elements.status.className, p.elements.technicalDetails.textContent];
+    if (event === 'open') old.onopen();
+    else if (event === 'close') old.finishClose();
+    else old.onmessage({data:event === 'malformed message' ? '{' : JSON.stringify({ok:false,error:'obsolete failure'})});
+    assert.deepEqual([p.elements.status.textContent, p.elements.status.className, p.elements.technicalDetails.textContent], before);
+    assert.equal(current.readyState, 0);
+    assert.equal(p.elements.capture.textContent, 'Отключиться');
+    assert.equal(p.document.pointerLockElement, p.elements.screen);
+    current.readyState = 1; current.onopen();
+    assert.equal(p.elements.status.textContent, 'Управление подключено');
+    p.elements.release.click();
+    assert.equal(current.readyState, 3);
+    assert.deepEqual(current.sent.at(-1), {type:'release'});
+    assert.equal(p.elements.capture.textContent, 'Подключиться');
+  });
+}
+
+test('channel and stream errors use concise messages with technical detail kept out of the screen', async () => {
+  const p = page({onboarding_complete:true, video:true, video_service:true}); await p.settle();
+  p.elements.capture.click(); p.sockets[0].onopen();
+  p.sockets[0].onmessage({data:JSON.stringify({ok:false,error:'HIDUnavailable /dev/hidg0'})});
+  assert.doesNotMatch(p.elements.status.textContent, /HIDUnavailable|\/dev\//);
+  assert.match(p.elements.technicalDetails.textContent, /HIDUnavailable/);
+  p.elements.video.onerror();
+  assert.equal(p.elements.captureNotice.hidden, false);
+  assert.match(p.elements.captureNotice.textContent, /изображение|HDMI/);
+  await p.intervals[0]();
+  assert.equal(p.elements.captureNotice.hidden, false, 'Polling must not hide a failed stream');
+});
+
+test('CAD reuses an active controller without changing focus or releasing its session', async () => {
+  const p = page({onboarding_complete:true}); await p.settle();
+  p.elements.capture.click(); p.sockets[0].onopen();
+  p.elements.cad.click();
+  assert.equal(p.sockets.length, 1);
+  assert.deepEqual(p.sockets[0].sent.at(-1), {type:'cad'});
+  assert.equal(p.document.pointerLockElement, p.elements.screen);
+  assert.equal(p.sockets[0].readyState, 1);
+  assert.equal(p.elements.capture.textContent, 'Отключиться');
+});
+
+test('CAD is an explicit screen action: wait for open, send, then release and close after acknowledgement', async () => {
+  const html = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
+  assert.match(html, /<details id="screenAdvanced" hidden>[\s\S]*id="cad"[\s\S]*<\/details>/);
+  const p = page({onboarding_complete:true}); await p.settle();
+  assert.equal(p.sockets.length, 0);
+  p.elements.cad.click();
+  assert.equal(p.sockets.length, 1);
+  const channel = p.sockets[0];
+  assert.equal(channel.url, 'wss://kvm.local/ws/input');
+  assert.equal(channel.sent.length, 0, 'No send before open');
+  channel.onopen();
+  assert.deepEqual(channel.sent, [{type:'cad'}]);
+  channel.onmessage({data:JSON.stringify({ok:true})});
+  assert.deepEqual(channel.sent.at(-1), {type:'release'});
+  assert.equal(channel.readyState, 3);
+  assert.equal(p.elements.capture.textContent, 'Подключиться');
+  assert.equal(p.document.pointerLockElement, undefined, 'CAD never captures focus');
+  const bootstrap = page({}, 'https:', {'/api/bootstrap/status':{complete:false, bootstrap_available:true}});
+  await bootstrap.settle(); bootstrap.elements.cad.click();
+  assert.equal(bootstrap.sockets.length, 0);
 });

@@ -99,6 +99,15 @@
 - [ ] 13.6 Verify root-controlled atomic runtime.env migration and writable-directory sandbox behavior, secret-safe diagnostics, and reset/removal of generated project-only profiles; rerun original negative fixtures and fresh acceptance review
 - [ ] 13.7 Correct implicit NoNewPrivileges on systemd 247 for the sudo-helper web boundary; retain unprivileged UID, filesystem/cgroup protections and the root command allowlist, and verify an actual sandbox helper call plus deployed process NoNewPrivs
 
+## 14. Simple Everyday Dashboard
+
+- [x] 14.1 Simplify existing HTML/CSS/JS without backend/security/network changes: primary remote screen, plain connect/disconnect/fullscreen controls, one settings entry, and closed-by-default advanced diagnostics; preserve every existing capability and release-all boundary
+- [x] 14.2 Add red/green UI tests for minimal default visibility, advanced disclosure, onboarding isolation, connect/disconnect state, settings navigation and stale socket callback ownership; rerun all existing frontend and Python regressions
+- [x] 14.3 Render and inspect actual frontend layout at desktop and mobile widths using clearly identified local UI fixtures where authentication prevents production capture; verify no overflow and keep physical-video acceptance separate
+- [ ] 14.4 Review, commit/push and deploy the exact tested UI revision without disconnecting Wi-Fi; verify the served HTML/CSS/JS and health from the board before reporting delivery
+
 ## Revision Notes
+
+The user's dashboard simplification request clarifies the already-approved simple single-panel product: preserve all capabilities and the current reachability/authentication model, but progressively disclose technical controls. No security bypass, mandatory setting removal or new backend scope is authorized by this clarification.
 
 The new requirements supersede the former mandatory Tailscale-before-onboarding flow. Previously checked tasks affected by that flow have been reopened; prior tests do not prove the revised behavior. Read-only board discovery succeeded through SSH; no networking or installed software was changed during replanning. UDC reports configured, but actual host input still needs acceptance; no USB UVC capture is currently enumerated, so video hardware acceptance remains open.
