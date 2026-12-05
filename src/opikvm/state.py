@@ -66,6 +66,11 @@ class ApplianceStateStore:
                 os.fsync(handle.fileno())
             os.chmod(temp, 0o600)
             os.replace(temp, self.path)
+            directory = os.open(self.path.parent, os.O_RDONLY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
         finally:
             try:
                 temp.unlink()
@@ -81,18 +86,18 @@ class ApplianceStateStore:
     def authenticate(self, username: str, password: str) -> bool:
         state = self.load()
         candidate = self._derive(password, state.password_salt)
-        return hmac.compare_digest(username, state.username) and hmac.compare_digest(
+        return hmac.compare_digest(username.encode('utf-8'), state.username.encode('utf-8')) and hmac.compare_digest(
             candidate, state.password_hash
         )
 
     def prepare_onboarding(self, username: str, password: str, hostname: str) -> ApplianceState:
         username = username.strip()
         hostname = hostname.strip().lower()
-        if not username or ":" in username:
+        if not username or len(username) > 64 or ":" in username or any(ord(char) < 32 or ord(char) == 127 for char in username):
             raise StateError("Username is invalid")
-        if (username, password) == ("123", "123"):
+        if username == '123' or password == '123':
             raise StateError("Default credentials must be changed")
-        if len(password) < 8:
+        if not 8 <= len(password) <= 256:
             raise StateError("Password must contain at least 8 characters")
         if not HOSTNAME_RE.fullmatch(hostname):
             raise StateError("Hostname is invalid")

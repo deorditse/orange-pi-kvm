@@ -47,6 +47,27 @@ class HelperClient:
     def reboot(self) -> str:
         return self._run("reboot")
 
+    def provision(self, payload: dict) -> dict:
+        return self._json_result(self._run('provision', stdin=json.dumps(payload) + '\n'))
+
+    @staticmethod
+    def _json_result(output: str) -> dict:
+        try:
+            result = json.loads(output)
+            if not isinstance(result, dict):
+                raise ValueError()
+            return result
+        except ValueError:
+            raise SystemActionError('Invalid privileged action response') from None
+
+    def transaction_status(self, transaction: str) -> dict:
+        if not re.fullmatch('[a-f0-9]{32}', transaction):
+            raise SystemActionError('Transaction ID is invalid')
+        return self._json_result(self._run('transaction-status', transaction))
+
+    def latest_transaction(self) -> dict:
+        return self._json_result(self._run('transaction-latest'))
+
     def set_hostname(self, hostname: str) -> str:
         if not HOSTNAME_RE.fullmatch(hostname):
             raise SystemActionError("Hostname is invalid")

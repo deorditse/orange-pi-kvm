@@ -1,0 +1,23 @@
+[Unit]
+Description=Check trusted main and stage Orange Pi KVM update
+Wants=network-online.target
+Requires=opikvm-update-recover.service
+After=network-online.target opikvm-update-recover.service opikvm.service opikvm-video.service
+ConditionPathExists=/etc/opikvm-update.json
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/sbin/opikvm-update
+TimeoutStartSec=10min
+TimeoutStopSec=10
+UMask=0027
+Nice=10
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ReadWritePaths=/etc/systemd/system /var/lib/opikvm-update /opt
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

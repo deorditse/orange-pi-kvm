@@ -1,0 +1,19 @@
+[Unit]
+Description=Recover last healthy Orange Pi KVM release before runtime startup
+After=local-fs.target
+Before=opikvm.service opikvm-video.service opikvm-network.service opikvm-tailscale.service opikvm-gadget.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/sbin/opikvm-update --recover
+RemainAfterExit=true
+TimeoutStartSec=90
+UMask=0027
+ProtectHome=true
+ProtectSystem=full
+ReadWritePaths=/etc/systemd/system /var/lib/opikvm-update /opt
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

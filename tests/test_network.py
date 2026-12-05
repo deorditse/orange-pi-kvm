@@ -62,6 +62,41 @@ class NetworkManagerTests(unittest.TestCase):
         runner = FakeRunner(["wlan0:wifi:connected:home-profile\n"])
         self.assertEqual(NetworkManager(runner=runner).status()["mode"], "other")
 
+    def test_transaction_created_wifi_is_reported_as_client(self):
+        runner = FakeRunner(['wlan0:wifi:connected:opikvm-client-'+'a'*32])
+        self.assertEqual(NetworkManager(runner=runner).status()['mode'], 'client')
+
+    def test_manual_infrastructure_profile_with_lan_is_usable(self):
+        runner = FakeRunner(['infrastructure', '192.168.0.162/24'])
+        network = NetworkManager(runner=runner)
+        self.assertTrue(hasattr(network, 'lan_ready'), 'LAN readiness missing')
+        self.assertTrue(network.lan_ready({'mode': 'other', 'connection': 'resume-wifi', 'interface': 'wlan0'}))
+
+    def test_link_local_or_another_ap_is_not_infrastructure_lan(self):
+        network = NetworkManager(runner=FakeRunner(['ap']))
+        self.assertTrue(hasattr(network, 'lan_ready'), 'LAN readiness missing')
+        self.assertFalse(network.lan_ready({'mode': 'other', 'connection': 'another-ap', 'interface': 'wlan0'}))
+        network = NetworkManager(runner=FakeRunner(['infrastructure', '169.254.1.2/16']))
+        self.assertFalse(network.lan_ready({'mode': 'other', 'connection': 'home', 'interface': 'wlan0'}))
+
+    def test_saved_clients_exclude_ap_and_use_uuid(self):
+        runner = FakeRunner(['uuid1:802-11-wireless:resume-wifi\nuuid2:802-11-wireless:opikvm-setup\nuuid3:802-3-ethernet:wired', 'infrastructure'])
+        network = NetworkManager(runner=runner)
+        self.assertTrue(hasattr(network, 'saved_clients'), 'saved client enumeration missing')
+        self.assertEqual(network.saved_clients(), ['uuid1'])
+
+    def test_reset_forgets_generated_project_clients_but_not_manual_networks(self):
+        runner = FakeRunner(['u1:opikvm-client\nu2:opikvm-client-' + 'a'*32 + '\nu3:resume-wifi\nu4:opikvm-client-not-ours', '', ''])
+        network = NetworkManager(runner=runner)
+        network.forget_project_client()
+        deleted = [args for args, _ in runner.calls if 'delete' in args]
+        self.assertEqual(deleted, [['nmcli','connection','delete','uuid','u1'], ['nmcli','connection','delete','uuid','u2']])
+
+    def test_many_saved_access_points_cannot_delay_recovery_unboundedly(self):
+        runner = FakeRunner(['\n'.join(f'u{i}:802-11-wireless:ap{i}' for i in range(40))] + ['ap']*40)
+        self.assertEqual(NetworkManager(runner=runner).saved_clients(), [])
+        self.assertLessEqual(len(runner.calls), 7)
+
 
 if __name__ == "__main__":
     unittest.main()

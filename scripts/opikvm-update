@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+if [ "$(id -u)" != 0 ]; then
+    printf '%s\n' 'Updater requires root; run the installed command with sudo.' >&2
+    exit 1
+fi
+# Stable root-owned runner: never import from current release/user checkout/venv.
+exec /usr/bin/python3 -I /usr/local/lib/opikvm-updater/updater.py "$@"

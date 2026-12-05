@@ -23,7 +23,7 @@ ProtectKernelLogs=true
 RestrictSUIDSGID=true
 LockPersonality=true
 MemoryDenyWriteExecute=true
-ReadWritePaths=/etc/opikvm /etc/opikvm.env /run
+ReadWritePaths=/etc/opikvm /etc/NetworkManager/system-connections /run/opikvm /run/opikvm-network.lock
 
 
 [Install]

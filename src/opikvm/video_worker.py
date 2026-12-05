@@ -16,12 +16,19 @@ class VideoWorker:
         self.socket_path = Path(socket_path)
         self.clients: set[asyncio.StreamWriter] = set()
 
-    async def client_connected(self, _reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    async def client_connected(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         self.clients.add(writer)
         try:
-            await writer.wait_closed()
+            # wait_closed alone never initiates a close when the reader sees EOF.
+            # Viewers only receive frames; any incoming byte also ends a session.
+            await reader.read(1)
         finally:
             self.clients.discard(writer)
+            writer.close()
+            try:
+                await writer.wait_closed()
+            except (OSError, ConnectionError):
+                pass
 
     async def broadcast(self, frame: bytes) -> None:
         packet = struct.pack("!I", len(frame)) + frame
@@ -84,6 +91,7 @@ class VideoWorker:
         while True:
             try:
                 await self.capture_once()
+                await asyncio.sleep(1)
             except (OSError, RuntimeError):
                 await asyncio.sleep(2)
 

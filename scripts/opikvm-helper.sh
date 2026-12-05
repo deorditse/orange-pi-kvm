@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Privileged Python module lookup must never begin in the caller's checkout.
+cd /
+export PYTHONNOUSERSITE=1
 
 SETUP_PROFILE=opikvm-setup
 CLIENT_PROFILE=opikvm-client
-ENV_FILE=/etc/opikvm.env
+ENV_FILE=/etc/opikvm/runtime.env
 
 fail() { echo "$1" >&2; exit 2; }
 valid_hostname() { [[ $1 =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]]; }
@@ -28,73 +31,61 @@ case "$command" in
     chown root:opikvm /etc/opikvm/state.json
     chmod 0640 /etc/opikvm/state.json
     ;;
+  provision)
+    exec env PYTHONPATH=/opt/orange-pi-kvm/src KVM_STATE_PATH=/etc/opikvm/state.json /opt/orange-pi-kvm/.venv/bin/python -m opikvm.provisioning submit
+    ;;
+  transaction-status)
+    exec env PYTHONPATH=/opt/orange-pi-kvm/src KVM_STATE_PATH=/etc/opikvm/state.json /opt/orange-pi-kvm/.venv/bin/python -m opikvm.provisioning status "${2:-}"
+    ;;
+  transaction-latest)
+    exec env PYTHONPATH=/opt/orange-pi-kvm/src KVM_STATE_PATH=/etc/opikvm/state.json /opt/orange-pi-kvm/.venv/bin/python -m opikvm.provisioning latest
+    ;;
   wifi-connect)
-    ssid=${2:-}; hidden=${3:-no}; IFS= read -r password || password=
-    [[ -n $ssid && ${#ssid} -le 32 ]] || fail 'SSID is invalid'
-    [[ -z $password || ${#password} -ge 8 ]] || fail 'Wi-Fi password is invalid'
-    nmcli connection delete "$CLIENT_PROFILE" >/dev/null 2>&1 || true
-    args=(--ask device wifi connect "$ssid" name "$CLIENT_PROFILE")
-    [[ $hidden == yes ]] && args+=(hidden yes)
-    if ! printf '%s\n' "$password" | nmcli "${args[@]}" >/dev/null; then
-      nmcli connection up "$SETUP_PROFILE" >/dev/null 2>&1 || true
-      fail 'Wi-Fi connection failed; setup mode restored'
-    fi
-    interface=$(nmcli -t -f GENERAL.DEVICE connection show "$CLIENT_PROFILE" | cut -d: -f2-)
-    nmcli -g IP4.ADDRESS,IP4.GATEWAY device show "$interface" | grep -q '[0-9]' || { nmcli connection up "$SETUP_PROFILE" >/dev/null 2>&1 || true; fail 'Wi-Fi has no usable IPv4 configuration'; }
-    timeout 10 getent ahosts login.tailscale.com >/dev/null || { nmcli connection up "$SETUP_PROFILE" >/dev/null 2>&1 || true; fail 'Wi-Fi has no DNS/Internet connectivity'; }
+    # Compatibility entrypoint: the detached root worker takes the network flock.
+    exec env PYTHONPATH=/opt/orange-pi-kvm/src KVM_STATE_PATH=/etc/opikvm/state.json /opt/orange-pi-kvm/.venv/bin/python -m opikvm.provisioning wifi-connect "${2:-}" "${3:-no}"
     ;;
   setup-mode)
-    nmcli connection up "$SETUP_PROFILE" >/dev/null
+    exec 9>/run/opikvm-network.lock
+    chmod 0600 /run/opikvm-network.lock
+    flock -x -w 5 9 || fail 'Another network action is active'
+    nmcli --wait 20 connection up "$SETUP_PROFILE" >/dev/null 2>&1 || fail 'Setup activation failed'
     ;;
   tailscale-key)
     IFS= read -r key || key=
     [[ $key == tskey-* ]] || fail 'Tailscale auth key is invalid'
-    keyfile=$(mktemp /run/opikvm-tskey.XXXXXX)
+    keyfile=$(mktemp /etc/opikvm/.tskey.XXXXXX)
     trap 'rm -f "$keyfile"' EXIT
     chmod 0600 "$keyfile"
     printf '%s' "$key" >"$keyfile"
-    tailscale up --auth-key="file:$keyfile" --accept-dns=true >/dev/null
+    timeout 60 tailscale up --auth-key="file:$keyfile" --accept-dns=true >/dev/null 2>&1 || fail 'Tailscale enrollment failed'
     rm -f "$keyfile"; trap - EXIT
     ;;
   tailscale-login)
+    rm -f /etc/opikvm/tailscale-login-url
     set +e
     output=$(timeout 10 tailscale up --accept-dns=true 2>&1)
     set -e
     url=$(printf '%s\n' "$output" | sed -nE 's#.*(https://login\.tailscale\.com/[^[:space:]]+).*#\1#p' | head -n1)
     [[ -n $url ]] || fail 'Tailscale did not provide an authorization URL'
+    urlfile=$(mktemp /etc/opikvm/.tsurl.XXXXXX)
+    printf '%s\n' "$url" >"$urlfile"
+    chown root:opikvm "$urlfile"; chmod 0640 "$urlfile"
+    mv "$urlfile" /etc/opikvm/tailscale-login-url
     printf '%s\n' "$url"
     ;;
   tailscale-interactive)
-    ssid=${2:-}; hidden=${3:-no}; IFS= read -r password || password=
-    [[ -n $ssid && ${#ssid} -le 32 ]] || fail 'SSID is invalid'
-    [[ -z $password || ${#password} -ge 8 ]] || fail 'Wi-Fi password is invalid'
-    rm -f /run/opikvm/tailscale-login-url
-    nmcli connection delete "$CLIENT_PROFILE" >/dev/null 2>&1 || true
-    args=(--ask device wifi connect "$ssid" name "$CLIENT_PROFILE")
-    [[ $hidden == yes ]] && args+=(hidden yes)
-    if ! printf '%s\n' "$password" | nmcli "${args[@]}" >/dev/null; then
-      nmcli connection up "$SETUP_PROFILE" >/dev/null 2>&1 || true
-      fail 'Wi-Fi connection failed; setup mode restored'
-    fi
-    set +e
-    output=$(timeout 15 tailscale up --accept-dns=true 2>&1)
-    set -e
-    url=$(printf '%s\n' "$output" | sed -nE 's#.*(https://login\.tailscale\.com/[^[:space:]]+).*#\1#p' | head -n1)
-    install -d -o root -g opikvm -m 0750 /run/opikvm
-    if [[ -n $url ]]; then printf '%s\n' "$url" >/run/opikvm/tailscale-login-url; chown root:opikvm /run/opikvm/tailscale-login-url; chmod 0640 /run/opikvm/tailscale-login-url; fi
-    nmcli connection up "$SETUP_PROFILE" >/dev/null 2>&1 || true
-    [[ -n $url ]] || fail 'Tailscale did not provide an authorization URL'
+    fail 'Radio-switching enrollment retired; use tailscale-login on the active network'
     ;;
   tailscale-login-url)
-    [[ -r /run/opikvm/tailscale-login-url ]] || fail 'Authorization URL is not ready'
-    cat /run/opikvm/tailscale-login-url
+    [[ -r /etc/opikvm/tailscale-login-url ]] || fail 'Authorization URL is not ready'
+    cat /etc/opikvm/tailscale-login-url
     ;;
   video)
     size=${2:-}; fps=${3:-}; quality=${4:-}
     case "$size" in 640x480|1280x720|1920x1080) ;; *) fail 'Video size is invalid' ;; esac
     case "$fps" in 10|15|20|25|30|60) ;; *) fail 'Video FPS is invalid' ;; esac
     [[ $quality =~ ^[0-9]+$ ]] && (( quality >= 2 && quality <= 31 )) || fail 'Video quality is invalid'
-    tmp=$(mktemp /etc/opikvm.env.XXXXXX)
+    tmp=$(mktemp /etc/opikvm/.runtime.env.XXXXXX)
     trap 'rm -f "$tmp"' EXIT
     awk '!/^KVM_VIDEO_(SIZE|FPS|QUALITY)=/' "$ENV_FILE" >"$tmp"
     printf 'KVM_VIDEO_SIZE=%s\nKVM_VIDEO_FPS=%s\nKVM_VIDEO_QUALITY=%s\n' "$size" "$fps" "$quality" >>"$tmp"

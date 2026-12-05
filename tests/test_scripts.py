@@ -40,6 +40,24 @@ class PlatformFilesTests(unittest.TestCase):
         self.assertIn("listen 443 ssl", nginx)
         self.assertIn("127.0.0.1:8000", nginx)
 
+    def test_installer_preserves_live_release_and_configuration(self):
+        text = (ROOT / 'scripts/install.sh').read_text()
+        self.assertNotIn('rm -rf "$INSTALL_DIR"', text)
+        self.assertIn('if [[ ! -e "$ENV_FILE" ]]', text)
+        self.assertIn('/opt/opikvm-releases', text)
+        runtime = (ROOT / 'scripts/install_runtime.py').read_text()
+        self.assertIn('os.replace(pointer, self.live)', runtime)
+        self.assertIn('--finalize-bootstrap', runtime)
+        self.assertIn('systemctl enable --now ssh', text)
+
+    def test_sandbox_does_not_make_entire_run_writable_to_web(self):
+        text = (ROOT / 'systemd/opikvm.service').read_text()
+        paths = next(line for line in text.splitlines() if line.startswith('ReadWritePaths='))
+        self.assertNotIn('/run', paths.split('=', 1)[1].split())
+        self.assertIn('/run/opikvm-network.lock', paths)
+        network = (ROOT / 'systemd/opikvm-network.service').read_text()
+        self.assertIn('/run/opikvm-network.lock', network)
+
     def test_diagnostics_do_not_read_secret_files(self):
         text = (ROOT / "scripts/diagnose.sh").read_text()
         self.assertNotIn("cat /etc/opikvm.env", text)
@@ -47,9 +65,14 @@ class PlatformFilesTests(unittest.TestCase):
 
     def test_update_is_fast_forward_only_and_restarts_runtime(self):
         text = (ROOT / "scripts/update.sh").read_text()
-        self.assertIn("git merge --ff-only", text)
-        self.assertIn("scripts/install.sh", text)
-        self.assertIn("systemctl restart", text)
+        self.assertIn("/usr/local/sbin/opikvm-update", text)
+        self.assertNotIn("scripts/install.sh", text)
+        self.assertNotIn("git pull", text)
+        self.assertNotIn("systemctl restart", text)
+        updater = (ROOT / "src/opikvm/updater.py").read_text()
+        self.assertIn('"merge-base", "--is-ancestor"', updater)
+        self.assertNotIn('"opikvm-network.service"', updater)
+        self.assertNotIn('"opikvm-gadget.service"', updater)
 
 
 if __name__ == "__main__":

@@ -55,3 +55,14 @@ The README SHALL document hardware wiring, installation, first boot, setup crede
 #### Scenario: Operator follows first-boot guide
 - **WHEN** an operator starts from a supported clean image and the documented hardware
 - **THEN** the guide provides all steps needed to reach the setup panel and run acceptance diagnostics
+
+### Requirement: Non-destructive installation and update migration
+Reinstallation and software updates SHALL preserve panel credentials, Wi-Fi profiles, Tailscale identity, TLS keys, and saved video settings unless the administrator explicitly resets them. Migration of an already reachable board SHALL preserve its working SSH and infrastructure-network configuration and SHALL provide a timed recovery path before intentional AP testing.
+
+#### Scenario: Update an already configured appliance
+- **WHEN** the administrator upgrades the software or an automatic update is installed
+- **THEN** saved configuration and network identity survive without requiring renewed onboarding
+
+#### Scenario: AP verification fails during recovered-board deployment
+- **WHEN** an intentional AP test cannot establish browser-client association
+- **THEN** the armed recovery returns the board to its known-good infrastructure connection without requiring another local-console repair

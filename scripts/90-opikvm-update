@@ -1,0 +1,17 @@
+#!/bin/sh
+# NetworkManager dispatcher: enqueue only; never wait for network/git/deployment.
+[ "${2:-}" = up ] || exit 0
+[ -n "${CONNECTION_UUID:-}" ] || exit 0
+type=$(nmcli --wait 2 --terse --escape no --get-values connection.type connection show uuid "$CONNECTION_UUID" 2>/dev/null) || exit 0
+case "$type" in
+    802-11-wireless)
+        mode=$(nmcli --wait 2 --terse --escape no --get-values 802-11-wireless.mode connection show uuid "$CONNECTION_UUID" 2>/dev/null) || exit 0
+        method=$(nmcli --wait 2 --terse --escape no --get-values ipv4.method connection show uuid "$CONNECTION_UUID" 2>/dev/null) || exit 0
+        [ "$mode" = infrastructure ] || [ -z "$mode" ] || exit 0
+        [ "$method" != shared ] || exit 0
+        ;;
+    802-3-ethernet) ;;
+    *) exit 0 ;;
+esac
+systemctl start --no-block opikvm-update.service >/dev/null 2>&1 || :
+exit 0

@@ -5,8 +5,83 @@
 <header><div><h1>Orange Pi KVM</h1><p id="status">Подключение…</p></div><div class="actions"><button id="capture">Захватить мышь</button><button id="fullscreen">Полный экран</button><button id="release">Отпустить ввод</button><button id="cad" class="danger">Ctrl+Alt+Del</button></div></header>
 <nav><button class="tab active" data-panel="kvmPanel">KVM</button><button class="tab" data-panel="setupPanel">Настройка</button><button class="tab" data-panel="statusPanel">Статус</button></nav>
 <main>
-<section id="kvmPanel" class="panel active"><div id="screen" tabindex="0"><img id="video" src="/stream.mjpeg" alt="HDMI capture"><div id="hint">Нажмите для захвата мыши · Escape — освободить</div></div><form id="videoForm" class="inline-form"><label>Разрешение<select id="videoSize"><option>640x480</option><option selected>1280x720</option><option>1920x1080</option></select></label><label>FPS<select id="videoFps"><option>10</option><option>15</option><option>20</option><option>25</option><option selected>30</option><option>60</option></select></label><label>Качество<input id="videoQuality" type="number" min="2" max="31" value="5"></label><button>Применить</button></form></section>
-<section id="setupPanel" class="panel"><div class="card setup-note"><h2>Первичная настройка</h2><p>Wi‑Fi <code>OrangePi-KVM-Setup</code>, пароль <code>12345678</code>, адрес <code>http://192.168.4.1/</code>.</p><p>Вход <code>123 / 123</code> отключается после сохранения.</p></div><form id="setupForm" class="form-grid"><label>Wi‑Fi сеть<span class="field-row"><input id="wifiSsid" list="wifiOptions" required maxlength="32" placeholder="Выберите или введите SSID"><datalist id="wifiOptions"></datalist><button id="scanWifi" type="button">Сканировать</button></span></label><label><input id="wifiHidden" type="checkbox"> Скрытая Wi‑Fi сеть</label><label>Пароль Wi‑Fi<input id="wifiPassword" type="password"></label><label>Новый логин<input id="panelUsername" required value="admin"></label><label>Новый пароль<input id="panelPassword" required minlength="8" type="password"></label><label>Hostname<input id="hostname" required value="orangepi-kvm"></label><label>Tailscale auth key<input id="tailscaleKey" type="password" placeholder="tskey-auth-…"></label><div class="form-actions"><button>Сохранить и подключить</button><button id="tailscaleLogin" type="button">Ссылка Tailscale</button></div><p id="setupResult" class="message"></p></form></section>
+<section id="kvmPanel" class="panel active">
+  <p id="captureNotice" class="card" role="status">Проверка HDMI UVC capture…</p>
+  <div id="screen" tabindex="0"><img id="video" alt="HDMI capture"><div id="hint">Нажмите для захвата мыши · Escape — освободить</div></div>
+</section>
+<section id="setupPanel" class="panel">
+  <h2>Настройки устройства</h2>
+  <div id="setupNote" class="card setup-note">
+    <h3>Первичная локальная настройка</h3>
+    <p>Wi‑Fi <code>OrangePi-KVM-Setup</code>, пароль <code>12345678</code>, адрес <code>http://192.168.4.1/</code>.</p>
+    <p>Вход <code>123 / 123</code> разрешён только в setup Wi‑Fi, только для настройки, и отключается после сохранения. Tailscale не требуется.</p>
+  </div>
+  <datalist id="wifiOptions"></datalist>
+  <form id="bootstrapForm" class="form-grid card">
+    <h3>Первичная настройка через LAN HTTPS</h3>
+    <p id="bootstrapNote">Одноразовый токен, выданный администратором в локальной консоли, действует 10 минут. Введите его здесь, не в адресной строке. Вход 123/123 через LAN запрещён. Активная Wi‑Fi сеть сохраняется. Для LAN используйте HTTPS; при собственном сертификате проверьте устройство перед принятием предупреждения браузера.</p>
+    <label>Одноразовый токен<input id="bootstrapToken" type="password" required autocomplete="off"></label>
+    <label>Новый логин<input id="bootstrapUsername" required maxlength="64" autocomplete="username"></label>
+    <label>Новый пароль<input id="bootstrapPassword" type="password" required minlength="8" maxlength="256" autocomplete="new-password"></label>
+    <label>Hostname<input id="bootstrapHostname" required value="orangepi-kvm" maxlength="63"></label>
+    <button>Завершить настройку по токену</button><p id="bootstrapResult" class="message" role="status"></p>
+    <a href="/">Обновить страницу и войти с сохранёнными учётными данными</a>
+  </form>
+  <button id="scanWifi" type="button">Сканировать Wi‑Fi</button>
+  <p id="scanResult" role="status"></p>
+  <p id="networkTransaction" class="card message" role="status">Результат смены Wi‑Fi появится здесь после переподключения.</p>
+  <form id="setupForm" class="form-grid card">
+    <label>Wi‑Fi сеть<input id="wifiSsid" list="wifiOptions" maxlength="32" placeholder="SSID; пусто — сохранить активную сеть"></label>
+    <label><input id="wifiHidden" type="checkbox"> Скрытая сеть</label>
+    <label>Пароль Wi‑Fi<input id="wifiPassword" type="password" autocomplete="new-password" maxlength="63"></label>
+    <label>Новый логин<input id="panelUsername" required value="admin" maxlength="64" autocomplete="username"></label>
+    <label>Новый пароль (минимум 8 символов)<input id="panelPassword" required minlength="8" maxlength="256" type="password" autocomplete="new-password"></label>
+    <label>Hostname<input id="hostname" required value="orangepi-kvm" maxlength="63"></label>
+    <button>Сохранить локальные настройки</button>
+    <p id="setupResult" class="message" role="status"></p>
+  </form>
+  <div id="deviceSettings" hidden>
+    <form id="wifiForm" class="form-grid card">
+      <h3>Замена Wi‑Fi</h3>
+      <p>Соединение прервётся при переключении одной радиокарты. При неудаче вернитесь к предыдущей сети или OrangePi-KVM-Setup по адресу 192.168.4.1.</p>
+      <label>Новый SSID<input id="settingsSsid" list="wifiOptions" required maxlength="32"></label>
+      <label><input id="settingsWifiHidden" type="checkbox"> Скрытая сеть</label>
+      <label>Пароль Wi‑Fi<input id="settingsWifiPassword" type="password" autocomplete="new-password" maxlength="63"></label>
+      <button>Подключить новую сеть</button><p id="wifiResult" class="message" role="status"></p>
+    </form>
+    <form id="hostnameForm" class="form-grid card">
+      <h3>Имя устройства</h3>
+      <label>Hostname<input id="settingsHostname" required maxlength="63"></label>
+      <label>Текущий пароль панели<input id="hostnamePassword" required type="password" autocomplete="current-password"></label>
+      <button>Сохранить hostname</button><p id="hostnameResult" class="message" role="status"></p>
+    </form>
+    <form id="credentialsForm" class="form-grid card">
+      <h3>Доступ к панели</h3>
+      <label>Текущий логин<input id="currentUsername" required autocomplete="username"></label>
+      <label>Текущий пароль<input id="currentPassword" required type="password" autocomplete="current-password"></label>
+      <label>Новый логин<input id="newUsername" required maxlength="64" autocomplete="username"></label>
+      <label>Новый пароль<input id="newPassword" required minlength="8" maxlength="256" type="password" autocomplete="new-password"></label>
+      <button>Заменить учётные данные</button><p id="credentialsResult" class="message" role="status"></p>
+    </form>
+  </div>
+  <div id="remoteSettings" class="card" hidden>
+    <h3>Tailscale — необязательный удалённый доступ</h3>
+    <p>Настраивается после локального входа, независимо от Wi‑Fi. LAN KVM работает и без Tailscale.</p>
+    <p id="tailscaleStatus" role="status">Проверка Tailscale…</p>
+    <form id="tailscaleKeyForm" class="inline-form">
+      <label>Tailscale auth key<input id="tailscaleKey" required type="password" autocomplete="off" placeholder="tskey-auth-…"></label>
+      <button>Подключить по ключу</button>
+    </form>
+    <button id="tailscaleLogin" type="button">Ссылка Tailscale</button>
+    <a id="tailscaleUrl" hidden target="_blank" rel="noopener noreferrer">Открыть авторизацию Tailscale</a>
+    <p id="tailscaleResult" class="message" role="status"></p>
+  </div>
+  <div id="videoSettings" class="card" hidden>
+    <h3>Видео</h3>
+    <form id="videoForm" class="inline-form"><label>Разрешение<select id="videoSize"><option>640x480</option><option selected>1280x720</option><option>1920x1080</option></select></label><label>FPS<select id="videoFps"><option>10</option><option>15</option><option>20</option><option>25</option><option selected>30</option><option>60</option></select></label><label>Качество<input id="videoQuality" type="number" min="2" max="31" value="5"></label><button>Применить</button></form>
+  </div>
+  <div id="updateSettings" class="card" hidden><h3>Обновления</h3><p>Автоматическая проверка при загрузке и подключении Wi‑Fi; недоступность сети не мешает локальной работе.</p><pre id="updateStatus" role="status">Проверка…</pre></div>
+</section>
 <section id="statusPanel" class="panel"><div id="statusGrid" class="status-grid"></div><div class="card"><h2>Управление</h2><div class="actions"><select id="serviceName"><option>opikvm</option><option>opikvm-video</option><option>opikvm-network</option><option>opikvm-tailscale</option><option>opikvm-gadget</option></select><button id="restartService">Перезапустить сервис</button><button id="reboot" class="danger">Перезагрузить Orange Pi</button></div></div></section>
 </main>
 <footer><span id="keyboardState">Клавиатура: проверка</span><span id="mouseState">Мышь: проверка</span><span id="videoState">Видео: проверка</span><span id="networkState">Wi‑Fi: проверка</span><span id="tailscaleState">Tailscale: проверка</span></footer><script src="/app.js"></script>

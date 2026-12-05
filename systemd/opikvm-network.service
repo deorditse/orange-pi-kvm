@@ -13,7 +13,7 @@ RestartSec=3
 NoNewPrivileges=true
 ProtectHome=true
 ProtectSystem=strict
-ReadWritePaths=/etc/NetworkManager/system-connections /run/NetworkManager
+ReadWritePaths=/etc/NetworkManager/system-connections /run/NetworkManager /run/opikvm-network.lock
 
 [Install]
 WantedBy=multi-user.target

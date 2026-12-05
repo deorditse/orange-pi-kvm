@@ -41,3 +41,18 @@ The panel SHALL require explicit confirmation before requesting an operating-sys
 #### Scenario: Confirmed reboot
 - **WHEN** an authenticated user confirms reboot
 - **THEN** the request is passed through the privileged boundary and the UI reports that the device is restarting
+
+### Requirement: Unified settings page
+The authenticated settings page SHALL provide Wi-Fi scanning and replacement, hostname and panel credential changes, independent Tailscale enrollment/status, video options, and update revision/status. Existing settings SHALL survive restart and software update. Missing HDMI capture SHALL be reported as missing hardware, not as a working stream merely because any video node exists.
+
+#### Scenario: Settings after successful local onboarding
+- **WHEN** an authenticated user opens settings from LAN or tailnet
+- **THEN** all configuration sections remain available without repeating first-run setup or requiring Tailscale for local actions
+
+#### Scenario: Cedrus exists without UVC capture
+- **WHEN** the only video node is a platform codec rather than a USB HDMI capture
+- **THEN** the page reports that HDMI capture is unavailable and continues serving other controls
+
+#### Scenario: Credential replacement
+- **WHEN** an authenticated user supplies current credentials and valid replacement credentials
+- **THEN** replacement is atomic, defaults remain disabled, and the page explains how to reauthenticate

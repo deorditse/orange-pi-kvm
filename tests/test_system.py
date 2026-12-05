@@ -18,6 +18,23 @@ class FakeRunner:
 
 
 class HelperClientTests(unittest.TestCase):
+    def test_provisioning_uses_stdin_and_validates_transaction_identifier(self):
+        runner = FakeRunner()
+
+        def json_runner(args, **kwargs):
+            runner.calls.append((args, kwargs))
+            return subprocess.CompletedProcess(args, 0, stdout='{"ok":true}')
+        helper = HelperClient('/helper', runner=json_runner)
+        self.assertEqual(helper.provision({'password': 'secret-value'}), {'ok': True})
+        self.assertNotIn('secret-value', str(runner.calls[0][0]))
+        self.assertIn('secret-value', runner.calls[0][1]['input'])
+        with self.assertRaises(SystemActionError):
+            helper.transaction_status('../state')
+        helper.transaction_status('a' * 32)
+        self.assertEqual(runner.calls[-1][0][-2:], ['transaction-status', 'a' * 32])
+        self.assertEqual(helper.latest_transaction(), {'ok': True})
+        self.assertEqual(runner.calls[-1][0][-1], 'transaction-latest')
+
     def test_only_allowlisted_services_can_restart(self):
         runner = FakeRunner()
         helper = HelperClient("/usr/local/sbin/opikvm-helper", runner=runner)

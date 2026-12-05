@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import ipaddress
+import os
+import re
 import subprocess
 from collections.abc import Callable
 
@@ -45,9 +48,10 @@ class NetworkManager:
         self.setup_password = setup_password
         self.setup_address = setup_address
 
-    def _run(self, args: list[str], *, secret: bool = False, input_text: str | None = None) -> str:
+    def _run(self, args: list[str], *, secret: bool = False, input_text: str | None = None, timeout: int = 5) -> str:
         try:
-            result = self.runner(args, check=True, capture_output=True, text=True, timeout=45, input=input_text)
+            result = self.runner(args, check=True, capture_output=True, text=True, timeout=timeout, input=input_text,
+                                 env={**os.environ, 'LC_ALL': 'C'})
         except (OSError, subprocess.SubprocessError) as exc:
             message = "NetworkManager operation failed" if secret else f"NetworkManager operation failed: {exc}"
             raise NetworkError(message) from exc
@@ -95,7 +99,7 @@ class NetworkManager:
                     "interface": fields[0],
                     "state": fields[2],
                     "connection": connection,
-                    "mode": "setup" if connection == self.setup_profile else "client" if connection == "opikvm-client" and fields[2] == "connected" else "other" if fields[2] == "connected" else "disconnected",
+                    "mode": "setup" if connection == self.setup_profile else "client" if re.fullmatch(r'opikvm-client(?:-[a-f0-9]{32})?', connection) and fields[2] == "connected" else "other" if fields[2] == "connected" else "disconnected",
                 }
         return {"interface": self.interface or None, "state": "unavailable", "connection": None, "mode": "unavailable"}
 
@@ -119,11 +123,48 @@ class NetworkManager:
             "connection.autoconnect", "no",
         ], secret=True)
 
-    def activate_setup(self) -> None:
-        self._run(["nmcli", "connection", "up", self.setup_profile])
+    def lan_ready(self, status: dict[str, object] | None = None) -> bool:
+        status = status if status is not None else self.status()
+        if status.get('mode') not in {'client', 'other'}:
+            return False
+        profile = str(status.get('connection') or '')
+        interface = str(status.get('interface') or '')
+        mode = self._run(['nmcli', '-g', '802-11-wireless.mode', 'connection', 'show', 'id', profile])
+        if mode not in {'infrastructure', ''}:
+            return False
+        addresses = self._run(['nmcli', '-g', 'IP4.ADDRESS', 'device', 'show', interface])
+        for value in addresses.splitlines():
+            try:
+                address = ipaddress.ip_interface(value).ip
+            except ValueError:
+                continue
+            if address.version == 4 and not (address.is_link_local or address.is_loopback or address.is_unspecified):
+                return True
+        return False
 
-    def activate_client(self) -> None:
-        self._run(["nmcli", "connection", "up", "opikvm-client"])
+    def saved_clients(self) -> list[str]:
+        output = self._run(['nmcli', '-t', '--escape', 'yes', '-f', 'UUID,TYPE,NAME', 'connection', 'show'])
+        profiles: list[str] = []
+        inspected = 0
+        # Bound enumeration so a large profile database cannot defeat recovery.
+        for line in output.splitlines():
+            fields = _split_terse(line)
+            if len(fields) != 3 or fields[1] != '802-11-wireless' or fields[2] == self.setup_profile:
+                continue
+            inspected += 1
+            mode = self._run(['nmcli', '-g', '802-11-wireless.mode', 'connection', 'show', 'uuid', fields[0]], timeout=2)
+            if mode in {'infrastructure', ''}:
+                profiles.append(fields[0])
+            if len(profiles) >= 3 or inspected >= 6:
+                break
+        return profiles
+
+    def activate_setup(self, timeout: int = 15) -> None:
+        self._run(["nmcli", '--wait', str(max(1, timeout - 1)), "connection", "up", 'id', self.setup_profile], timeout=timeout)
+
+    def activate_client(self, profile: str | None = None, timeout: int = 15) -> None:
+        selector = ['uuid', profile] if profile else ['id', 'opikvm-client']
+        self._run(["nmcli", '--wait', str(max(1, timeout - 1)), "connection", "up", *selector], timeout=timeout)
 
     def connect(self, ssid: str, password: str) -> None:
         if not ssid or len(ssid.encode("utf-8")) > 32:
@@ -136,10 +177,11 @@ class NetworkManager:
         self._run(args, secret=True, input_text=f"{password}\n" if password else None)
 
     def forget_project_client(self) -> None:
-        try:
-            self._run(["nmcli", "connection", "delete", "opikvm-client"])
-        except NetworkError:
-            pass
+        output = self._run(['nmcli', '-t', '--escape', 'yes', '-f', 'UUID,NAME', 'connection', 'show'])
+        for line in output.splitlines():
+            fields = _split_terse(line)
+            if len(fields) == 2 and re.fullmatch(r'opikvm-client(?:-[a-f0-9]{32})?', fields[1]):
+                self._run(['nmcli', 'connection', 'delete', 'uuid', fields[0]])
 
     def connectivity(self) -> str:
         return self._run(["nmcli", "-t", "-f", "CONNECTIVITY", "general"])

@@ -25,7 +25,7 @@ See `proposal.md` for motivation. The repository currently has a FastAPI process
 
 ### 1. NetworkManager owns both client and setup profiles
 
-Use `nmcli` argument arrays and NetworkManager connection profiles. The setup profile uses `192.168.4.1/24`, shared IPv4, SSID `OrangePi-KVM-Setup`, and WPA2 password `12345678`. A watchdog first tries saved client profiles, then activates setup mode before the 90-second deadline.
+Use `nmcli` argument arrays and NetworkManager connection profiles. The setup profile uses `192.168.4.1/24`, shared IPv4, SSID `OrangePi-KVM-Setup`, and WPA2 password `12345678`, with explicit RSN protocol and CCMP pairwise/group ciphers (no WPA1/TKIP). The watchdog preserves any active infrastructure Wi-Fi connection with usable LAN addressing, including manually recovered `resume-wifi`. It tries saved infrastructure profiles before activating setup mode within 90 seconds. Missing Internet access alone is not Wi-Fi failure: LAN KVM must continue to work offline. On a single radio AP and infrastructure modes are exclusive; a stable recovery AP is not interrupted every 30 seconds for blind retries. Explicit UI connect or a reboot retries saved Wi-Fi; invalid credentials restore AP within the deadline.
 
 Alternative considered: hostapd + dnsmasq. It offers more captive-portal control but creates competing ownership of one radio and more failure modes on Armbian. NetworkManager's shared mode is the simpler v1.
 
@@ -43,7 +43,25 @@ The legacy base64 panel password is migrated during installation and is not cons
 
 ### 4. Setup authentication is state-dependent
 
-While onboarding is incomplete, `123`/`123` is valid only for the setup interface. Completion requires a non-default username and password meeting policy. After atomic completion, defaults are rejected. Normal API and KVM routes always require authentication; setup mutation endpoints additionally require that the request originates through setup mode according to server-observed network state.
+While onboarding is incomplete, `123`/`123` is valid only for the setup interface and only for provisioning, never KVM input. Completion requires a non-default username and password meeting policy. After atomic completion, defaults are rejected. Normal API and KVM routes always require authentication. Initial LAN provisioning uses a root-authorized console command that generates a short-lived single-use bootstrap token, verified through a dedicated HTTPS provisioning flow; it does not enable default credentials on LAN. Tokens are hashed at rest, rate-limited, excluded from logs, expire after 10 minutes, and are invalidated on use or replacement. Proxy trust must be restricted to the local nginx boundary; untrusted forwarded headers cannot grant setup access.
+
+#### Reachability matrix
+
+The managed computer connects through USB HID and HDMI capture, not appliance Wi-Fi. The browser client connects through one of these network modes:
+
+| State | Browser address | Credentials | Allowed operations |
+| --- | --- | --- | --- |
+| Clean boot, no saved working Wi-Fi | `http://192.168.4.1/` on setup AP | `123/123` | Wi-Fi, hostname, replacement credentials; no KVM input |
+| Incomplete setup, existing working LAN | `https://LAN_IP/` | Single-use local-console bootstrap token | Set initial panel credentials/hostname while keeping active Wi-Fi |
+| Configured, infrastructure Wi-Fi | `https://LAN_IP/` | Saved panel credentials | KVM and all settings including Tailscale; no Tailscale prerequisite |
+| Configured, Wi-Fi recovery AP | `http://192.168.4.1/` | Saved panel credentials | Recovery/settings and KVM if capture/USB available |
+| Configured, tailnet online | `https://TAILSCALE_IP/` or MagicDNS | Saved panel credentials | KVM and settings under tailnet ACLs |
+
+HTTP is confined to the setup-interface path; LAN uses HTTPS with a documented self-signed-certificate warning. A working infrastructure connection is not sacrificed to display initial setup. For an explicit network change, the UI explains the expected disconnection, commits a transaction result retrievable after reconnect, and provides target addresses. Credentials, hostname, and network handoff must be coordinated without a watcher racing the transition. Failed network replacement retains the previous profile and restores it or AP; remote recovery must not depend on a request handler surviving disconnection.
+
+#### Tailscale is a separate settings action
+
+After local enrollment the same settings page offers auth-key or interactive-link enrollment, live status and tailnet addresses. Neither action requests Wi-Fi credentials or switches the radio. An unauthenticated/failed Tailscale daemon does not revoke local credentials, prevent KVM, or force AP mode. The former AP/client/AP interactive dance is retired in favor of stable Wi-Fi followed by Tailscale authorization.
 
 ### 5. Video is a dedicated long-running service
 
@@ -85,9 +103,23 @@ HID device nodes, UDC state, selected UVC device, NetworkManager state, Tailscal
 2. Install new files alongside existing files and create `/etc/opikvm/` state with restrictive ownership.
 3. Migrate existing panel credentials to the new credential store or deliberately mark onboarding incomplete for a clean install.
 4. Install and daemon-reload all units and privileged rules without immediately switching Wi-Fi.
-5. Run diagnostics, then enable services and reboot.
+5. On the recovered board, keep the network watchdog disabled until the connectivity-preservation tests pass; retain `resume-wifi`, SSH access, existing credentials and device configuration. Configure secure LAN bootstrap through local console if needed. Install the corrected AP profile without activating it. Arm a timed rollback to known-good Wi-Fi before any intentional AP test; cancel it only after successful real-client association and panel access.
 6. Verify setup AP, onboarding, Wi-Fi, Tailscale, HID, video, and recovery on hardware.
 7. Rollback by disabling new units and restoring the previous `/opt/orange-pi-kvm`, env file, and service files; the uninstall path must not delete unrelated network profiles.
+
+### Automatic update architecture
+
+Use a boot oneshot plus a NetworkManager infrastructure `up` dispatcher hook to enqueue the same updater. A lock coalesces overlapping triggers; a successful current-SHA check does not restart services. Offline triggers have bounded network timeouts and are nonfatal; no periodic polling is required by this scope. Dispatcher hooks enqueue work rather than blocking NetworkManager. Updater restart must not recursively trigger an endless update loop.
+
+Fetch only `main` from the root-controlled configured repository (`https://github.com/deorditse/orange-pi-kvm.git` for this board) into a dedicated root-owned checkout, not the writable user's SSH clone. Verify origin identity and a fast-forward relationship; reject divergence/rewind, local modifications, and submodule/foreign hooks. HTTPS transport authenticates the source; unsigned main commits are trusted, so repository write access is effectively device-code/root authority and must be documented. Updates do not require a GitHub private key or token on a public-repository installation.
+
+Stage immutable SHA-addressed releases and dependencies before switching a current-release pointer. Refactor the existing destructive full installer out of the routine update path: no apt upgrade, network-profile recreation, env-file reset, credential reset, gadget rebind, or host reboot for a normal application update. Preserve state, settings, TLS keys and NetworkManager profiles outside release directories. Apply only allowlisted project platform resources; validate syntax and systemd configuration before switching. Restart only affected runtime units. Run bounded loopback application and component health checks independent of capture/Tailscale presence. If health fails, switch back and restore affected unit/config files, then restart the previous release. Power interruption recovery must select the last committed healthy release. Keep one previous release and expose current/available SHA, last-check result and rollback error in authenticated settings.
+
+Alternative considered: run `git pull && install.sh` as root at every network event. Rejected: it consumes user-writable source, deletes the live install, overwrites configuration, reruns apt/pip, and restarts the network service that can sever SSH. Automatic schema-breaking migrations are excluded; unsupported upgrades leave the current release serving and report an actionable error.
+
+### Live discovery evidence for the revised scope
+
+SSH to `orangepi@192.168.0.162` succeeds. The active infrastructure profile is `resume-wifi`; network watchdog is inactive; web/video/gadget services and tailscaled are active. Kernel is `6.1.31-sun50iw9`; UDC `musb-hdrc.5.auto` reports `configured`, and `/dev/hidg0` and `/dev/hidg1` exist. This proves USB enumeration state, not actual received keyboard/mouse actions. The only enumerated video device is **Cedrus**, `/dev/video0`, with ST12/NV12 formats; no UVC HDMI capture is currently detected. Do not claim HDMI video works until actual UVC hardware is enumerated and frames are received. The current board checkout is `3ba4cce2f5cf273b1d0edbb9d2c40db2df29fd46`; the RSN/CCMP fix exists locally/remotely but has not yet been deployed. Noninteractive broad sudo is unavailable and any required privileged authorization must be performed locally, never by collecting a password in chat.
 
 ## Open Questions
 
