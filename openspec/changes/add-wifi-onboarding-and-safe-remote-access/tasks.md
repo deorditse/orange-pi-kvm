@@ -104,7 +104,7 @@
 - [x] 14.1 Simplify existing HTML/CSS/JS without backend/security/network changes: primary remote screen, plain connect/disconnect/fullscreen controls, one settings entry, and closed-by-default advanced diagnostics; preserve every existing capability and release-all boundary
 - [x] 14.2 Add red/green UI tests for minimal default visibility, advanced disclosure, onboarding isolation, connect/disconnect state, settings navigation and stale socket callback ownership; rerun all existing frontend and Python regressions
 - [x] 14.3 Render and inspect actual frontend layout at desktop and mobile widths using clearly identified local UI fixtures where authentication prevents production capture; verify no overflow and keep physical-video acceptance separate
-- [ ] 14.4 Review, commit/push and deploy the exact tested UI revision without disconnecting Wi-Fi; verify the served HTML/CSS/JS and health from the board before reporting delivery
+- [x] 14.4 Review, commit/push and deploy the exact tested UI revision without disconnecting Wi-Fi; verify the served HTML/CSS/JS and health from the board before reporting delivery
 
 ## Revision Notes
 
