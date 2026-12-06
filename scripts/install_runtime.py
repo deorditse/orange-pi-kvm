@@ -134,6 +134,7 @@ class PlatformInstall:
         self.state = self.path('/var/lib/opikvm-update')
         self.journal = self.state / 'installer-transaction.json'
         self.live = self.path('/opt/orange-pi-kvm')
+        self.credential_barrier = False
 
     def path(self, name):
         return self.root / name.lstrip('/')
@@ -141,7 +142,8 @@ class PlatformInstall:
     @staticmethod
     def system_command(args):
         # systemctl inspection uses nonzero for disabled/inactive/not-found.
-        result = subprocess.run([str(x) for x in args], text=True, capture_output=True)
+        timeout = 30 if args[0] == 'systemctl' and args[-2:] == ['stop', 'opikvm.service'] else None
+        result = subprocess.run([str(x) for x in args], text=True, capture_output=True, cwd='/', timeout=timeout)
         if result.returncode and not (args[0] == 'systemctl' and args[1] in ('is-enabled', 'is-active')):
             raise RuntimeError('installer command failed: ' + str(args[0]))
         return result.stdout.strip()
@@ -214,6 +216,22 @@ class PlatformInstall:
         os.replace(pointer, alias)
         sync_dir(alias.parent)
 
+    def initialize_state(self, release):
+        # Import only the reviewed release, never the caller's cwd/PYTHONPATH.
+        # State is deliberately outside the platform journal: a password committed
+        # during activation must remain authoritative after application rollback.
+        self.run([release / '.venv/bin/python', '-I', '-c',
+                  'import os, sys; sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1]); '
+                  'from opikvm.state import ApplianceStateStore, drain_credential_writers; '
+                  'drain_credential_writers(sys.argv[5], expected_uid=int(sys.argv[3])) if sys.argv[6] == "1" else None; '
+                  'ApplianceStateStore(sys.argv[2]).ensure(lock_timeout=10); '
+                  'os.chown(sys.argv[2], int(sys.argv[3]), int(sys.argv[4])); '
+                  'os.chmod(sys.argv[2], 0o640)',
+                  release / 'src', self.path('/etc/opikvm/state.json'),
+                  0 if self.root == Path('/') else os.getuid(),
+                  self.gid if self.gid is not None else (0 if self.root == Path('/') else os.getgid()),
+                  self.path('/usr/local/sbin/opikvm-helper'), '1' if self.credential_barrier else '0'])
+
     def resources(self, release):
         files = {
             '/usr/local/lib/opikvm-updater/updater.py': (release / 'src/opikvm/updater.py', 0o644),
@@ -267,6 +285,7 @@ class PlatformInstall:
             sync_dir(self.live.parent)
         for name, backup in transaction['platform'].items():
             self.restore(self.path(name), backup)
+        self.credential_barrier = False
         # Stop freshly started services that had no prior runtime before restoring
         # old web/video. Never restart, stop or rebind an existing network/HID.
         for unit in ('opikvm.service', 'opikvm-video.service', 'opikvm-tailscale.service', 'opikvm-network.service'):
@@ -330,6 +349,14 @@ class PlatformInstall:
                        'enabled': enabled, 'active': active, 'started': []}
         self.persist(transaction)
         try:
+            # Keep the old helper inode alive for already-running bash readers,
+            # but deny every new entry at the stable sudo-authorized path.
+            helper = self.path('/usr/local/sbin/opikvm-helper')
+            if helper.is_symlink():
+                raise RuntimeError('credential helper must not be a symlink')
+            atomic_file(helper, b'#!/bin/sh\nexit 75\n', 0o750)
+            self.credential_barrier = True
+            self.run(['systemctl', '--job-mode=ignore-dependencies', 'stop', 'opikvm.service'])
             # /etc takes precedence over /run: a runtime mask would NOT block
             # an already installed /etc unit. Keep the actual fragment masked
             # until finalization; the journal holds its exact previous bytes.
@@ -350,7 +377,7 @@ class PlatformInstall:
                 if not provision_lock.exists():
                     atomic_file(provision_lock, b'', 0o600)
             for name, (data, mode) in resources.items():
-                if name != update_unit:
+                if name not in (update_unit, '/usr/local/sbin/opikvm-helper'):
                     atomic_file(self.path(name), data, mode)
             updater_config = self.path('/etc/opikvm-update.json')
             if updater_config.is_symlink():
@@ -375,7 +402,11 @@ class PlatformInstall:
                 os.replace(self.live, old['legacy'])
                 sync_dir(self.live.parent)
                 sync_dir(release.parent)
+            self.initialize_state(release)
             self.switch(release)
+            data, mode = resources['/usr/local/sbin/opikvm-helper']
+            atomic_file(helper, data, mode)
+            self.credential_barrier = False
             if not old:
                 # Fresh install only. A bound gadget must never run the rebinding
                 # setup script just because its service has not been started yet.

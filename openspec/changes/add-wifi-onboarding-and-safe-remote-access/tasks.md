@@ -3,7 +3,7 @@
 ## 1. Baseline and Configuration Model
 
 - [x] 1.1 Record local and Orange Pi OS, kernel, NetworkManager, Wi-Fi interface, UDC, video-device, and service baseline; verify the commands complete without printing secrets
-- [x] 1.2 Add appliance state and password-hash storage with atomic writes and restrictive permissions; verify unit tests cover first-run defaults, completed onboarding, corruption, and credential validation
+- [ ] 1.2 Reverify appliance state and atomic password-hash storage against revised factory defaults, optional login replacement and legacy/custom-account migration; preserve prior evidence but do not treat it as acceptance of the revised first-login policy
 - [x] 1.3 Extend runtime settings for setup address, network timeouts, video options, helper path, and state path; verify configuration tests cover valid and invalid boundaries
 
 ## 2. Wi-Fi Onboarding and Recovery
@@ -12,7 +12,7 @@
 - [x] 2.2 Implement setup-profile creation for `OrangePi-KVM-Setup` / `12345678` / `192.168.4.1/24`; verify generated `nmcli` arguments and idempotent behavior in tests
 - [ ] 2.3 Implement the client-connect watchdog and fallback state machine; verify tests prove setup restoration after failed activation and the configured deadline is at most 90 seconds
 - [x] 2.4 Add the local network reset/setup command; verify it targets only project-owned profiles/state and never prints saved secrets
-- [ ] 2.5 Reconcile setup APIs with local-only onboarding, asynchronous network handoff and secure LAN bootstrap; verify credentials commit atomically, transaction results survive reconnect, invalid credentials preserve recovery, and spoofed proxy headers cannot authorize defaults
+- [ ] 2.5 Reconcile setup APIs with local-only first login, mandatory password replacement, optional privileged recovery and later asynchronous network handoff; verify atomic credentials, durable results, preserved connectivity and rejection of spoofed proxy identity
 
 ## 3. Tailscale Integration
 
@@ -33,7 +33,7 @@
 - [ ] 5.1 Extend status aggregation for HID nodes, UDC connection, capture, video service, Wi-Fi, Tailscale, IP addresses, and onboarding; verify each component failure remains independently visible
 - [x] 5.2 Add a privileged helper with fixed subcommands and strict allowlists for hostname, project service restart, video apply, setup reset, and reboot; verify negative tests reject arbitrary services, shell metacharacters, invalid hostnames, and invalid settings
 - [x] 5.3 Add authenticated management API routes for allowlisted restart and confirmed reboot; verify authorization and confirmation failures produce no privileged action
-- [ ] 5.4 Build the first-run setup form for Wi-Fi, replacement credentials, hostname, and both Tailscale enrollment methods; verify browser/API integration covers success and recoverable failure
+- [ ] 5.4 Replace the first-run token/settings form with login and mandatory password-only replacement plus optional login change; keep Wi-Fi, hostname and both Tailscale methods in later settings and verify browser/API success and recoverable errors
 - [ ] 5.5 Add KVM fullscreen, video controls, expanded component status, confirmations, and release-all behavior; verify DOM/browser tests cover fullscreen exit, pointer-lock exit, and management controls
 
 ## 6. Service and Installer Integration
@@ -43,11 +43,11 @@
 - [ ] 6.3 Rewrite the clean-system installer to preflight Linux 6.1+, NetworkManager, Wi-Fi, configfs/libcomposite, UDC, dependencies, users/groups, secret directories, sudoers/helper, profiles, and services; verify shell syntax and disposable fixture tests
 - [ ] 6.4 Update diagnostics to report hardware, network, Tailscale, and service state with redaction; verify fixture secrets never appear in output
 - [ ] 6.5 Update uninstall to remove project-owned units, files, rules, and setup profiles while preserving unrelated NetworkManager and Tailscale state; verify disposable fixture tests
-- [ ] 6.6 Update README with revised first-boot/LAN/bootstrap reachability, wiring, credentials, independent Tailscale setup, recovery/reset, diagnostics, video tuning, update trust/disable/rollback, redistribution and uninstall; verify every acceptance command and URL is documented
+- [ ] 6.6 Update README with revised AP/HTTPS-LAN first login, mandatory password replacement, optional login change, first-claim risk, optional privileged recovery, wiring, Tailscale, reset, diagnostics, updates and uninstall; verify every documented command and URL
 
 ## 7. Automated Verification
 
-- [x] 7.1 Rerun the complete Python unit/integration suite against the revised implementation and verify all tests pass without warnings or secret leakage
+- [ ] 7.1 Rerun the complete Python and Node suites against the first-login/session revision and verify all tests pass without secret leakage; prior 148/35 results are baseline evidence, not revised-policy acceptance
 - [ ] 7.2 Run shell syntax checks, systemd verification, Python compilation, and static repository secret/public-exposure checks; verify every gate passes
 - [x] 7.3 Run strict OpenSpec validation and verify proposal, seven capability specs, design, and tasks are complete and consistent with execution evidence
 
@@ -55,7 +55,7 @@
 
 - [ ] 8.1 Deploy to `orangepi@orangepizero2w` only after capturing a recoverable baseline; verify install completes on the actual OS/kernel without claiming unsupported prerequisites
 - [ ] 8.2 Reboot without saved Wi-Fi and measure that `OrangePi-KVM-Setup` and `http://192.168.4.1/` are available within 90 seconds
-- [ ] 8.3 Complete local onboarding without Tailscale; verify replacement credentials, LAN KVM access, AP disabled, defaults rejected, hostname persisted, and Wi-Fi survives reboot; separately verify secure LAN bootstrap without disrupting resume-wifi
+- [ ] 8.3 Verify AP/HTTPS-LAN factory login, blocked control before password replacement, retained or optionally changed login, defaults rejected afterward and persistence across reboot without Tailscale; keep resume-wifi and hostname unchanged and retain AP until an explicitly selected client network is proven usable
 - [ ] 8.4 Verify both Tailscale auth-key and interactive-link behavior as available without logging secrets, and verify Tailnet IP or MagicDNS access from the working laptop
 - [ ] 8.5 Verify the managed computer enumerates driverless keyboard/mouse and receives keyboard, modifiers, Ctrl+Alt+Delete, relative mouse, wheel, buttons, and release-all input
 - [ ] 8.6 Verify capture-at-boot and late-capture streaming, fullscreen, resolution/FPS/quality changes, and acceptable first-release latency/load
@@ -71,7 +71,7 @@
 ## 10. Reachability Regression Prevention
 
 - [ ] 10.1 Add state-machine tests for existing manual infrastructure profiles, incomplete onboarding, LAN-only connectivity, no saved profiles, failed activation, stable recovery AP and reboot retry; verify bounded fallback within 90 seconds using a deterministic clock
-- [ ] 10.2 Add secure 10-minute single-use LAN bootstrap with local privileged issuance and rate limiting; verify expiry, reuse, invalidation, authentication boundaries, no token logging and no default LAN access
+- [ ] 10.2 Verify revised local factory login and restricted 10-minute password-change sessions, rate limits, atomic one-winner replacement and post-replacement rejection; retain expiry/reuse/redaction checks for optional console recovery, which is no longer the ordinary entry path
 - [ ] 10.3 Build a unified settings page with independent network, credential, hostname, Tailscale, video and software sections; verify browser flows and recoverable errors without mandatory Tailscale or repeated Wi-Fi submission
 - [ ] 10.4 Before hardware AP testing arm a timed rollback to resume-wifi; verify actual macOS RSN/CCMP association, DHCP, setup page and SSH recovery, recording results without claiming a unit test proves radio compatibility
 
@@ -86,7 +86,7 @@
 
 ## 12. Revised Delivery Evidence
 
-- [ ] 12.1 Run independent security/logic review of networking, bootstrap, update trust/rollback and HID/video boundaries; remediate all blocking findings and rerun relevant tests
+- [ ] 12.1 Run independent security/logic review of first-login sessions/CSRF, networking, optional recovery, update trust/rollback and HID/video boundaries; remediate blockers and rerun relevant tests
 - [ ] 12.2 Verify local HEAD, remote main and deployed SHA match after commit/push/deployment; recheck LAN page, SSH, service state and actual hardware status before reporting delivery
 
 ## 13. Independent Review Remediation
@@ -106,8 +106,35 @@
 - [x] 14.3 Render and inspect actual frontend layout at desktop and mobile widths using clearly identified local UI fixtures where authentication prevents production capture; verify no overflow and keep physical-video acceptance separate
 - [x] 14.4 Review, commit/push and deploy the exact tested UI revision without disconnecting Wi-Fi; verify the served HTML/CSS/JS and health from the board before reporting delivery
 
+## 15. Simple First Login and Mandatory Password Replacement
+
+- [ ] 15.1 After revised approval, add RED/GREEN state/migration fixtures for fresh admin/12345678, exact legacy unfinished defaults, preserved custom configured/incomplete accounts, known weak completed passwords, corrupt state, reboot/update/reset and rollback-compatible completion flags; verify no implicit credential reset
+- [ ] 15.2 Implement bounded opaque browser sessions and rate-limited login/session/logout with 10-minute restricted and 8-hour normal expiry; verify cookie flags, AP-only HTTP exception, actual LAN eligibility, tailnet/public rejection, trusted-proxy checks and no secrets in URLs/storage/logs
+- [ ] 15.3 Gate every protected REST/stream/WebSocket/helper path on the current credential generation and password-replacement state; verify explicit Basic compatibility, cookie CSRF/origin rejection, immediate revocation/release and zero privileged calls before replacement
+- [ ] 15.4 Add atomic password replacement with confirmation and optional login change; verify minimum/maximum policy, rejection of factory passwords, omitted login preserving admin, two concurrent claimants with exactly one winner, new normal session and stale-session denial
+- [ ] 15.5 Replace normal token/hostname bootstrap UI with two small login/password screens; verify no hostname/SSID/Tailscale requirement, no native Basic popup or input socket before completion, dashboard after save, useful errors and desktop/phone rendered layouts
+- [ ] 15.6 Reverify installer/updater migration and rollback before/after a credential commit, including a credential change during failed activation; use real disposable state fixtures to prove newly saved credentials are not overwritten or factory access revived, and preserve Wi-Fi/SSH/TLS/Tailscale state
+- [ ] 15.7 Run full Python/Node/oldest-board-Python compatibility gates and independent security/logic acceptance of the new session protocol; fix every blocker and distinguish simulated UI from physical acceptance. Do not retry the separately withheld supplemental Origin/IPv6/idle-session probe under a different name
+- [ ] 15.8 Update README/evidence in the authoritative Orange Pi Git checkout, commit/push from the board and deploy the exact tested application SHA after acceptance; read back active revision, served assets, health, Wi-Fi and SSH, and show the actual new login page. Do not choose or submit the user's final password; leave their real password choice to the browser. Archive only after all existing hardware/external gates are met
+
+## 16. Simple Browser-Based Remote Access
+
+- [x] 16.1 Add and observe failing native status tests, then derive this appliance's safe own HTTPS dashboard URL and device name; verify no peer, malformed, non-tailnet, credential-bearing or unavailable address becomes a link
+- [x] 16.2 Add native RED/GREEN frontend tests for a contextual remote-setup action after usable Wi-Fi, primary browser authorization, advanced auth-key disclosure, readable connection states and retry; preserve LAN operation and authenticated request boundaries
+- [ ] 16.3 Add native RED/GREEN frontend tests for own-device URL display, explicit open/copy/manual-copy fallback, stale-link removal and no automatic navigation/input acquisition; verify the ordinary remote-origin login opens the dashboard
+- [x] 16.4 Add concise in-dashboard instructions for client-side Tailscale, official account authorization, saved panel credentials, bookmark/copy and local-certificate warning; verify desktop and phone layouts with clearly labelled UI fixtures
+- [x] 16.5 Recheck full native Python/Node gates, static validation and independent security/logic acceptance; record real enrollment/client reachability separately and leave any operator-authorization or physical-hardware gates open
+- [ ] 16.6 Update README/evidence in the authoritative Orange Pi checkout, commit/push the verified source and deploy only through the staged installer when privilege is available; read back the exact release/assets/services without changing Wi-Fi, HID roles or user credentials
+
+- [x] 16.7 Remediate independent review: expose a normalized public own-address list covering top-level and Self IPs while preserving legacy ips semantics; verify a real backend-response/frontend integration fixture accepts the Self-only fallback without trusting peers
+- [x] 16.8 Remediate independent review: prevent overlapping status refreshes within one auth session, preserve new-session ownership, and verify deferred success/error cleanup and subsequent polling without resurrecting stale remote links
+
 ## Revision Notes
 
-The user's dashboard simplification request clarifies the already-approved simple single-panel product: preserve all capabilities and the current reachability/authentication model, but progressively disclose technical controls. No security bypass, mandatory setting removal or new backend scope is authorized by this clarification.
+The requested factory login and immediate password change materially supersede the old console-only LAN claim policy. After delivery of the validated artifacts the user explicitly approved implementation, tests, commit/push and installation with «приступай». Apply is now authorized for the combined revised scope; no repeated phase approvals are required. Historical completion/evidence for section 14 remains valid for the earlier UI delivery, not for the new authentication contract; affected state/verification gates are reopened above.
+
+The earlier dashboard-only simplification preserved the then-approved reachability/authentication model and progressively disclosed technical controls; section 14 records that delivered checkpoint. It did not authorize the newly requested first-login security change, which is separately planned in section 15 and the revised artifacts above.
+
+The user's later clarification and «приступай чтобы было удобно и легко использовать» refine the already-approved authenticated Tailscale settings and unified dashboard journey, not the reachability/security model. Section 16 makes browser enrollment primary, explains the client prerequisite and exposes this appliance's own dashboard link. Tailscale stays optional for LAN, private for remote access, and independent of mandatory local password replacement. No CLI enrollment is substituted for dashboard acceptance.
 
 The new requirements supersede the former mandatory Tailscale-before-onboarding flow. Previously checked tasks affected by that flow have been reopened; prior tests do not prove the revised behavior. Read-only board discovery succeeded through SSH; no networking or installed software was changed during replanning. UDC reports configured, but actual host input still needs acceptance; no USB UVC capture is currently enumerated, so video hardware acceptance remains open.

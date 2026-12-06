@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import asyncio
 import ipaddress
+import hashlib
+import hmac
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlsplit
@@ -13,6 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
 
 from .auth import BasicAuth
+from .sessions import COOKIE_NAME, SessionStore, LoginLimiter
 from .config import Settings
 from .hardware import resolve_video_device
 from .hid import HIDController, HIDUnavailable
@@ -29,7 +32,9 @@ UPDATE_STATUS_PATH = Path('/var/lib/opikvm-update/status.json')
 settings = Settings()
 settings.validate()
 state_store = ApplianceStateStore(settings.state_path)
-auth = BasicAuth(verifier=state_store.authenticate)
+auth = BasicAuth(verifier=lambda username, password: state_store.authenticate(username, password))
+sessions = SessionStore()
+login_limiter = LoginLimiter()
 hid = HIDController(settings.keyboard_device, settings.mouse_device)
 video = VideoStreamer(settings)
 network = NetworkManager(
@@ -49,6 +54,25 @@ app = FastAPI(title="Orange Pi KVM", docs_url=None, redoc_url=None, openapi_url=
 async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
     # Pydantic's default error includes input objects, including submitted secrets.
     return JSONResponse({'detail': 'Invalid request fields'}, status_code=422)
+
+
+@app.middleware('http')
+async def authentication_boundary(request: Request, call_next):
+    public = {'/', '/app.js', '/style.css', '/api/auth/session', '/api/auth/login',
+              '/api/auth/password', '/api/auth/logout', '/api/bootstrap/status',
+              '/api/bootstrap/complete', '/api/setup/bootstrap', '/healthz'}
+    try:
+        if request.url.path == '/api/auth/login':
+            _require_origin(request)
+            if request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json':
+                raise HTTPException(status_code=415, detail='JSON is required')
+        if request.url.path not in public:
+            require(request)
+        return await call_next(request)
+    except HTTPException as exc:
+        return JSONResponse({'detail': exc.detail}, status_code=exc.status_code, headers=exc.headers)
+    except StateError:
+        return JSONResponse({'detail': 'Appliance credentials are unavailable'}, status_code=503)
 
 
 input_session_lock = asyncio.Lock()
@@ -118,52 +142,206 @@ def _client_ip(request: Request) -> str:
 
 def _https(request: Request) -> bool:
     peer = request.client.host if request.client else ""
-    return request.url.scheme == "https" or (
+    return request.url.scheme in {"https", "wss"} or (
         peer in {"127.0.0.1", "::1"} and request.headers.get("x-forwarded-proto") == "https")
 
 
 def _require_ui(request: Request) -> None:
-    if not state_store.load().onboarding_complete and _https(request) and not request.headers.get('authorization'):
-        return
-    require(request, allow_setup_default=True)
+    # The login shell contains no appliance state or protected media.
+    return None
 
 
-def _require_configured(request: Request) -> None:
-    require(request)
-    if not state_store.load().onboarding_complete:
-        raise HTTPException(status_code=403, detail="Complete local onboarding first")
+def _generation(state) -> str:
+    return hashlib.sha256((state.username + ':' + state.password_hash + ':' + state.password_salt
+                           + ':' + str(state.password_change_required)).encode()).hexdigest()
 
 
-def _reauthenticate(request: Request, password: str) -> str:
-    credentials = auth.credentials(request.headers.get('authorization'))
-    if not credentials or not state_store.authenticate(credentials[0], password):
-        raise HTTPException(status_code=403, detail='Current credentials are required')
-    return credentials[0]
+def _transport_scope(request) -> Optional[str]:
+    secure = _https(request)
+    restricted = state_store.load().password_change_required
+    # Configured HTTPS accounts may use tailnet; factory claims may not.
+    if secure and not restricted:
+        return 'https'
+    observed = network.login_path(_client_ip(request))
+    if secure:
+        return 'https' if observed is not None else None
+    if observed and observed.startswith('ap:'):
+        return observed + ':' + _client_ip(request)
+    return None
 
 
-def _is_setup_client(ip: str) -> bool:
+def _same_origin(request) -> bool:
     try:
-        return ipaddress.ip_address(ip) in ipaddress.ip_network("192.168.4.0/24")
+        secure = _https(request)
+        scheme = 'https' if secure else 'http'
+        origin = urlsplit(request.headers.get('origin', ''))
+        target = urlsplit(scheme + '://' + request.headers.get('host', ''))
+        port = 443 if secure else 80
+        return (origin.scheme == scheme and bool(origin.hostname) and origin.hostname == target.hostname
+                and (origin.port or port) == (target.port or port) and not origin.username
+                and not origin.password and not origin.path and not origin.query and not origin.fragment)
     except ValueError:
         return False
 
 
-def require(request: Request, *, allow_setup_default: bool = False) -> None:
-    auth.require_request(request)
+def _require_origin(request) -> None:
+    if not _same_origin(request):
+        raise HTTPException(status_code=403, detail='Matching appliance Origin is required')
+
+
+def _cookie_session(request):
     state = state_store.load()
-    credentials = auth.credentials(request.headers.get("authorization"))
-    if not state.onboarding_complete and credentials == ("123", "123"):
-        if not allow_setup_default or not _is_setup_client(_client_ip(request)):
-            raise HTTPException(status_code=403, detail="Default credentials are restricted to setup mode")
-        # A home LAN can use the same subnet. Source addressing alone must not
-        # enable public defaults while infrastructure Wi-Fi is active.
-        try:
-            observed = network.status()
-            setup_active = observed.get('mode') == 'setup' and observed.get('state') == 'connected'
-        except NetworkError:
-            setup_active = False
-        if not setup_active:
-            raise HTTPException(status_code=403, detail="Default credentials require an active setup access point")
+    scope = _transport_scope(request)
+    return sessions.get(request.cookies.get(COOKIE_NAME, ''), _generation(state), scope or '')
+
+
+def _principal(request, *, restricted=False):
+    state = state_store.load()
+    if COOKIE_NAME in request.cookies:
+        session = _cookie_session(request)
+        if session is None:
+            raise HTTPException(status_code=401, detail='Authentication required')
+        if request.method not in {'GET', 'HEAD', 'OPTIONS'}:
+            _require_origin(request)
+            if not hmac.compare_digest(request.headers.get('x-csrf-token', ''), session.csrf_token):
+                raise HTTPException(status_code=403, detail='CSRF proof is required')
+        username = session.username
+    else:
+        if request.headers.get('origin'):
+            raise HTTPException(status_code=403, detail='Browser session is required')
+        auth.require_request(request)
+        username = auth.credentials(request.headers.get('authorization'))[0]
+    if state.password_change_required and not restricted:
+        raise HTTPException(status_code=403, detail='Password replacement is required')
+    # Bind admission to the snapshot preceding proof validation, never a later rotation.
+    request.state.auth_generation = _generation(state)
+    return username
+
+
+def require(request: Request, *, allow_setup_default: bool = False) -> str:
+    _principal(request)
+    return request.state.auth_generation
+
+
+def _require_configured(request: Request) -> None:
+    require(request)
+
+
+def _reauthenticate(request: Request, password: str) -> str:
+    username = _principal(request)
+    if not state_store.authenticate(username, password):
+        raise HTTPException(status_code=403, detail='Current credentials are required')
+    return username
+
+
+def _description(request, session=None):
+    state = state_store.load()
+    result = {'authenticated': session is not None, 'password_change_required': state.password_change_required,
+              'factory_login_available': (state.password_change_required and state.username == 'admin'
+                  and hmac.compare_digest(state.password_hash, state_store._derive('12345678', state.password_salt))
+                  and _transport_scope(request) is not None)}
+    if session is not None:
+        result.update(username=session.username, csrf_token=session.csrf_token)
+    return result
+
+
+def _session_response(request, username, state=None):
+    current = state_store.load()
+    if state is not None and _generation(current) != _generation(state):
+        raise HTTPException(status_code=409, detail='Credentials changed; log in again')
+    state = state or current
+    token, session = sessions.create(username, _generation(state), state.password_change_required,
+                                     _transport_scope(request))
+    response = JSONResponse(_description(request, session), headers={'Cache-Control': 'no-store'})
+    response.set_cookie(COOKIE_NAME, token, max_age=600 if session.restricted else 28800,
+                        secure=_https(request), httponly=True, samesite='strict', path='/')
+    return response
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
+
+
+@app.get('/api/auth/session')
+async def auth_session(request: Request):
+    return JSONResponse(_description(request, _cookie_session(request)), headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/api/auth/login')
+async def auth_login(payload: LoginRequest, request: Request):
+    _require_origin(request)
+    if request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json':
+        raise HTTPException(status_code=415, detail='JSON is required')
+    scope = _transport_scope(request)
+    if scope is None:
+        raise HTTPException(status_code=403, detail='Secure local access is required')
+    delay = login_limiter.retry_after(_client_ip(request))
+    if delay:
+        raise HTTPException(status_code=429, detail='Retry login later', headers={'Retry-After': str(delay)})
+    validated = state_store.load()
+    if not state_store.authenticate(payload.username, payload.password):
+        login_limiter.failure(_client_ip(request))
+        raise HTTPException(status_code=401, detail='Invalid credentials')
+    if COOKIE_NAME in request.cookies:
+        sessions.revoke(request.cookies[COOKIE_NAME])
+    return _session_response(request, payload.username, validated)
+
+
+class PasswordRequest(BaseModel):
+    password: str = Field(min_length=8, max_length=256)
+    password_confirmation: str = Field(min_length=1, max_length=256)
+    current_password: str = Field(min_length=1, max_length=256)
+    username: Optional[str] = Field(default=None, min_length=1, max_length=64)
+
+
+def _release_input():
+    try:
+        hid.release_all()
+    except HIDUnavailable:
+        pass
+
+
+@app.post('/api/auth/password')
+async def auth_password(payload: PasswordRequest, request: Request):
+    if COOKIE_NAME not in request.cookies:
+        raise HTTPException(status_code=401, detail='Browser session is required')
+    username = _principal(request, restricted=True)
+    previous = state_store.load()
+    if not hmac.compare_digest(payload.password.encode(), payload.password_confirmation.encode()):
+        raise HTTPException(status_code=400, detail='Passwords do not match')
+    if not state_store.authenticate(username, payload.current_password):
+        raise HTTPException(status_code=403, detail='Current credentials are required')
+    replacement = payload.username if payload.username is not None else username
+    try:
+        prepared = state_store.prepare_onboarding(replacement, payload.password, previous.hostname)
+        replacement = prepared.username
+        data = {'current_username': username, 'current_password': payload.current_password,
+                'username': replacement, 'password': payload.password, 'hostname': previous.hostname}
+        if previous.password_change_required:
+            data['first_login'] = True
+        await asyncio.to_thread(helper.provision, data)
+    except (StateError, SystemActionError) as exc:
+        raise HTTPException(status_code=400, detail='Password replacement failed') from exc
+    sessions.revoke_all()
+    _release_input()
+    current = state_store.load()
+    if (current.password_change_required or current.username != replacement
+            or not hmac.compare_digest(current.password_hash, state_store._derive(payload.password, current.password_salt))):
+        raise HTTPException(status_code=409, detail='Credentials changed; log in again')
+    return _session_response(request, current.username, current)
+
+
+@app.post('/api/auth/logout')
+async def auth_logout(request: Request):
+    if COOKIE_NAME not in request.cookies:
+        raise HTTPException(status_code=401, detail='Browser session is required')
+    _principal(request, restricted=True)
+    sessions.revoke(request.cookies[COOKIE_NAME])
+    _release_input()
+    response = JSONResponse(_description(request), headers={'Cache-Control': 'no-store'})
+    response.delete_cookie(COOKIE_NAME, path='/', secure=_https(request), httponly=True, samesite='strict')
+    return response
 
 
 def _problem(exc: Exception, status_code: int = 400) -> HTTPException:
@@ -322,7 +500,11 @@ async def panel_settings(payload: PanelSettingsRequest, request: Request) -> JSO
     try:
         if payload.username is not None:
             state_store.prepare_onboarding(data['username'], data['password'], data['hostname'])
-        return JSONResponse(await asyncio.to_thread(helper.provision, data))
+        result = await asyncio.to_thread(helper.provision, data)
+        if payload.username is not None:
+            sessions.revoke_all()
+            _release_input()
+        return JSONResponse(result)
     except (StateError, SystemActionError) as exc:
         raise _problem(exc) from exc
 
@@ -441,9 +623,23 @@ async def reboot(payload: RebootRequest, request: Request) -> JSONResponse:
 
 @app.get("/stream.mjpeg")
 async def stream(request: Request) -> StreamingResponse:
-    require(request)
+    generation = require(request)
+    cookie_mode = COOKIE_NAME in request.cookies
+
+    async def authorized_frames():
+        async for frame in video.frames():
+            try:
+                current = state_store.load()
+                if current.password_change_required or _generation(current) != generation:
+                    return
+                if cookie_mode and _cookie_session(request) is None:
+                    return
+            except StateError:
+                return
+            yield frame
+
     return StreamingResponse(
-        video.frames(),
+        authorized_frames(),
         media_type="multipart/x-mixed-replace; boundary=frame",
         headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
     )
@@ -470,9 +666,16 @@ async def input_socket(websocket: WebSocket) -> None:
     if not valid_origin:
         await websocket.close(code=4403, reason='Matching appliance Origin is required')
         return
-    if not await auth.require_websocket(websocket):
-        return
+    # Capture before either proof is validated so a concurrent rotation cannot upgrade it.
     state = state_store.load()
+    cookie_mode = COOKIE_NAME in websocket.cookies
+    session = _cookie_session(websocket) if cookie_mode else None
+    if cookie_mode:
+        if session is None:
+            await websocket.close(code=4401, reason="Authentication required")
+            return
+    elif not await auth.require_websocket(websocket):
+        return
     if not state.onboarding_complete:
         await websocket.close(code=4403, reason="KVM input is disabled until onboarding completes")
         return
@@ -491,7 +694,8 @@ async def input_socket(websocket: WebSocket) -> None:
             except asyncio.TimeoutError:
                 raw = None
             current = state_store.load()
-            if not current.onboarding_complete or generation != (current.username, current.password_hash, current.password_salt):
+            if (current.password_change_required or generation != (current.username, current.password_hash, current.password_salt)
+                    or (cookie_mode and _cookie_session(websocket) is None)):
                 await websocket.close(code=4403, reason='Credentials changed; reconnect')
                 return
             if raw is None:

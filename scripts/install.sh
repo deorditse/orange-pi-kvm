@@ -109,12 +109,6 @@ EOF
 fi
 chown root:opikvm "$ENV_FILE"; chmod 0640 "$ENV_FILE"
 
-env KVM_STATE_PATH=/etc/opikvm/state.json PYTHONPATH="$INSTALL_DIR/src" "$INSTALL_DIR/.venv/bin/python" - <<'PY'
-from opikvm.state import ApplianceStateStore
-ApplianceStateStore('/etc/opikvm/state.json').ensure()
-PY
-chown root:opikvm /etc/opikvm/state.json; chmod 0640 /etc/opikvm/state.json
-
 # Root-owned stable updater, platform backups, env alias migration, atomic live
 # switch and runtime health finalization are one rollback-capable transaction.
 python3 -I "$SOURCE_DIR/scripts/install_runtime.py" activate "$INSTALL_DIR"
@@ -126,5 +120,6 @@ echo 'First setup (available within 90 seconds when normal Wi-Fi is unavailable)
 echo '  SSID: OrangePi-KVM-Setup'
 echo '  Wi-Fi password: 12345678'
 echo '  URL: http://192.168.4.1/'
-echo '  Initial panel login/password: 123 / 123 (existing credentials were preserved)'
+echo '  Initial panel login/password: admin / 12345678 (existing custom credentials were preserved)'
+echo '  Change the password immediately after login; changing the login is optional.'
 echo 'No Tailscale key was installed and no public port was configured.'

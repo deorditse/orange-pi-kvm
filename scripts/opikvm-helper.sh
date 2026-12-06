@@ -12,6 +12,13 @@ fail() { echo "$1" >&2; exit 2; }
 valid_hostname() { [[ $1 =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]]; }
 
 command=${1:-}
+# Enforce the credential state in the privileged boundary as well as HTTP.
+# provision/complete-state perform their own locked current-proof checks.
+case "$command" in
+  restart|reboot|hostname|transaction-status|transaction-latest|wifi-connect|setup-mode|tailscale-key|tailscale-login|tailscale-interactive|tailscale-login-url|video)
+    env PYTHONPATH=/opt/orange-pi-kvm/src KVM_STATE_PATH=/etc/opikvm/state.json /opt/orange-pi-kvm/.venv/bin/python -m opikvm.state_cli require-configured
+    ;;
+esac
 case "$command" in
   restart)
     service=${2:-}

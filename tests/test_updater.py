@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import threading
@@ -27,6 +28,9 @@ def make_appliance(tmp_path):
     git(source, "checkout", "-b", "main")
     (source / "src/opikvm").mkdir(parents=True)
     (source / "src/opikvm/app.py").write_text("VERSION = 1\n")
+    for name in ('__init__.py', 'state.py'):
+        shutil.copy2(Path(__file__).resolve().parents[1] / 'src/opikvm' / name,
+                     source / 'src/opikvm' / name)
     (source / "systemd").mkdir()
     for name in ("opikvm", "opikvm-video"):
         (source / ("systemd/" + name + ".service")).write_text("[Service]\nExecStart=/bin/true\n")
@@ -68,6 +72,12 @@ def engine(a):
     from opikvm.updater import Config, Updater
 
     class FixtureUpdater(Updater):
+        def command(self, args, timeout=None):
+            if str(args[0]).endswith('/.venv/bin/python'):
+                from test_rollback_previous_credentials import fixture_migration_command
+                args = fixture_migration_command(args, a['root'])
+            return super().command(args, timeout=timeout)
+
         def git(self, *args, **kwargs):
             kwargs["transport_options"] = ["-c", "url.%s.insteadOf=%s" % (a["remote"], self.config.repository),
                                            "-c", "protocol.file.allow=always"]
@@ -78,6 +88,9 @@ def engine(a):
             if self.fail_prepare:
                 raise RuntimeError("fixture preparation failure")
             super().validate_source(release)
+            executable = release / '.venv/bin/python'
+            executable.parent.mkdir(parents=True)
+            executable.symlink_to(sys.executable)
 
         def validate_platform(self, release):
             pass  # Linux systemd-analyze is exercised on the deployment host.
@@ -88,6 +101,12 @@ def engine(a):
         def restart(self, units):
             self.restarts.append(list(units))
 
+        def web_state(self) -> str:
+            return 'active'
+
+        def stop_web(self):
+            pass  # Disposable fixture: never call the host systemd.
+
         def health(self):
             if self.fail_health:
                 raise RuntimeError("fixture unhealthy application")
@@ -97,6 +116,8 @@ def engine(a):
                                      current=a["current"], state_dir=a["root"] / "state",
                                      platform_dir=a["platform"], expected_uid=os.getuid()))
     updater.prepared = []
+    updater.config.appliance_state = a['root'] / 'etc/opikvm/state.json'
+    updater.config.credential_helper = a['root'] / 'usr/local/sbin/opikvm-helper'
     updater.restarts = []
     updater.fail_prepare = False
     updater.fail_health = False
@@ -112,6 +133,23 @@ class UpdaterTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.a = make_appliance(Path(self.temp.name))
+
+    def test_candidate_state_migration_precedes_restart_and_preserves_custom_credentials(self):
+        from opikvm.state import ApplianceStateStore
+        updater = engine(self.a)
+        store = ApplianceStateStore(updater.config.appliance_state)
+        saved = store.complete_onboarding('custom-admin', 'custom-password', 'custom-host')
+        store.path.chmod(0o600)
+        commit(self.a)
+        observed = []
+        restart = updater.restart
+        def capture_restart(units):
+            observed.append((store.load().password_hash, store.path.stat().st_mode & 0o777))
+            restart(units)
+        updater.restart = capture_restart
+        self.assertEqual(updater.run(), 'updated')
+        self.assertEqual(observed, [(saved.password_hash, 0o640)])
+        self.assertEqual(store.load().username, 'custom-admin')
 
     def test_real_git_fast_forward_stages_switches_and_commits(self):
         appliance = self.a

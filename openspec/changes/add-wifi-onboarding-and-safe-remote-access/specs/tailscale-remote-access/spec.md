@@ -34,6 +34,31 @@ The system SHALL report its Tailscale IP and MagicDNS name when available and SH
 - **AND** video, API and input WebSocket requests use the opened browser origin, never a hard-coded LAN IP or browser-local localhost
 - **AND** missing capture hardware is shown as an actionable error while the settings page remains available
 
+### Requirement: Guided browser setup and appliance-specific dashboard address
+The authenticated dashboard SHALL offer a simple next step for remote access after a usable Wi-Fi connection, with interactive Tailscale authorization as the primary enrollment action and auth-key entry in a closed advanced disclosure. It SHALL explain that the client computer or phone also needs Tailscale in the same permitted tailnet, that account authorization happens on the official Tailscale page, and that panel credentials are separate. LAN control SHALL remain usable without enrollment.
+
+#### Scenario: User enables remote access from the dashboard
+- **WHEN** a configured user chooses remote-access setup
+- **THEN** the panel explains the short browser authorization journey without requiring terminal commands, another Wi-Fi password, or a Tailscale password entered into this panel
+- **AND** pending, unavailable, expired and failed authorization states provide an understandable retry path without claiming success
+
+#### Scenario: This appliance joins its tailnet
+- **WHEN** this appliance reports a running Tailscale identity and a valid own tailnet address
+- **THEN** the panel shows its device name, a copyable HTTPS address and an explicit Open management action for this appliance
+- **AND** the address comes only from this appliance's own status, never a peer address or an arbitrary externally supplied URL
+- **AND** a missing or invalid own address disables the remote link instead of presenting a fabricated address
+
+#### Scenario: User opens management from another network
+- **WHEN** a user with client-side Tailscale access opens the saved appliance address
+- **THEN** the same normal panel login leads directly to the control dashboard with relative same-origin API, video and input paths
+- **AND** no new SSH tunnel, terminal command, public KVM listener or transfer of credentials between browser origins is required
+- **AND** merely opening the dashboard never captures keyboard or mouse input
+
+#### Scenario: Client is not yet connected or cannot copy automatically
+- **WHEN** the current browser has not joined the permitted tailnet or its clipboard API is unavailable
+- **THEN** the panel retains the reachable LAN page, explains how to connect the client and offers a readable address for manual copying
+- **AND** the panel never silently redirects the only reachable setup page to an unverified remote destination
+
 ### Requirement: No direct Internet publication
 The installer and runtime SHALL NOT configure router port forwarding, a public listener beyond existing host interfaces, Tailscale Funnel, or a reverse-SSH VPS tunnel for KVM access.
 

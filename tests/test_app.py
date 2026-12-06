@@ -37,16 +37,16 @@ class AppAuthenticationTests(unittest.TestCase):
         self.addCleanup(network_state.stop)
 
     def test_defaults_are_rejected_outside_setup_network(self):
-        response = self.client.get("/", headers={"Authorization": basic("123", "123"), "X-Real-IP": "10.0.0.20"})
+        response = self.client.get("/api/status", headers={"Authorization": basic("admin", "12345678"), "X-Real-IP": "10.0.0.20"})
         self.assertEqual(response.status_code, 403)
 
     def test_setup_subnet_alone_does_not_authorize_defaults_without_active_ap(self):
-        headers = {'Authorization':basic('123','123'), 'X-Real-IP':'192.168.4.20'}
+        headers = {'Authorization':basic('admin','12345678'), 'X-Real-IP':'192.168.4.20'}
         with patch.object(app_module.network, 'status', return_value={'mode':'other','connection':'home-network'}):
-            self.assertEqual(self.client.get('/', headers=headers).status_code, 403)
+            self.assertEqual(self.client.get('/api/status', headers=headers).status_code, 403)
 
     def test_defaults_open_setup_ui_but_not_management(self):
-        headers = {"Authorization": basic("123", "123"), "X-Real-IP": "192.168.4.20"}
+        headers = {"Authorization": basic("admin", "12345678"), "X-Real-IP": "192.168.4.20"}
         self.assertEqual(self.client.get("/", headers=headers).status_code, 200)
         response = self.client.post("/api/system/reboot", headers=headers, json={"confirm": True})
         self.assertEqual(response.status_code, 403)
@@ -58,7 +58,8 @@ class AppAuthenticationTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/system/reboot", headers=headers, json={"confirm": False}).status_code, 400)
 
     def test_setup_validates_before_privileged_actions(self):
-        headers = {"Authorization": basic("123", "123"), "X-Real-IP": "192.168.4.20"}
+        app_module.state_store.complete_onboarding("admin", "long-password", "orangepi-kvm")
+        headers = {"Authorization": basic("admin", "long-password"), "X-Real-IP": "192.168.4.20"}
         fake_helper = Mock()
         with patch.object(app_module, "helper", fake_helper):
             response = self.client.post("/api/setup/complete", headers=headers, json={
@@ -69,7 +70,8 @@ class AppAuthenticationTests(unittest.TestCase):
         fake_helper.connect_wifi.assert_not_called()
 
     def test_successful_setup_is_independent_of_tailscale_and_queues_transaction(self):
-        headers = {"Authorization": basic("123", "123"), "X-Real-IP": "192.168.4.20"}
+        app_module.state_store.complete_onboarding("admin", "long-password", "orangepi-kvm")
+        headers = {"Authorization": basic("admin", "long-password"), "X-Real-IP": "192.168.4.20"}
         fake_helper = Mock()
         fake_helper.provision.return_value = {"id": "a" * 32, "state": "pending", "reauthenticate": True}
         fake_tailscale = Mock()
@@ -77,7 +79,7 @@ class AppAuthenticationTests(unittest.TestCase):
         with patch.object(app_module, "helper", fake_helper), patch.object(app_module, "tailscale", fake_tailscale):
             response = self.client.post("/api/setup/complete", headers=headers, json={
                 "ssid": "Office", "wifi_password": "wifi-pass", "username": "admin",
-                "password": "long-password", "hostname": "orangepi-kvm",
+                "password": "long-password", "hostname": "orangepi-kvm", "current_password": "long-password",
             })
         self.assertEqual(response.status_code, 202)
         fake_helper.provision.assert_called_once()
@@ -129,7 +131,7 @@ class AppAuthenticationTests(unittest.TestCase):
 
     def test_untrusted_forwarded_address_cannot_enable_defaults(self):
         client = self.make_client("10.0.0.20")
-        response = client.get('/', headers={'Authorization': basic('123', '123'), 'X-Real-IP': '192.168.4.20'})
+        response = client.get('/api/status', headers={'Authorization': basic('admin', '12345678'), 'X-Real-IP': '192.168.4.20'})
         self.assertEqual(response.status_code, 403)
 
     def test_bootstrap_requires_https_and_does_not_allow_defaults_on_lan(self):
@@ -141,7 +143,7 @@ class AppAuthenticationTests(unittest.TestCase):
             secure = self.make_client('10.0.0.20', 'https://testserver')
             self.assertEqual(secure.get('/').status_code, 200)
             self.assertEqual(secure.post('/api/setup/bootstrap', json=payload).status_code, 200)
-            self.assertEqual(secure.get('/api/status', headers={'Authorization': basic('123', '123')}).status_code, 403)
+            self.assertEqual(secure.get('/api/status', headers={'Authorization': basic('admin', '12345678')}).status_code, 403)
 
     def test_settings_changes_require_current_password(self):
         app_module.state_store.complete_onboarding('admin', 'long-password', 'kvm-one')
@@ -154,7 +156,7 @@ class AppAuthenticationTests(unittest.TestCase):
             self.assertEqual(self.client.post('/api/settings', headers=headers, json={'hostname': 'kvm-two', 'current_password': 'long-password'}).status_code, 200)
 
     def test_tailscale_requires_completed_local_enrollment(self):
-        headers = {'Authorization': basic('123', '123'), 'X-Real-IP': '192.168.4.20'}
+        headers = {'Authorization': basic('admin', '12345678'), 'X-Real-IP': '192.168.4.20'}
         with patch.object(app_module, 'helper') as fake_helper:
             self.assertEqual(self.client.post('/api/tailscale/login', headers=headers, json={}).status_code, 403)
             self.assertEqual(self.client.post('/api/tailscale/key', headers=headers, json={'auth_key': 'tskey-test'}).status_code, 403)

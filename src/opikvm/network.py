@@ -103,6 +103,48 @@ class NetworkManager:
                 }
         return {"interface": self.interface or None, "state": "unavailable", "connection": None, "mode": "unavailable"}
 
+    def login_path(self, peer: str):
+        """Read-only first-claim reachability, independent of watchdog budgets.
+
+        A private source alone is not evidence: require a connected physical
+        NetworkManager interface, a matching observed CIDR and a direct route.
+        Never consider tunnel/bridge devices or routed tailnet peers local.
+        """
+        import json
+        try:
+            address = ipaddress.ip_address(peer)
+            local_ranges = ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7')
+            if not any(address in ipaddress.ip_network(cidr) for cidr in local_ranges):
+                return None
+            devices = self._run(['nmcli', '-t', '--escape', 'yes', '-f',
+                                 'DEVICE,TYPE,STATE,CONNECTION', 'device', 'status'])
+            for line in devices.splitlines()[:32]:
+                fields = _split_terse(line)
+                if len(fields) != 4:
+                    continue
+                interface, kind, state, profile = fields
+                if kind not in {'wifi', 'ethernet'} or state != 'connected':
+                    continue
+                setup = kind == 'wifi' and profile == self.setup_profile
+                if kind == 'wifi':
+                    mode = self._run(['nmcli', '-g', '802-11-wireless.mode', 'connection', 'show', 'id', profile])
+                    if mode not in ({'ap'} if setup else {'infrastructure', ''}):
+                        continue
+                values = self._run(['nmcli', '-g', 'IP4.ADDRESS,IP6.ADDRESS', 'device', 'show', interface])
+                for value in values.splitlines()[:32]:
+                    observed = ipaddress.ip_interface(value)
+                    if address not in observed.network or address == observed.ip:
+                        continue
+                    if setup and (str(observed) != self.setup_address or address.version != 4):
+                        continue
+                    routes = json.loads(self._run(['ip', '-j', 'route', 'get', str(address)]))
+                    if (len(routes) == 1 and routes[0].get('dev') == interface
+                            and not routes[0].get('gateway')):
+                        return ('ap:' if setup else 'lan:') + interface
+        except (ValueError, TypeError, KeyError, NetworkError):
+            return None
+        return None
+
     def ensure_setup_profile(self) -> None:
         interface = self.wifi_interface()
         profiles = self._run(["nmcli", "-t", "-f", "NAME", "connection", "show"]).splitlines()

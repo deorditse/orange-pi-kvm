@@ -8,6 +8,18 @@ sys.path.insert(0, str(ROOT / "src"))
 
 
 class PlatformFilesTests(unittest.TestCase):
+    def test_installer_leaves_credential_initialization_to_transactional_activation(self):
+        text = (ROOT / 'scripts/install.sh').read_text()
+        self.assertNotIn('ApplianceStateStore', text)
+        self.assertNotIn('.ensure()', text)
+        self.assertIn('activate "$INSTALL_DIR"', text)
+
+    def test_installer_reports_new_first_login_and_mandatory_password_change(self):
+        text = (ROOT / 'scripts/install.sh').read_text()
+        self.assertIn('admin / 12345678', text)
+        self.assertIn('Change the password immediately after login', text)
+        self.assertNotIn('123 / 123', text)
+
     def test_web_sudo_boundary_does_not_implicitly_enable_no_new_privileges(self):
         unit = configparser.ConfigParser(interpolation=None)
         unit.read(ROOT/'systemd/opikvm.service')

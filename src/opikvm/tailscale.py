@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import ipaddress
 import re
 import subprocess
 import os
@@ -29,16 +30,51 @@ class TailscaleClient:
     def status(self) -> dict[str, object]:
         try:
             data = json.loads(self._run(["tailscale", "status", "--json"]))
+            if not isinstance(data, dict):
+                raise TailscaleError("Malformed Tailscale status")
         except (json.JSONDecodeError, TailscaleError):
-            return {"available": False, "connected": False, "state": "unavailable", "ips": [], "dns_name": None}
-        state = str(data.get("BackendState", "Unknown"))
-        self_data = data.get("Self") or {}
-        dns_name = str(self_data.get("DNSName") or "").rstrip(".") or None
+            return {"available": False, "connected": False, "state": "unavailable", "ips": [],
+                    "own_ips": [], "dns_name": None, "dashboard_url": None, "device_name": None}
+        state = data.get("BackendState", "Unknown")
+        if not isinstance(state, str):
+            state = "Unknown"
+        self_data = data.get("Self")
+        if not isinstance(self_data, dict):
+            self_data = {}
+        raw_dns = self_data.get("DNSName")
+        dns_name = (raw_dns.rstrip(".") or None) if isinstance(raw_dns, str) else None
+        raw_ips = data.get("TailscaleIPs")
+        ips = [value for value in raw_ips if isinstance(value, str)] if isinstance(raw_ips, list) else []
+        # Only the daemon's own IP lists are eligible; Peer is never consulted.
+        self_ips = self_data.get("TailscaleIPs")
+        own_ips = list(dict.fromkeys(ips + ([value for value in self_ips if isinstance(value, str)]
+                                           if isinstance(self_ips, list) else [])))
+        dashboard_url = None
+        for value in own_ips:
+            try:
+                address = ipaddress.IPv4Address(value)
+            except (ipaddress.AddressValueError, TypeError):
+                continue
+            if address in ipaddress.IPv4Network("100.64.0.0/10"):
+                dashboard_url = f"https://{address}/"
+                break
+        if dashboard_url is None and isinstance(raw_dns, str) and raw_dns.isascii():
+            host = raw_dns[:-1] if raw_dns.endswith(".") else raw_dns
+            host = host.lower()
+            labels = host.split(".")
+            if (len(host) <= 253 and len(labels) >= 3 and labels[-2:] == ["ts", "net"]
+                    and all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                            for label in labels)):
+                dashboard_url = f"https://{host}/"
+        device_name = self_data.get("HostName")
         return {
+            "dashboard_url": dashboard_url if state == "Running" else None,
+            "device_name": (device_name.strip() or None) if isinstance(device_name, str) else None,
             "available": True,
             "connected": state == "Running",
             "state": state,
-            "ips": list(data.get("TailscaleIPs") or []),
+            "ips": ips,
+            "own_ips": own_ips,
             "dns_name": dns_name,
         }
 

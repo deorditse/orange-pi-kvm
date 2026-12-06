@@ -4,6 +4,8 @@
 
 Defines the authenticated browser controls and status needed to operate, diagnose, and safely manage the Orange Pi KVM appliance.
 
+Operational authenticated access below means an account whose mandatory password replacement is complete. A restricted first-login session is not an operational authenticated account.
+
 ## ADDED Requirements
 
 ### Requirement: Consolidated status
@@ -72,3 +74,33 @@ The normal dashboard SHALL prioritize only the remote screen and explicit connec
 #### Scenario: Less frequently used settings
 - **WHEN** the user opens settings and expands advanced options
 - **THEN** existing diagnostics, video tuning, revision status and confirmed administrative operations are still accessible
+
+### Requirement: Simple browser login and forced password change
+The browser SHALL present a small login form rather than requiring a console token or a native Basic-Auth dialog. Initial login SHALL default to `admin`; a factory-password hint SHALL be shown only for unconfigured devices. A replacement-required account SHALL see only new password, confirmation and an optional login-change control before the dashboard. No hostname or network fields SHALL be mandatory in that step. This restricted state MUST be enforced by the server, not just hidden controls.
+
+#### Scenario: First login with defaults
+- **WHEN** a permitted local client successfully logs into an unconfigured appliance using factory credentials
+- **THEN** the next screen requires a new password and offers an optional login change, with no console-code or hostname field
+
+#### Scenario: Direct bypass attempt
+- **WHEN** a replacement-required identity directly requests stream/input, diagnostics, network scan/change, hostname, Tailscale, video settings, update status, service restart or reboot through cookies or Basic Auth
+- **THEN** the server denies the request without exposing protected data, claiming input or invoking a privileged action
+
+#### Scenario: Password saved
+- **WHEN** a valid new password is atomically saved and the optional login is valid or unchanged
+- **THEN** the browser receives a new normal session and opens the minimal dashboard without another login prompt; all previous account/factory sessions are revoked
+
+### Requirement: Browser session lifecycle and request integrity
+Browser sessions SHALL be unpredictable, bounded and short-lived for password replacement, and MUST NOT expose bearer tokens in URLs, localStorage, logs or diagnostic responses. Cookies SHALL be host-only, HttpOnly and SameSite=Strict, with Secure for HTTPS; an HTTP exception SHALL be limited to the genuinely active isolated setup AP and SHALL NOT grant LAN/tailnet authority. State-changing cookie-authenticated requests SHALL require same-origin and CSRF validation. WebSockets SHALL retain same-origin, current-credential and single-controller checks. Compatible explicit Basic-Auth clients SHALL obey the same account restrictions without becoming a cookie/CSRF bypass. Login attempts SHALL be rate-limited per trusted client and globally.
+
+#### Scenario: Foreign or missing browser request proof
+- **WHEN** a browser mutation or login has missing/foreign origin or an invalid required CSRF proof, including spoofed untrusted proxy identity
+- **THEN** it is denied before protected state changes, and submitted secrets are not echoed
+
+#### Scenario: Logout, expiry or password replacement
+- **WHEN** a session is logged out, expires, loses its credential generation or the web process restarts
+- **THEN** it cannot access protected APIs or continue controlling HID; held input is released and the browser presents login without resetting stored credentials
+
+#### Scenario: Existing explicit API clients
+- **WHEN** a configured API client supplies valid explicit Basic credentials rather than a browser cookie
+- **THEN** it retains authorized API access under the same replacement-required and credential-generation checks; browser cookies cannot use that path to evade CSRF validation

@@ -44,6 +44,8 @@ class Config:
     command_timeout: int = 45
     health_timeout: int = 30
     status_gid: int = -1
+    appliance_state: Path = Path('/etc/opikvm/state.json')
+    credential_helper: Path = Path('/usr/local/sbin/opikvm-helper')
 
 
 class Updater:
@@ -345,14 +347,76 @@ class Updater:
             self.write_platform(name, backup["data"], backup["mode"])
         if transaction["platform"]:
             self.daemon_reload()
+        if 'credential_helper' in transaction:
+            self.restore_credential_helper(transaction['credential_helper'])
+            self.credential_barrier = False
         # Recovery depends only on durable releases/platform journal, never Git
         # availability, mutable checkout metadata, app venv or network access.
         # Boot recovery precedes normal services; never start them recursively.
         if not startup:
-            self.restart(transaction["units"])
-            self.health()
+            units = transaction['units']
+            if transaction.get('web_active') is False:
+                self.stop_web()
+                units = [unit for unit in units if unit != 'opikvm.service']
+            self.restart(units)
+            if transaction.get('web_active') is not False:
+                self.health()
         self.clear_transaction()
         return self.report("recovered", installed_sha=old, failed_sha=transaction["candidate"], rollback_error=None)
+
+    def web_state(self):
+        return self.command(['systemctl', 'show', '--property=ActiveState', '--value', 'opikvm.service'])
+
+    def stop_web(self):
+        self.command(['systemctl', '--job-mode=ignore-dependencies', 'stop', 'opikvm.service'])
+
+    def snapshot_credential_helper(self):
+        helper = self.config.credential_helper
+        if helper.is_symlink():
+            raise Rejected('credential helper must not be a symlink')
+        if not helper.exists():
+            return None
+        self.owned(helper)
+        st = helper.stat()
+        return dict(data=helper.read_bytes().hex(), mode=st.st_mode & 0o777,
+                    uid=st.st_uid, gid=st.st_gid)
+
+    def restore_credential_helper(self, backup):
+        helper = self.config.credential_helper
+        if helper.is_symlink():
+            raise Rejected('credential helper must not be a symlink')
+        helper.parent.mkdir(parents=True, exist_ok=True)
+        if backup is None:
+            helper.unlink(missing_ok=True)
+            self.sync_dir(helper.parent)
+            return
+        fd, name = tempfile.mkstemp(prefix='.credential-helper-', dir=str(helper.parent))
+        try:
+            with os.fdopen(fd, 'wb') as stream:
+                stream.write(bytes.fromhex(backup['data']))
+                os.fchown(stream.fileno(), backup['uid'], backup['gid'])
+                os.fchmod(stream.fileno(), backup['mode'])
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(name, helper)
+            self.sync_dir(helper.parent)
+        finally:
+            if os.path.lexists(name):
+                os.unlink(name)
+
+    def initialize_state(self, release):
+        # Migration belongs to the candidate's privileged, isolated interpreter,
+        # not web startup. Credentials are never part of a rollback snapshot.
+        self.command([release / '.venv/bin/python', '-I', '-c',
+                      'import os, sys; sys.dont_write_bytecode = True; sys.path.insert(0, sys.argv[1]); '
+                      'from opikvm.state import ApplianceStateStore, drain_credential_writers; '
+                      'drain_credential_writers(sys.argv[5], expected_uid=int(sys.argv[3])) if sys.argv[6] == "1" else None; '
+                      'ApplianceStateStore(sys.argv[2]).ensure(lock_timeout=10); '
+                      'os.chown(sys.argv[2], int(sys.argv[3]), int(sys.argv[4])); '
+                      'os.chmod(sys.argv[2], 0o640)',
+                      release / 'src', self.config.appliance_state,
+                      self.config.expected_uid, self.config.status_gid,
+                      self.config.credential_helper, '1' if getattr(self, 'credential_barrier', False) else '0'])
 
     def activate(self, release, old, units, platform):
         c = self.config
@@ -363,15 +427,26 @@ class Updater:
                 raise Rejected("platform target must not be a symlink")
             backup[name] = {"data": target.read_bytes().hex() if target.exists() else None,
                             "mode": target.stat().st_mode & 0o777 if target.exists() else 0o644}
+        helper_backup = self.snapshot_credential_helper()
+        web_active = self.web_state() == 'active'
+        units = list(dict.fromkeys([*units, 'opikvm.service']))
         self.atomic_json(c.state_dir / "transaction.json", {"candidate": release.name, "previous": old.name,
-                         "units": units, "platform": backup})
+                         "units": units, "platform": backup, 'credential_helper': helper_backup,
+                         'web_active': web_active})
         self.report("activating")
         try:
+            self.restore_credential_helper(dict(data=b'#!/bin/sh\nexit 75\n'.hex(), mode=0o750,
+                                               uid=c.expected_uid, gid=os.getgid()))
+            self.credential_barrier = True
+            self.stop_web()
             for name in platform:
                 self.write_platform(name, (release / "systemd" / name).read_bytes().hex())
             if platform:
                 self.daemon_reload()
+            self.initialize_state(release)
             self.switch(release)
+            self.restore_credential_helper(helper_backup)
+            self.credential_barrier = False
             self.restart(units)
             self.health()
             self.git("-C", str(c.checkout), "checkout", "--detach", release.name)

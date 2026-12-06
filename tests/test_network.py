@@ -22,6 +22,26 @@ class FakeRunner:
 
 
 class NetworkManagerTests(unittest.TestCase):
+    def test_login_path_uses_observed_connected_interface_cidr_and_route(self):
+        import json
+        runner = FakeRunner(['wlan0:wifi:connected:resume-wifi\ntailscale0:tun:connected:tailscale',
+                             'infrastructure', '192.168.0.162/24',
+                             json.dumps([{'dev': 'wlan0', 'prefsrc': '192.168.0.162'}])])
+        self.assertEqual(NetworkManager(runner=runner).login_path('192.168.0.20'), 'lan:wlan0')
+        self.assertTrue(all(call[1]['timeout'] <= 5 for call in runner.calls))
+        self.assertFalse(any('up' in call[0] or 'modify' in call[0] for call in runner.calls))
+        runner = FakeRunner(['wlan0:wifi:connected:opikvm-setup', 'ap', '192.168.4.1/24',
+                             json.dumps([{'dev': 'wlan0', 'prefsrc': '192.168.4.1'}])])
+        self.assertEqual(NetworkManager(runner=runner).login_path('192.168.4.20'), 'ap:wlan0')
+
+    def test_login_path_rejects_unobserved_private_tailnet_public_and_failed_observation(self):
+        for peer, outputs in [('100.90.1.2', []), ('8.8.8.8', []),
+                              ('192.168.0.20', ['wlan0:wifi:connected:resume-wifi', 'infrastructure', '10.0.0.2/24']),
+                              ('192.168.0.20', ['wlan0:wifi:connected:resume-wifi', 'infrastructure', '192.168.0.2/24', '[{"dev":"tailscale0"}]']),
+                              ('192.168.0.20', [subprocess.TimeoutExpired('nmcli', 5)])]:
+            with self.subTest(peer=peer, outputs=outputs):
+                self.assertIsNone(NetworkManager(runner=FakeRunner(outputs)).login_path(peer))
+
     def test_scan_parses_escaped_fields_and_hides_secrets(self):
         runner = FakeRunner(["Cafe\\:Guest:72:WPA2\nOpen:30:--\n"])
         networks = NetworkManager(runner=runner).scan()

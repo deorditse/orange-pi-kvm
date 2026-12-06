@@ -153,6 +153,19 @@ class Provisioner:
                    for path in self.directory.glob('*.json')):
                 raise StateError('A network change is already active')
             previous = self.store.load()
+            first_login = payload.get('first_login') is True
+            recovery = 'bootstrap_token' in payload
+            if previous.password_change_required and not (first_login or recovery):
+                raise StateError('Password replacement is required')
+            if first_login:
+                if (not previous.password_change_required or recovery or
+                        any(key in payload for key in ('ssid', 'wifi_password', 'hidden')) or
+                        payload.get('hostname', previous.hostname) != previous.hostname):
+                    raise StateError('Only first password replacement is allowed')
+                if not self.store.authenticate(payload.get('current_username', ''), payload.get('current_password', '')):
+                    raise StateError('Current credentials are required')
+                if 'username' not in payload or 'password' not in payload:
+                    raise StateError('Replacement credentials are required')
             prepared = previous
             if 'username' in payload:
                 prepared = self.store.prepare_onboarding(payload['username'], payload['password'], payload['hostname'])
@@ -173,7 +186,8 @@ class Provisioner:
                 if not self.store.authenticate(payload.get('current_username', ''), payload.get('current_password', '')):
                     raise StateError('Current credentials are required')
             if prepared != previous:
-                self._run(['hostnamectl', 'set-hostname', prepared.hostname])
+                if prepared.hostname != previous.hostname:
+                    self._run(['hostnamectl', 'set-hostname', prepared.hostname])
                 self.store.save(prepared)
                 self._readable(self.store.path)
             if ssid is None:

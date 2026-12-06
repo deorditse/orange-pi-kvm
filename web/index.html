@@ -2,9 +2,33 @@
 <html lang="ru">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orange Pi KVM</title><link rel="stylesheet" href="/style.css"></head>
 <body>
+<section id="loginView" class="auth-view">
+  <form id="loginForm" class="auth-form">
+    <h1>Вход</h1>
+    <label>Логин<input id="loginUsername" value="admin" required maxlength="64" autocomplete="username"></label>
+    <label>Пароль<input id="loginPassword" type="password" required maxlength="256" autocomplete="current-password"></label>
+    <p id="factoryHint" hidden>Первый вход: admin / 12345678</p>
+    <button class="primary">Войти</button>
+    <p id="loginResult" class="message" role="status"></p>
+  </form>
+</section>
+<section id="passwordView" class="auth-view" hidden>
+  <form id="passwordForm" class="auth-form">
+    <h1>Задайте новый пароль</h1>
+    <label>Новый пароль<input id="firstPassword" type="password" required minlength="8" maxlength="256" autocomplete="new-password"></label>
+    <label>Повторите пароль<input id="passwordConfirmation" type="password" required minlength="8" maxlength="256" autocomplete="new-password"></label>
+    <details id="renameLogin"><summary>Изменить логин</summary>
+      <label>Логин<input id="replacementUsername" maxlength="64" autocomplete="username"></label>
+    </details>
+    <button class="primary">Сохранить</button>
+    <p id="passwordResult" class="message" role="status"></p>
+  </form>
+</section>
+<div id="dashboard" hidden>
 <header><div><h1>Orange Pi KVM</h1><p id="status" role="status">Проверка подключения…</p></div><div class="actions"><button id="capture" class="primary" disabled>Подключиться</button><button id="fullscreen" disabled>Полный экран</button><button class="tab" data-panel="setupPanel">Настройки</button></div></header>
 <main>
 <section id="kvmPanel" class="panel active">
+  <button id="remoteNext" class="remote-next" type="button" hidden>Доступ из другой сети → Настроить Tailscale</button>
   <p id="captureNotice" role="status">Проверка экрана…</p>
   <div id="screen" tabindex="0"><img id="video" alt="Экран подключённого компьютера"><div id="hint">Нажмите «Подключиться» для управления · Esc — отключиться</div></div>
   <details id="screenAdvanced" hidden><summary>Дополнительно</summary>
@@ -13,12 +37,7 @@
   </details>
 </section>
 <section id="setupPanel" class="panel">
-  <div class="settings-heading"><button class="tab" data-panel="kvmPanel" id="backToScreen" hidden>← Экран</button><h2 id="settingsTitle">Настройка устройства</h2></div>
-  <div id="setupNote" hidden class="card setup-note">
-    <h3>Первичная локальная настройка</h3>
-    <p>Wi‑Fi <code>OrangePi-KVM-Setup</code>, пароль <code>12345678</code>, адрес <code>http://192.168.4.1/</code>.</p>
-    <p>Вход <code>123 / 123</code> разрешён только в setup Wi‑Fi, только для настройки, и отключается после сохранения. Tailscale не требуется.</p>
-  </div>
+  <div class="settings-heading"><button class="tab" data-panel="kvmPanel" id="backToScreen" hidden>← Экран</button><h2 id="settingsTitle">Настройки</h2></div>
   <datalist id="wifiOptions"></datalist>
   <details id="wifiSection"><summary>Wi‑Fi</summary>
   <button id="scanWifi" type="button">Сканировать Wi‑Fi</button>
@@ -33,26 +52,7 @@
       <button>Подключить новую сеть</button><p id="wifiResult" class="message" role="status"></p>
     </form>
   </details>
-  <form id="bootstrapForm" hidden class="form-grid card">
-    <h3>Первичная настройка</h3>
-    <p id="bootstrapNote">Получите код настройки у администратора в локальной консоли. Он действует 10 минут. Откройте HTTPS-адрес устройства; перед принятием собственного сертификата проверьте устройство. Действующая Wi‑Fi сеть сохранится.</p>
-    <label>Код настройки<input id="bootstrapToken" type="password" required autocomplete="off"></label>
-    <label>Новый логин<input id="bootstrapUsername" required maxlength="64" autocomplete="username"></label>
-    <label>Новый пароль<input id="bootstrapPassword" type="password" required minlength="8" maxlength="256" autocomplete="new-password"></label>
-    <label>Имя устройства<input id="bootstrapHostname" required value="orangepi-kvm" maxlength="63"></label>
-    <button>Сохранить и войти</button><p id="bootstrapResult" class="message" role="status"></p>
-    <a href="/">Обновить страницу и войти с сохранёнными учётными данными</a>
-  </form>
-  <form id="setupForm" hidden class="form-grid card">
-    <label>Wi‑Fi сеть<input id="wifiSsid" list="wifiOptions" maxlength="32" placeholder="SSID; пусто — сохранить активную сеть"></label>
-    <label><input id="wifiHidden" type="checkbox"> Скрытая сеть</label>
-    <label>Пароль Wi‑Fi<input id="wifiPassword" type="password" autocomplete="new-password" maxlength="63"></label>
-    <label>Новый логин<input id="panelUsername" required value="admin" maxlength="64" autocomplete="username"></label>
-    <label>Новый пароль (минимум 8 символов)<input id="panelPassword" required minlength="8" maxlength="256" type="password" autocomplete="new-password"></label>
-    <label>Имя устройства<input id="hostname" required value="orangepi-kvm" maxlength="63"></label>
-    <button>Сохранить локальные настройки</button>
-    <p id="setupResult" class="message" role="status"></p>
-  </form>
+  <button id="logout" type="button">Выйти</button>
   <div id="deviceSettings" hidden>
     <details id="credentialsSection"><summary>Логин и пароль</summary>
     <form id="credentialsForm" class="form-grid card">
@@ -68,15 +68,30 @@
   <details id="remoteSettings" class="card" hidden>
     <summary>Удалённый доступ</summary>
     <h3>Tailscale</h3>
-    <p>Настраивается после локального входа, независимо от Wi‑Fi. LAN KVM работает и без Tailscale.</p>
+    <ol class="remote-guide">
+      <li>Нажмите «Подключить Tailscale», затем откройте ссылку и добавьте Orange Pi через свой аккаунт на официальной странице Tailscale.</li>
+      <li>Установите и подключите Tailscale также на телефон или компьютер: нужен тот же разрешённый tailnet.</li>
+      <li>Откройте адрес панели и используйте сохранённые логин и пароль панели, не заводские и не пароль аккаунта Tailscale. Команды SSH при каждом подключении не нужны.</li>
+    </ol>
+    <p>Локальная вкладка останется открытой, даже если VPN на вашем устройстве ещё не готов. LAN KVM работает и без Tailscale; Wi‑Fi не переключается.</p>
     <p id="tailscaleSummary" role="status">Проверка подключения…</p>
+    <button id="tailscaleLogin" class="primary" type="button">Подключить Tailscale</button>
+    <a id="tailscaleUrl" hidden target="_blank" rel="noopener noreferrer">Открыть авторизацию Tailscale</a>
+    <p id="tailscaleResult" class="message" role="status"></p>
+    <div id="remoteConnection" hidden>
+      <p>Эта Orange Pi: <strong id="remoteDevice"></strong></p>
+      <label class="remote-address">Адрес управления<input id="remoteAddress" readonly aria-label="Адрес управления этой Orange Pi"></label>
+      <div class="actions remote-actions"><a id="remoteDashboardLink" target="_blank" rel="noopener noreferrer">Открыть управление</a><button id="copyRemoteAddress" type="button">Скопировать ссылку</button></div>
+      <p id="remoteCopyResult" class="message" role="status"></p>
+      <p>На другом устройстве включите Tailscale, откройте эту ссылку и войдите с сохранённым логином и паролем панели. Сохраните ссылку в закладки.</p>
+    </div>
+    <p>При открытии HTTPS панель может показать предупреждение о локальном сертификате. Прежде чем продолжить, проверьте, что адрес совпадает с адресом вашей платы.</p>
+    <details id="tailscaleAdvanced"><summary>Дополнительно: auth key</summary>
     <form id="tailscaleKeyForm" class="inline-form">
       <label>Tailscale auth key<input id="tailscaleKey" required type="password" autocomplete="off" placeholder="tskey-auth-…"></label>
       <button>Подключить по ключу</button>
     </form>
-    <button id="tailscaleLogin" type="button">Ссылка Tailscale</button>
-    <a id="tailscaleUrl" hidden target="_blank" rel="noopener noreferrer">Открыть авторизацию Tailscale</a>
-    <p id="tailscaleResult" class="message" role="status"></p>
+    </details>
   </details>
   <details id="advancedSettings" hidden><summary>Дополнительно</summary>
     <p id="tailscaleStatus" role="status"></p>
@@ -97,5 +112,6 @@
   </details>
 </section>
 </main>
+</div>
 <script src="/app.js"></script>
 </body></html>

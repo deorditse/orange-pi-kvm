@@ -59,9 +59,15 @@ The README SHALL document hardware wiring, installation, first boot, setup crede
 ### Requirement: Non-destructive installation and update migration
 Reinstallation and software updates SHALL preserve panel credentials, Wi-Fi profiles, Tailscale identity, TLS keys, and saved video settings unless the administrator explicitly resets them. Migration of an already reachable board SHALL preserve its working SSH and infrastructure-network configuration and SHALL provide a timed recovery path before intentional AP testing.
 
+The first-login revision SHALL initialize `admin / 12345678` only for fresh installation or exact unfinished legacy factory state, never by resetting a configured/custom account. A stored known factory password SHALL require replacement rather than full device access. Corrupt state SHALL fail closed. Rollback SHALL NOT overwrite credentials committed after an installation snapshot or revive factory access after successful replacement.
+
 #### Scenario: Update an already configured appliance
 - **WHEN** the administrator upgrades the software or an automatic update is installed
-- **THEN** saved configuration and network identity survive without requiring renewed onboarding
+- **THEN** saved configuration and network identity survive without repeating network onboarding or resetting custom credentials; any account still using a known factory password is limited to mandatory password replacement
+
+#### Scenario: Password changes while activation fails
+- **WHEN** a password replacement commits after an installer snapshot and subsequent activation fails or rolls back
+- **THEN** the committed replacement remains authoritative, factory credentials stay disabled, and rollback-compatible state prevents an older release from treating an unrotated factory account as configured
 
 #### Scenario: AP verification fails during recovered-board deployment
 - **WHEN** an intentional AP test cannot establish browser-client association

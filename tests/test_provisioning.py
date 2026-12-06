@@ -46,12 +46,75 @@ class BootstrapTests(unittest.TestCase):
 
 
 class TransactionTests(unittest.TestCase):
+    def test_two_first_login_claimants_have_exactly_one_atomic_winner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = ApplianceStateStore(Path(tmp) / 'state.json')
+            previous = store.ensure()
+            service = provisioning.Provisioner(store, runner=lambda *a, **k: self.fail('No system mutation'))
+            gate = threading.Barrier(2)
+            results = []
+            def claim(name):
+                gate.wait()
+                try:
+                    service.submit({'first_login': True, 'current_username': 'admin', 'current_password': '12345678',
+                                    'username': name, 'password': 'replacement-' + name, 'hostname': previous.hostname})
+                    results.append(('won', name))
+                except StateError:
+                    results.append(('lost', name))
+            threads = [threading.Thread(target=claim, args=(name,)) for name in ['claim-one', 'claim-two']]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(3)
+                self.assertFalse(thread.is_alive())
+            winners = [name for outcome, name in results if outcome == 'won']
+            self.assertEqual(len(winners), 1)
+            self.assertEqual(len(results), 2)
+            self.assertTrue(store.authenticate(winners[0], 'replacement-' + winners[0]))
+            self.assertFalse(store.authenticate('admin', '12345678'))
+
+    def test_first_login_rechecks_proof_and_winner_without_touching_network_or_hostname(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = ApplianceStateStore(Path(tmp) / 'state.json')
+            previous = store.ensure()
+            calls = []
+            def runner(args, **kw):
+                calls.append(args)
+                return subprocess.CompletedProcess(args, 0, stdout='')
+            service = provisioning.Provisioner(store, runner=runner)
+            payload = dict(first_login=True, current_username='admin', current_password='wrong',
+                           username='admin', hostname=previous.hostname)
+            payload['password'] = 'replacement-test-password'
+            with self.assertRaises(StateError):
+                service.submit(payload)
+            self.assertEqual(store.load(), previous)
+            payload['current_password'] = '12345678'
+            result = service.submit(payload)
+            self.assertTrue(result['ok'])
+            self.assertFalse(store.load().password_change_required)
+            self.assertEqual(calls, [])
+            with self.assertRaises(StateError):
+                service.submit(payload)
+            self.assertTrue(store.authenticate('admin', 'replacement-test-password'))
+
+    def test_unconfigured_legacy_submit_cannot_bypass_first_login(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = ApplianceStateStore(Path(tmp) / 'state.json')
+            store.ensure()
+            service = provisioning.Provisioner(store, runner=lambda *a, **k: self.fail('No system call allowed'))
+            for payload in [{'ssid': 'Office'}, {'hostname': 'changed'},
+                            {'username': 'admin', 'password': 'replacement-test-password', 'hostname': 'new'}]:
+                with self.assertRaises(StateError):
+                    service.submit(payload)
+            self.assertTrue(store.load().password_change_required)
+
     def test_explicit_handoff_waits_for_brief_watchdog_lock(self):
         with tempfile.TemporaryDirectory() as tmp:
             lock = Path(tmp)/'network.lock'
             def runner(args, **kw):
                 return subprocess.CompletedProcess(args, 0, stdout='192.168.0.22/24' if 'IP4.ADDRESS' in args else 'previous-uuid')
             service = provisioning.Provisioner(ApplianceStateStore(Path(tmp)/'state.json'), runner=runner, network_lock=lock)
+            service.store.complete_onboarding('admin', 'long-password', 'kvm-one')
             result = service.submit({'ssid':'Office'})
             with provisioning.exclusive(lock):
                 worker = threading.Thread(target=service.worker, args=(result['id'],))
@@ -64,8 +127,9 @@ class TransactionTests(unittest.TestCase):
     def test_overlap_is_rejected_and_crashed_transaction_becomes_durable_failure(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = ApplianceStateStore(Path(tmp) / 'state.json')
+            store.complete_onboarding('admin', 'long-password', 'kvm-one')
             service = provisioning.Provisioner(store, runner=lambda args, **kw: subprocess.CompletedProcess(args, 0, stdout=''))
-            first = service.submit({'username': 'admin', 'password': 'long-password', 'hostname': 'kvm-one', 'ssid': 'Office'})
+            first = service.submit({'username': 'admin', 'password': 'long-password', 'hostname': 'kvm-one', 'ssid': 'Office', 'current_username': 'admin', 'current_password': 'long-password'})
             with self.assertRaisesRegex(StateError, 'already active'):
                 service.submit({'ssid': 'Other'})
             path = service.directory / (first['id'] + '.json')
@@ -79,6 +143,7 @@ class TransactionTests(unittest.TestCase):
     def test_worker_discovers_interface_and_does_not_race_watchdog(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = ApplianceStateStore(Path(tmp) / 'state.json')
+            store.complete_onboarding('admin', 'long-password', 'kvm-one')
             lock = Path(tmp) / 'network.lock'
             calls = []
             def runner(args, **kw):
@@ -90,6 +155,7 @@ class TransactionTests(unittest.TestCase):
                 output = 'wlan9:wifi' if 'DEVICE,TYPE' in args else ('192.168.0.22/24' if 'IP4.ADDRESS' in args else 'previous-uuid')
                 return subprocess.CompletedProcess(args, 0, stdout=output)
             service = provisioning.Provisioner(store, runner=runner, network_lock=lock, interface='')
+            service.store.complete_onboarding('admin', 'long-password', 'kvm-one')
             result = service.submit({'ssid': 'Office'})
             service.worker(result['id'])
             self.assertEqual(service.status(result['id'])['state'], 'succeeded')
@@ -107,6 +173,7 @@ class TransactionTests(unittest.TestCase):
                 return subprocess.CompletedProcess(args, 0, stdout='wlan0:wifi' if 'DEVICE,TYPE' in args else 'previous-uuid')
             service = provisioning.Provisioner(ApplianceStateStore(Path(tmp) / 'state.json'), runner=runner,
                                                network_lock=Path(tmp) / 'network.lock', interface='')
+            service.store.complete_onboarding('admin', 'long-password', 'kvm-one')
             result = service.submit({'ssid': 'Office'})
             service.worker(result['id'])
             network_calls = [(args, timeout) for args, timeout in calls if args[0] == 'nmcli']
@@ -122,6 +189,7 @@ class TransactionTests(unittest.TestCase):
                 return subprocess.CompletedProcess(args, 0, stdout='192.168.0.162/24' if 'IP4.ADDRESS' in args else 'previous-uuid')
             service = provisioning.Provisioner(ApplianceStateStore(Path(tmp) / 'state.json'), runner=runner,
                                                network_lock=Path(tmp) / 'network.lock')
+            service.store.complete_onboarding('admin', 'long-password', 'kvm-one')
             result = service.submit({'ssid': 'Office'})
             service.worker(result['id'])
             self.assertEqual(service.status(result['id'])['addresses'], ['https://192.168.0.162/'])
@@ -129,6 +197,7 @@ class TransactionTests(unittest.TestCase):
     def test_bootstrap_completes_only_once_and_existing_settings_need_reauthentication(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = ApplianceStateStore(Path(tmp) / 'state.json')
+            store.ensure()
             service = provisioning.Provisioner(store, runner=lambda args, **kw: subprocess.CompletedProcess(args, 0, stdout=''))
             token = provisioning.BootstrapStore(Path(tmp) / 'bootstrap.json').issue()
             payload = {'bootstrap_token': 'invalid', 'username': 'admin', 'password': 'long-password', 'hostname': 'kvm-one'}
@@ -153,8 +222,9 @@ class TransactionTests(unittest.TestCase):
                     raise subprocess.TimeoutExpired(args, 55)
                 return subprocess.CompletedProcess(args, 0, stdout='previous-uuid')
             store = ApplianceStateStore(Path(tmp) / 'state.json')
+            store.complete_onboarding('admin', 'long-password', 'kvm-one')
             service = provisioning.Provisioner(store, runner=runner, network_lock=Path(tmp) / 'network.lock')
-            result = service.submit({'username': 'admin', 'password': 'long-password', 'hostname': 'kvm-one', 'ssid': 'Office'})
+            result = service.submit({'username': 'admin', 'password': 'long-password', 'hostname': 'kvm-one', 'ssid': 'Office', 'current_username': 'admin', 'current_password': 'long-password'})
             service.worker(result['id'])
             self.assertEqual(service.status(result['id'])['state'], 'failed')
             self.assertIn(['nmcli', '--wait', '15', 'connection', 'up', 'uuid', 'previous-uuid'], calls)
@@ -165,13 +235,14 @@ class TransactionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             calls = []
             store = ApplianceStateStore(Path(tmp) / 'state.json')
+            store.complete_onboarding('admin', 'long-password', 'kvm-one')
             def runner(args, **kwargs):
                 calls.append((args, kwargs))
                 output = '192.168.0.22/24' if 'IP4.ADDRESS' in args else 'previous-uuid'
                 return subprocess.CompletedProcess(args, 0, stdout=output)
             service = provisioning.Provisioner(store, runner=runner, network_lock=Path(tmp) / 'network.lock')
             result = service.submit({'username': 'admin', 'password': 'long-password',
-                                     'hostname': 'kvm-one', 'ssid': 'Office', 'wifi_password': 'wifi-secret'})
+                                     'hostname': 'kvm-one', 'ssid': 'Office', 'wifi_password': 'wifi-secret', 'current_username': 'admin', 'current_password': 'long-password'})
             self.assertTrue(store.authenticate('admin', 'long-password'))
             self.assertEqual(service.status(result['id'])['state'], 'pending')
             self.assertNotIn('wifi-secret', json.dumps(service.status(result['id'])))

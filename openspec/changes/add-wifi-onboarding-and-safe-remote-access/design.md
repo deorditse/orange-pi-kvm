@@ -2,9 +2,11 @@
 
 ## Context
 
-See `proposal.md` for motivation. The repository currently has a FastAPI process that serves static UI, opens an ffmpeg MJPEG process per stream request, writes HID reports to `/dev/hidg0` and `/dev/hidg1`, and is installed with systemd. It assumes network connectivity and installer-provided credentials. Orange Pi Zero 2W commonly has one Wi-Fi radio, USB0 is the only gadget-capable port, `/dev/video0` may be a non-UVC Cedrus device, and changing Wi-Fi can terminate the SSH session used for installation.
+See `proposal.md` for motivation. The implemented baseline uses FastAPI/static UI, a dedicated video worker, a root-owned operation-scoped helper, systemd services, atomic credential state and staged installation. The screenshot shows its current console-token first-run page, which is the subject of this revision. Existing code authenticates HTTP/WS with Basic Auth and restricts old factory credentials to the observed setup AP; the new in-page login/session boundary must replace that assumption consistently. Preserve the existing single-radio network handoff and working SSH path; `/dev/video0` may still be a non-UVC Cedrus device, independently of login success.
 
 ## Goals / Non-Goals
+
+**Approved remote development workflow:** after the user's explicit steering, `/home/orangepi/orange-pi-kvm` on the Orange Pi is the authoritative Git working tree. Preserve the local partial snapshot, transfer it once with base/content/mode verification, then apply subsequent edits and run tests on the board through SSH. Scratch mirrors are only patch transport/review artifacts, not a second development checkout. Keep `/opt/orange-pi-kvm` on its prior immutable healthy release until acceptance. Commit and push from the board only after verification; use a transient forwarded Mac SSH agent for write access without copying private keys or replacing the board's read-only deploy key.
 
 **Goals:**
 
@@ -41,9 +43,29 @@ Store non-secret appliance state as root-owned JSON under `/etc/opikvm/` with an
 
 The legacy base64 panel password is migrated during installation and is not considered secure storage.
 
-### 4. Setup authentication is state-dependent
+### 4. Simple login followed by mandatory password replacement — approved for apply
 
-While onboarding is incomplete, `123`/`123` is valid only for the setup interface and only for provisioning, never KVM input. Completion requires a non-default username and password meeting policy. After atomic completion, defaults are rejected. Normal API and KVM routes always require authentication. Initial LAN provisioning uses a root-authorized console command that generates a short-lived single-use bootstrap token, verified through a dedicated HTTPS provisioning flow; it does not enable default credentials on LAN. Tokens are hashed at rest, rate-limited, excluded from logs, expire after 10 minutes, and are invalidated on use or replacement. Proxy trust must be restricted to the local nginx boundary; untrusted forwarded headers cannot grant setup access.
+Replace the normal console-token form with a two-step browser flow. Step 1 is a small login form: login prefilled `admin`, empty password input and a first-use hint `admin / 12345678` only while the device is unconfigured. Step 2 has just new password, repeat password and Save; a closed optional `Изменить логин` control permits renaming the authenticated account. Keeping `admin` is valid. Hostname, Wi-Fi and Tailscale are not part of this step. After atomic success, issue a fresh normal browser session and show the existing minimal dashboard without another login prompt. Later account changes retain current-password reauthentication.
+
+The factory identity has only a password-change capability, not a normal authenticated account. Enforce this on every API and input/stream path, including legacy Basic-Auth requests: before password replacement deny video, HID, status/diagnostics, scans, network/hostname/Tailscale changes, video settings, service restart, reboot and updates status. Allow only public static login assets, minimal authentication state, login/logout and first-password replacement. The privileged helper rechecks stored credential state and current proof under its credential lock; a web-supplied completion flag alone cannot authorize it. New password must be 8–256 characters, differ from `12345678` and the old factory `123`, and match its confirmation. Preserve the active login when no replacement login is supplied.
+
+Implementation integration contract: `GET /api/auth/session` returns `authenticated`, `password_change_required`, `factory_login_available` and, only for an authenticated session, `username` and `csrf_token`. `POST /api/auth/login` takes `username/password`; `POST /api/auth/password` requires `password`, `password_confirmation` and `current_password`, with optional `username` and header `X-CSRF-Token`; `POST /api/auth/logout` uses the same CSRF header. Login and password-save return the fresh session description and cookie. The browser keeps the just-entered current-password proof only in a closure during the two-step flow and clears it after completion/failure; it is forwarded to the root helper through stdin for reauthentication, not stored in a server session. If the restricted page is reloaded and that volatile proof is lost, show login again rather than adding a current-password field or persisting the secret. Existing privileged recovery remains separate. `ApplianceStateStore.ensure()` is the privileged install-time migration entry; reads do not randomly regenerate or mutate persisted credentials.
+
+Fresh install initializes `admin / 12345678` with replacement required. Upgrade converts only the exact old unfinished factory state (`123 / 123`, not arbitrary incomplete accounts). Configured custom accounts retain their login/hash/settings. A stored password matching a known factory password must remain replacement-required, even if an old completion flag says otherwise; do not silently make a weak account fully privileged. Invalid/corrupt state fails closed rather than recreating defaults. Updates and reboot never re-enable factory login after successful replacement; only an explicit privileged reset can do so. Retain the old credential fields and keep the old onboarding flag false while replacement is required, but do not rely on that flag alone: old operational routes also require the hash-quarantine compatibility protection below.
+
+Alternative considered: keep the token form or rely on the browser's Basic-Auth popup. The former does not satisfy the requested novice flow; the latter cannot reliably provide an in-page password-change wizard or logout. Do not put passwords/tokens in URLs or localStorage to work around browser WebSocket authentication.
+
+Rollback compatibility implementation: while replacement is required, serialize the stored password hash with a non-hash `!` quarantine prefix. The new reader validates and unwraps that marker without changing the original hash/salt or exposing a plaintext password; the actual old reader and Basic verifier cannot authenticate it. Normal configured credentials remain in their compatible shape. An old release reached by rollback before rotation therefore fails closed for factory access, rather than silently granting old operational APIs; recovery requires the corrected release or privileged console flow.
+
+Migration first journals the stable helper bytes/mode/ownership and prior web activity, atomically installs a temporary DENY helper, stops only web and drains supported older non-exec bash helper writers by trusted-UID script FD paths (including deleted replaced files). Drain and credential-lock waits are bounded to 10 seconds each; an inspection failure aborts closed. Pathname FD matching is not a general inode-identity or arbitrary-root-write defense. After draining, the shared credential lock protects the read/commit. Failure or crash recovery restores the helper and previous web activity without restoring a superseded credential snapshot. Network/HID services are not stopped or rebound. Unprivileged native fixtures expose only their own actual helper PID through a private proc view; production root retains the full fail-closed proc scan.
+
+#### Browser session and request boundary
+
+Use random opaque, server-side browser sessions with only token digests kept in the web process; do not add a reusable hardcoded signing key. Replacement-only sessions expire after 10 minutes; normal sessions expire after 8 hours and are bounded in number. Session tokens never enter URLs, localStorage, logs or diagnostic responses. Cookies are host-only, HttpOnly and SameSite=Strict, with Secure on HTTPS. HTTP cookies are allowed solely on the genuinely active isolated setup AP, verified from the actual network mode and trusted source; those sessions cannot be replayed as LAN/tailnet sessions. A web restart invalidates in-memory sessions and presents login again without changing credentials.
+
+Keep the public login shell separate from protected data. The browser uses cookie sessions for fetch, video and WebSocket input; preserve valid Basic-Auth clients against the same credential-generation and replacement-required checks. Ordinary browser 401 responses must not trigger native Basic-Auth popups. Login requires an exact same-origin Origin and JSON content type; subsequent cookie-authenticated mutations also require a session-bound CSRF proof. Missing/foreign origins and required proofs fail closed. Explicit non-browser Basic requests without ambient cookie authority retain compatibility; an invalid cookie proof must not silently fall back to another auth mode. WebSocket admission retains its same-origin and single-controller boundary. Trust proxy TLS/client identity only from the actual loopback nginx peer, never arbitrary forwarded headers.
+
+Rate-limit failed logins per trusted client and globally (5 failures per client/minute, 30 globally/minute), bound session and limiter tables, and return a retry delay without echoing submitted credentials. Concurrent first-login sessions are permitted only as replacement capabilities: one atomic winner consumes the old credential generation; every other factory session becomes invalid. Password/login replacement and logout release held input and revoke the affected sessions. Replacement invalidates all prior account sessions; its successful browser receives a newly minted normal session.
 
 #### Reachability matrix
 
@@ -51,17 +73,26 @@ The managed computer connects through USB HID and HDMI capture, not appliance Wi
 
 | State | Browser address | Credentials | Allowed operations |
 | --- | --- | --- | --- |
-| Clean boot, no saved working Wi-Fi | `http://192.168.4.1/` on setup AP | `123/123` | Wi-Fi, hostname, replacement credentials; no KVM input |
-| Incomplete setup, existing working LAN | `https://LAN_IP/` | Single-use local-console bootstrap token | Set initial panel credentials/hostname while keeping active Wi-Fi |
+| Clean boot, no saved working Wi-Fi | `http://192.168.4.1/` on setup AP | `admin / 12345678` then restricted session | Only mandatory password replacement and optional login change; AP remains reachable |
+| Incomplete setup, existing working LAN | `https://LAN_IP/` | `admin / 12345678` then restricted session | Only mandatory password replacement and optional login change; keep active Wi-Fi |
+| Incomplete setup, tailnet or public path | Tailnet/public address | No factory login | No claim, video, input or configuration through this path |
 | Configured, infrastructure Wi-Fi | `https://LAN_IP/` | Saved panel credentials | KVM and all settings including Tailscale; no Tailscale prerequisite |
 | Configured, Wi-Fi recovery AP | `http://192.168.4.1/` | Saved panel credentials | Recovery/settings and KVM if capture/USB available |
 | Configured, tailnet online | `https://TAILSCALE_IP/` or MagicDNS | Saved panel credentials | KVM and settings under tailnet ACLs |
 
-HTTP is confined to the setup-interface path; LAN uses HTTPS with a documented self-signed-certificate warning. A working infrastructure connection is not sacrificed to display initial setup. For an explicit network change, the UI explains the expected disconnection, commits a transaction result retrievable after reconnect, and provides target addresses. Credentials, hostname, and network handoff must be coordinated without a watcher racing the transition. Failed network replacement retains the previous profile and restores it or AP; remote recovery must not depend on a request handler surviving disconnection.
+HTTP is confined to the genuinely active setup-interface path; LAN uses HTTPS with a documented self-signed-certificate warning. Factory eligibility uses the trusted client path and server-observed setup/LAN interfaces, excluding tailnet addresses and failing closed on observation failure; a generic private source subnet or a spoofed forwarded header is insufficient. Root-loopback health remains a separate read-only installer path, not a browser authentication bypass. A working infrastructure connection is not sacrificed to display login or save a password. For a later explicit network change, the UI explains the expected disconnection, persists the transaction result and provides target addresses; failed replacement retains the previous profile and restores it or AP.
+
+The existing hashed, rate-limited, 10-minute single-use console bootstrap may remain as a privileged recovery tool, but it is not shown or required in the ordinary first-login flow and grants no default-password KVM bypass. Its expiry/reuse protections remain unchanged.
 
 #### Tailscale is a separate settings action
 
 After local enrollment the same settings page offers auth-key or interactive-link enrollment, live status and tailnet addresses. Neither action requests Wi-Fi credentials or switches the radio. An unauthenticated/failed Tailscale daemon does not revoke local credentials, prevent KVM, or force AP mode. The former AP/client/AP interactive dance is retired in favor of stable Wi-Fi followed by Tailscale authorization.
+
+The user's subsequent dashboard clarification preserves this already-approved private reachability model. After Wi-Fi is usable, a small contextual next-step action opens the remote-access settings without taking over the everyday screen. Browser authorization is the primary action; auth-key entry remains available in a closed advanced disclosure. Explain the two identities: authorize the Orange Pi on the official Tailscale site, connect the browser device to the same permitted tailnet, then use the saved panel login/password. Never ask for a Tailscale account password in our form or claim that a browser alone can establish a VPN.
+
+Return a canonical `dashboard_url` and `device_name` from the daemon's own identity, never from peers. Prefer a validated own IPv4 address in `100.64.0.0/10`; otherwise accept only a syntactically valid own MagicDNS hostname under `.ts.net`. Omit the URL unless the daemon is running and an eligible own address exists. Frontend navigation also validates the destination before exposing a link. Display plain device/address text, an explicit `Открыть управление` link and copy action with readable manual fallback. Explain the existing local-certificate warning. Use normal HTTPS port 443 and `/`; all application requests remain relative to that opened origin.
+
+Do not silently redirect the LAN setup tab when only the appliance has joined: the current browser may not yet have Tailscale. Explicitly opening the validated link preserves the LAN tab, leads to ordinary panel login when its host-only cookie is absent, and then shows the control dashboard. Do not copy cookies, passwords or session handles across origins. Remote setup/status/copy/navigation must not open a HID socket. Handle malformed status, disappearance of a previously valid address, pending authorization, stale authenticated requests and unavailable clipboard without leaving actionable stale links.
 
 ### 5. Video is a dedicated long-running service
 
@@ -89,7 +120,9 @@ HID device nodes, UDC state, selected UVC device, NetworkManager state, Tailscal
 
 ## Risks / Trade-offs
 
-- [Default setup passwords are public] → Limit them to setup mode, require replacement before completion, disable setup AP after success, and document physical/local exposure.
+- [The shared factory password now permits first claim from infrastructure LAN] → This intentionally weakens the old console-only first-claim boundary; anyone on that permitted local network can claim an unconfigured unit first. Require explicit revised approval, block tailnet/public factory login, rate-limit attempts, and deny all device control until atomic replacement. Do not describe forced replacement as eliminating the first-claim risk.
+- [Cookie sessions introduce ambient browser authority] → Enforce same-origin/CSRF validation on mutations, HttpOnly/SameSite cookies, transport-scoped AP exceptions, generation revocation and WebSocket admission tests; keep secrets out of URLs/storage/logs.
+- [Older releases do not understand new session/replacement state] → Preserve old credential fields and conservative old onboarding flags; test rollback before/after password commit. Rollback must not restore a superseded credential snapshot or re-enable factory credentials after a password was saved.
 - [Single-radio Wi-Fi transition can strand the user] → Use a bounded activation watchdog and always restore the setup profile after failure.
 - [Installer over SSH can disconnect itself] → Install profiles and services without activating the new network state until an explicit final step; print recovery instructions first.
 - [NetworkManager may not manage the board's Wi-Fi] → Preflight and fail clearly rather than mixing managers.
@@ -101,9 +134,9 @@ HID device nodes, UDC state, selected UVC device, NetworkManager state, Tailscal
 
 1. Capture current repository and board baseline.
 2. Install new files alongside existing files and create `/etc/opikvm/` state with restrictive ownership.
-3. Migrate existing panel credentials to the new credential store or deliberately mark onboarding incomplete for a clean install.
+3. Initialize the new factory identity only for clean install or exact old unfinished factory state. Preserve configured/custom credentials. Record mandatory replacement independently of network readiness, keep rollback-compatible fields and fail closed on corrupt state.
 4. Install and daemon-reload all units and privileged rules without immediately switching Wi-Fi.
-5. On the recovered board, keep the network watchdog disabled until the connectivity-preservation tests pass; retain `resume-wifi`, SSH access, existing credentials and device configuration. Configure secure LAN bootstrap through local console if needed. Install the corrected AP profile without activating it. Arm a timed rollback to known-good Wi-Fi before any intentional AP test; cancel it only after successful real-client association and panel access.
+5. On the recovered board retain `resume-wifi`, SSH, existing custom credentials and configuration; deliver first-login migration without switching the radio or rebooting. Do not issue console tokens as the normal entry path. Install the AP profile without activating it. Arm a timed rollback to known-good Wi-Fi before intentional AP testing; cancel it only after successful real-client association and panel access.
 6. Verify setup AP, onboarding, Wi-Fi, Tailscale, HID, video, and recovery on hardware.
 7. Rollback by disabling new units and restoring the previous `/opt/orange-pi-kvm`, env file, and service files; the uninstall path must not delete unrelated network profiles.
 
@@ -121,10 +154,6 @@ Stage immutable SHA-addressed releases and dependencies before switching a curre
 
 Alternative considered: run `git pull && install.sh` as root at every network event. Rejected: it consumes user-writable source, deletes the live install, overwrites configuration, reruns apt/pip, and restarts the network service that can sever SSH. Automatic schema-breaking migrations are excluded; unsupported upgrades leave the current release serving and report an actionable error.
 
-### Live discovery evidence for the revised scope
+### Evidence and revision boundary
 
-SSH to `orangepi@192.168.0.162` succeeds. The active infrastructure profile is `resume-wifi`; network watchdog is inactive; web/video/gadget services and tailscaled are active. Kernel is `6.1.31-sun50iw9`; UDC `musb-hdrc.5.auto` reports `configured`, and `/dev/hidg0` and `/dev/hidg1` exist. This proves USB enumeration state, not actual received keyboard/mouse actions. The only enumerated video device is **Cedrus**, `/dev/video0`, with ST12/NV12 formats; no UVC HDMI capture is currently detected. Do not claim HDMI video works until actual UVC hardware is enumerated and frames are received. The current board checkout is `3ba4cce2f5cf273b1d0edbb9d2c40db2df29fd46`; the RSN/CCMP fix exists locally/remotely but has not yet been deployed. Noninteractive broad sudo is unavailable and any required privileged authorization must be performed locally, never by collecting a password in chat.
-
-## Open Questions
-
-- The board inspection must confirm the active Wi-Fi interface name, NetworkManager ownership, UDC name, and capture device formats. These values affect deployment configuration but not the behavior contract or architecture.
+Historical discovery and exact deployment/test results live in `evidence.md`; they are not current architecture assumptions. The supplied screenshot shows the old console-token first-run page. This revision changes that entry path, not the radio, hardware, remote-access publication or updater trust model. Following artifact delivery the user approved the combined scope with «приступай»; apply may proceed. Previous green tests/deployment do not prove the revised behavior.

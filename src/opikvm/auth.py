@@ -45,7 +45,6 @@ class BasicAuth:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Authentication required",
-                headers={"WWW-Authenticate": 'Basic realm="Orange Pi KVM"'},
             )
 
     async def require_websocket(self, websocket: WebSocket) -> bool:

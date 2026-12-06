@@ -30,6 +30,154 @@ class TailscaleClientTests(unittest.TestCase):
         self.assertEqual(status["ips"], ["100.64.0.2"])
         self.assertEqual(status["dns_name"], "kvm.tailnet.ts.net")
 
+    def test_dashboard_uses_own_ipv4_and_identity_not_peer(self):
+        data = {
+            "BackendState": "Running",
+            "TailscaleIPs": ["100.64.0.2"],
+            "Self": {"HostName": "orange-pi", "DNSName": "orange-pi.tailnet.ts.net."},
+            "Peer": {"other": {"HostName": "other", "TailscaleIPs": ["100.64.0.3"],
+                                "DNSName": "other.tailnet.ts.net."}},
+        }
+        status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+        self.assertEqual(status.get("dashboard_url"), "https://100.64.0.2/")
+        self.assertEqual(status.get("device_name"), "orange-pi")
+
+    def test_dashboard_absent_unless_running_with_own_address(self):
+        for state in ("Stopped", "NeedsLogin", "Starting", "Unknown", "running"):
+            with self.subTest(state=state):
+                data = {"BackendState": state, "TailscaleIPs": ["100.64.0.2"]}
+                status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                self.assertIsNone(status["dashboard_url"])
+                self.assertFalse(status["connected"])
+        for output in ("not json", subprocess.CalledProcessError(1, ["tailscale"])):
+            with self.subTest(output=repr(output)):
+                status = TailscaleClient(runner=FakeRunner([output])).status()
+                self.assertEqual(status, {"available": False, "connected": False,
+                    "state": "unavailable", "ips": [], "own_ips": [], "dns_name": None,
+                    "dashboard_url": None, "device_name": None})
+        for ips in ([], ["192.168.0.162"], ["100.63.255.255"], ["100.128.0.0"],
+                    ["fd7a:115c:a1e0::1"], ["100.64.0.2:443"], ["100.064.0.2"]):
+            with self.subTest(ips=ips):
+                data = {"BackendState": "Running", "TailscaleIPs": ips,
+                        "Peer": {"other": {"TailscaleIPs": ["100.64.0.3"],
+                                           "DNSName": "other.tail.ts.net."}}}
+                status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                self.assertTrue(status["connected"])
+                self.assertIsNone(status["dashboard_url"])
+                self.assertIsNone(status["device_name"])
+
+    def test_dashboard_falls_back_to_valid_own_magicdns(self):
+        for dns in ("orange-pi.tailnet.ts.net.", "Orange-Pi.TailNet.TS.NET", "orange-pi.ts.net"):
+            with self.subTest(dns=dns):
+                data = {"BackendState": "Running", "TailscaleIPs": ["fd7a:115c:a1e0::1", "192.168.0.162"],
+                        "Self": {"DNSName": dns}}
+                status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                self.assertEqual(status["dashboard_url"], "https://" + dns.rstrip(".").lower() + "/")
+        data = {"BackendState": "Stopped", "Self": {"DNSName": "orange-pi.tail.ts.net."}}
+        self.assertIsNone(TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()["dashboard_url"])
+
+    def test_non_object_status_fails_closed(self):
+        for data in ([], ["Running"], None, True, 42, "Running"):
+            with self.subTest(data=data):
+                status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                self.assertEqual(status, {"available": False, "connected": False,
+                    "state": "unavailable", "ips": [], "own_ips": [], "dns_name": None,
+                    "dashboard_url": None, "device_name": None})
+
+    def test_malformed_nested_status_fields_are_normalized(self):
+        for value in (None, True, 17, "100.64.0.2", ["bad"], {"secret": "do-not-echo"}):
+            with self.subTest(field="Self", value=value):
+                data = {"BackendState": "Running", "Self": value}
+                status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                self.assertIsNone(status["dashboard_url"])
+                self.assertIsNone(status["device_name"])
+                self.assertIsNone(status["dns_name"])
+            if not isinstance(value, list):
+                with self.subTest(field="TailscaleIPs", value=value):
+                    data = {"BackendState": "Running", "TailscaleIPs": value}
+                    status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                    self.assertEqual(status["ips"], [])
+                    self.assertIsNone(status["dashboard_url"])
+            with self.subTest(field="identity", value=value):
+                data = {"BackendState": "Running", "Self": {"DNSName": value, "HostName": value}}
+                status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                if not isinstance(value, str):
+                    self.assertIsNone(status["dns_name"])
+                    self.assertIsNone(status["device_name"])
+                self.assertIsNone(status["dashboard_url"])
+        data = {"BackendState": {"secret": "do-not-echo"},
+                "TailscaleIPs": [None, True, 1681915906, {}, [], "100.64.0.2"]}
+        status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+        self.assertEqual(status["state"], "Unknown")
+        self.assertEqual(status["ips"], ["100.64.0.2"])
+        self.assertFalse(status["connected"])
+        self.assertIsNone(status["dashboard_url"])
+        self.assertNotIn("do-not-echo", repr(status))
+
+    def test_dashboard_uses_self_ip_fallback_before_dns(self):
+        for top_ips in (None, [], "100.64.0.9", ["192.168.0.162"], ["fd7a:115c:a1e0::1"]):
+            with self.subTest(top_ips=top_ips):
+                data = {"BackendState": "Running", "TailscaleIPs": top_ips,
+                        "Self": {"TailscaleIPs": [None, 1681915906, {}, "100.127.255.255"],
+                                 "DNSName": "orange-pi.tail.ts.net."}}
+                status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                self.assertEqual(status["dashboard_url"], "https://100.127.255.255/")
+                # Preserve the existing top-level ips public field semantics.
+                self.assertEqual(status["ips"], top_ips if isinstance(top_ips, list) else [])
+        data = {"BackendState": "Running", "TailscaleIPs": ["100.64.0.0"],
+                "Self": {"TailscaleIPs": ["100.64.0.8"]}}
+        self.assertEqual(TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()["dashboard_url"],
+                         "https://100.64.0.0/")
+        for self_ips in (None, True, 1681915906, "100.64.0.8", {"100.64.0.8": True}, [1681915906]):
+            with self.subTest(self_ips=self_ips):
+                data = {"BackendState": "Running", "Self": {"TailscaleIPs": self_ips}}
+                self.assertIsNone(TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()["dashboard_url"])
+
+    def test_dashboard_rejects_malicious_or_invalid_dns(self):
+        names = ("https://orange-pi.tail.ts.net/", "user@orange-pi.tail.ts.net",
+                 "orange-pi.tail.ts.net:443", "orange-pi.tail.ts.net/path",
+                 "orange-pi.tail.ts.net?x=1", "orange-pi.tail.ts.net#x",
+                 "orange-pi.tail.ts.net.evil.com", "evil.com", "ts.net", "evilts.net",
+                 ".orange-pi.ts.net", "orange-pi..ts.net", "orange-pi.ts.net..",
+                 "-orange-pi.ts.net", "orange-pi-.ts.net", "orange_pi.ts.net",
+                 " orange-pi.ts.net", "orange-pi.ts.net\n", "orange-pi.ts.net\x00",
+                 "orange-pi\\.ts.net", "оrange-pi.ts.net", "Kvm.ts.net",
+                 "a" * 64 + ".ts.net", ".".join(["a" * 63] * 4) + ".ts.net")
+        for dns in names:
+            with self.subTest(dns=dns):
+                data = {"BackendState": "Running", "Self": {"DNSName": dns}}
+                status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                self.assertIsNone(status["dashboard_url"])
+                data["TailscaleIPs"] = ["100.64.0.2"]
+                status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                self.assertEqual(status["dashboard_url"], "https://100.64.0.2/")
+
+    def test_device_name_is_normalized_display_text_only(self):
+        for name, expected in (("  orange-pi  ", "orange-pi"), ("", None), ("   ", None),
+                               (None, None), (True, None), (123, None), ([], None), ({}, None)):
+            with self.subTest(name=name):
+                data = {"BackendState": "Running", "Self": {"HostName": name},
+                        "Peer": {"other": {"HostName": "not-this-appliance"}}}
+                status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                self.assertEqual(status["device_name"], expected)
+                self.assertIsNone(status["dashboard_url"])
+
+    def test_status_returns_only_public_fields_not_daemon_secrets(self):
+        data = {"BackendState": "Running", "TailscaleIPs": ["100.64.0.2"],
+                "AuthKey": "fixture-auth-secret", "PrivateKey": "fixture-private-secret",
+                "Self": {"HostName": "orange-pi", "DNSName": "orange-pi.ts.net.",
+                         "PrivateKey": "fixture-self-secret"},
+                "Peer": {"other": {"Secret": "fixture-peer-secret"}}}
+        runner = FakeRunner([json.dumps(data)])
+        status = TailscaleClient(runner=runner).status()
+        self.assertEqual(set(status), {"available", "connected", "state", "ips", "dns_name",
+                                       "own_ips", "dashboard_url", "device_name"})
+        self.assertNotIn("secret", json.dumps(status))
+        self.assertEqual(runner.calls[0][0], ["tailscale", "status", "--json"])
+        runner = FakeRunner([subprocess.CalledProcessError(1, ["tailscale"],
+                             output="fixture-output-secret", stderr="fixture-stderr-secret")])
+        self.assertNotIn("secret", json.dumps(TailscaleClient(runner=runner).status()))
+
     def test_auth_key_is_not_in_result_or_error(self):
         runner = FakeRunner([""])
         result = TailscaleClient(runner=runner).up_with_key("tskey-auth-secret")

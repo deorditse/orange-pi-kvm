@@ -50,12 +50,12 @@ function page(status = {onboarding_complete: false}, protocol = 'https:', routes
   const window = {open() {throw Error('Use an explicit safe link, not an async popup');}};
   const context = {document, window, location: {protocol, host: 'kvm.local'}, WebSocket,
     URL, console, confirm: () => true,
-    setTimeout: fn => {timeouts.push(fn); return timeouts.length;}, clearTimeout() {}, setInterval: fn => intervals.push(fn),
+    setTimeout: fn => {timeouts.push(fn); return timeouts.length;}, clearTimeout() {}, setInterval: fn => intervals.push(fn), clearInterval() {},
     fetch: async (url, options = {}) => {
       calls.push({url, ...options, body: options.body ? JSON.parse(options.body) : undefined});
-      const data = routes[url] ?? (url === '/api/status' ? status : url === '/api/network/scan' ? {networks: []} : response);
+      const data = await (routes[url] ?? (url === '/api/auth/session' ? {authenticated:Boolean(status.onboarding_complete), password_change_required:false, factory_login_available:false, username:'admin', csrf_token:'csrf-fixture'} : url === '/api/status' ? status : url === '/api/network/scan' ? {networks: []} : response));
       if (data instanceof Error) throw data;
-      return {ok: !data?.detail, status: data?.detail ? 400 : 200, json: async () => data};
+      return {ok: !data?.detail, status: data?.httpStatus || (data?.detail ? 400 : 200), json: async () => data};
     }};
   vm.runInNewContext(fs.readFileSync(path.join(root, 'web/app.js'), 'utf8'), context);
   return {elements, calls, document, window, sockets, intervals, timeouts, status,
@@ -114,23 +114,9 @@ test('manually connected LAN is displayed ready without a project profile name',
   assert.equal(p.elements.networkState.className, 'ok');
 });
 
-test('local first-run setup never submits or waits for Tailscale', async () => {
-  const p = page(); await p.settle();
-  Object.entries({wifiSsid:'office', wifiPassword:'wifi-secret', panelUsername:'owner',
-    panelPassword:'panel-secret', hostname:'desk-kvm'}).forEach(([id,value]) => p.elements[id].value = value);
-  await p.submit('setupForm');
-  const request = p.calls.find(c => c.url === '/api/setup/complete');
-  assert.equal(request.body.username, 'owner');
-  assert.equal('tailscale_auth_key' in request.body, false);
-  assert.equal(p.elements.remoteSettings.hidden, true);
-  assert.equal(p.sockets.length, 0, 'No KVM socket before enrollment');
-  assert.equal(p.elements.wifiPassword.value, '');
-  assert.equal(p.elements.panelPassword.value, '');
-});
 
 test('configured settings change hostname, credentials and Wi-Fi independently', async () => {
   const p = page({onboarding_complete: true, hostname:'old-kvm'}); await p.settle();
-  assert.equal(p.elements.setupForm.hidden, true);
   assert.equal(p.elements.deviceSettings.hidden, false);
   p.elements.settingsHostname.value = 'new-kvm';
   assert.ok(p.elements.hostnamePassword, 'Hostname change requires reauthentication');
@@ -147,7 +133,9 @@ test('configured settings change hostname, credentials and Wi-Fi independently',
   assert.equal(credentials.username, 'operator');
   assert.equal(p.elements.currentPassword.value, '');
   assert.equal(p.elements.newPassword.value, '');
-  assert.match(p.elements.credentialsResult.textContent, /войти|аутентификац/i);
+  assert.match(p.elements.credentialsResult.textContent, /вой[тд]и|аутентификац/i);
+  p.elements.loginPassword.value = 'LOCAL-fixture-new'; p.setResponse(normal); await p.submit('loginForm');
+  p.setResponse({ok:true});
   p.elements.settingsSsid.value = 'office'; p.elements.settingsWifiPassword.value = 'wifi-secret';
   await p.submit('wifiForm');
   assert.equal(p.calls.find(c => c.url === '/api/network/connect').body.ssid, 'office');
@@ -185,39 +173,7 @@ test('Tailscale rejects an untrusted link and reports failure without disabling 
   assert.equal(p.elements.deviceSettings.hidden, false);
 });
 
-test('LAN bootstrap uses a password field and HTTPS POST only, retaining the active Wi-Fi', async () => {
-  const p = page(); await p.settle();
-  Object.entries({bootstrapToken:'one-use-secret', bootstrapUsername:'owner',
-    bootstrapPassword:'new-secret', bootstrapHostname:'desk-kvm'}).forEach(([id,value]) => {
-    assert.ok(p.elements[id], `Bootstrap field ${id} is available`); p.elements[id].value = value;
-  });
-  await p.submit('bootstrapForm');
-  const request = p.calls.find(c => c.url === '/api/bootstrap/complete');
-  assert.equal(request.method, 'POST');
-  assert.equal(request.credentials, 'omit');
-  assert.equal(request.body.token, 'one-use-secret');
-  assert.equal('ssid' in request.body, false);
-  assert.equal(p.calls.some(c => c.url.includes('one-use-secret')), false);
-  assert.equal(p.elements.bootstrapToken.value, '');
-  assert.equal(p.elements.bootstrapPassword.value, '');
-  assert.match(p.elements.bootstrapNote.textContent, /10/);
-});
 
-test('LAN bootstrap refuses HTTP and clears secrets on rejected or expired tokens', async () => {
-  const http = page({}, 'http:'); await http.settle();
-  assert.ok(http.elements.bootstrapToken, 'Bootstrap token entry exists');
-  http.elements.bootstrapToken.value = 'secret';
-  await http.submit('bootstrapForm');
-  assert.equal(http.calls.some(c => c.url === '/api/bootstrap/complete'), false);
-  assert.match(http.elements.bootstrapResult.textContent, /HTTPS/);
-  const p = page(); await p.settle();
-  p.setResponse({detail:'Token expired or already used'});
-  p.elements.bootstrapToken.value = 'secret'; p.elements.bootstrapPassword.value = 'secret';
-  await p.submit('bootstrapForm');
-  assert.equal(p.elements.bootstrapToken.value, '');
-  assert.equal(p.elements.bootstrapPassword.value, '');
-  assert.equal(p.elements.bootstrapResult.textContent, 'Token expired or already used');
-});
 
 test('settings report missing capture, independent services, revisions and rollback errors', async () => {
   const p = page({onboarding_complete:true, video:false, video_service:true, keyboard:true, mouse:false,
@@ -282,17 +238,6 @@ test('leaving control relinquishes the exclusive socket without background recon
   assert.match(p.elements.status.textContent, /друг|занят|сесси/i);
 });
 
-test('public LAN bootstrap does not request protected API, scan, stream or input', async () => {
-  const p = page({}, 'https:', {'/api/bootstrap/status':{complete:false, bootstrap_available:true}});
-  await p.settle();
-  assert.deepEqual(p.calls.map(c=>c.url), ['/api/bootstrap/status']);
-  assert.equal(p.elements.bootstrapForm.hidden, false);
-  assert.equal(p.elements.setupForm.hidden, true);
-  assert.equal(p.sockets.length, 0);
-  assert.equal(p.elements.video.src, undefined);
-  const css = fs.readFileSync(path.join(root, 'web/style.css'), 'utf8');
-  assert.match(css, /\[hidden\]\s*\{[^}]*display:\s*none\s*!important/, 'Hidden forms override grid styling');
-});
 
 test('network handoff displays durable transaction and reconnect addresses, then refreshes after reconnect', async () => {
   const routes = {'/api/network/transaction':{id:'a'.repeat(32), state:'failed',
@@ -311,16 +256,6 @@ test('network handoff displays durable transaction and reconnect addresses, then
   assert.match(p.elements.networkTransaction.textContent, /192.168.0.5/);
 });
 
-test('first-run empty SSID preserves LAN and failed requests never retain submitted secrets', async () => {
-  const p = page(); await p.settle();
-  p.elements.panelPassword.value = 'secret'; p.elements.wifiPassword.value = 'wifi-secret';
-  p.setResponse({detail:'Invalid hostname'});
-  await p.submit('setupForm');
-  assert.equal('ssid' in p.calls.find(c=>c.url === '/api/setup/complete').body, false);
-  assert.equal(p.elements.panelPassword.value, '');
-  assert.equal(p.elements.wifiPassword.value, '');
-  assert.equal(p.elements.setupResult.textContent, 'Invalid hostname');
-});
 
 test('losing transport during handoff reports unknown outcome rather than claiming failure or success', async () => {
   const p = page({onboarding_complete:true}); await p.settle();
@@ -348,20 +283,7 @@ test('missing capture uses one actionable message and technical details stay in 
   assert.match(p.elements.tailscaleStatus.textContent, /NeedsLogin/);
 });
 
-test('bootstrap hides irrelevant setup and control disclosures', async () => {
-  const p = page({}, 'https:', {'/api/bootstrap/status':{complete:false, bootstrap_available:true}}); await p.settle();
-  for (const id of ['setupNote', 'wifiSection', 'advancedSettings', 'screenAdvanced', 'capture', 'fullscreen', 'backToScreen']) assert.equal(p.elements[id].hidden, true, id);
-  assert.equal(p.elements.bootstrapForm.hidden, false);
-});
 
-test('unfinished setup has no everyday controls even after returning to screen', async () => {
-  const p = page(); await p.settle();
-  for (const id of ['capture', 'fullscreen', 'advancedSettings', 'screenAdvanced', 'wifiForm']) assert.equal(p.elements[id].hidden, true, id);
-  p.document.querySelector('[data-panel="kvmPanel"]').click();
-  assert.equal(p.elements.capture.hidden, true);
-  p.elements.screen.click();
-  assert.equal(p.sockets.length, 0);
-});
 
 test('CAD timeout, navigation and failed acknowledgement close its transient session without reconnect', async () => {
   for (const reason of ['timeout', 'navigation', 'error']) {
@@ -496,7 +418,449 @@ test('CAD is an explicit screen action: wait for open, send, then release and cl
   assert.equal(channel.readyState, 3);
   assert.equal(p.elements.capture.textContent, 'Подключиться');
   assert.equal(p.document.pointerLockElement, undefined, 'CAD never captures focus');
-  const bootstrap = page({}, 'https:', {'/api/bootstrap/status':{complete:false, bootstrap_available:true}});
-  await bootstrap.settle(); bootstrap.elements.cad.click();
-  assert.equal(bootstrap.sockets.length, 0);
+  const restrictedPage = page({}, 'https:', {'/api/auth/session':{authenticated:true,password_change_required:true,factory_login_available:true,username:'admin',csrf_token:'LOCAL-restricted'}});
+  await restrictedPage.settle(); restrictedPage.elements.cad.click();
+  assert.equal(restrictedPage.sockets.length, 0);
+});
+
+test('public shell is login only, empty password and conditional factory hint, without protected requests', async () => {
+  const routes = {'/api/auth/session':{authenticated:false,password_change_required:false,factory_login_available:true}};
+  const p = page({}, 'https:', routes); await p.settle();
+  assert.deepEqual(p.calls.map(c=>c.url), ['/api/auth/session']);
+  assert.equal(p.elements.loginView.hidden, false);
+  assert.equal(p.elements.dashboard.hidden, true);
+  assert.equal(p.elements.passwordView.hidden, true);
+  assert.equal(p.elements.loginUsername.value, 'admin');
+  assert.equal(p.elements.loginPassword.value, '');
+  assert.equal(p.elements.factoryHint.hidden, false);
+  p.elements.capture.click(); p.elements.cad.click();
+  assert.equal(p.sockets.length, 0);
+  assert.equal(p.elements.video.src, undefined);
+  const html = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
+  assert.doesNotMatch(html, /bootstrapToken|bootstrapForm|setupForm|Обновить страницу и войти/);
+  assert.match(html, /id="dashboard" hidden/);
+  assert.match(html, /id="loginPassword"[^>]*type="password"/);
+  assert.match(html, /<details id="renameLogin">/);
+  const configured = page(); await configured.settle();
+  assert.equal(configured.elements.factoryHint.hidden, true);
+});
+const restricted = {authenticated:true,password_change_required:true,factory_login_available:true,username:'admin',csrf_token:'restricted-csrf'};
+const normal = {authenticated:true,password_change_required:false,factory_login_available:false,username:'admin',csrf_token:'normal-csrf'};
+async function firstLogin(p) {
+  p.elements.loginUsername.value = 'admin'; p.elements.loginPassword.value = 'LOCAL-fixture-current';
+  p.setResponse(restricted);
+  const pending = p.submit('loginForm');
+  assert.equal(p.elements.loginPassword.value, '', 'Clear DOM immediately, not after request');
+  await pending;
+}
+test('login and mandatory save use cookie JSON, volatile proof and fresh CSRF then open dashboard without reload', async () => {
+  const p = page(); await p.settle(); await firstLogin(p);
+  assert.equal(p.elements.loginView.hidden, true);
+  assert.equal(p.elements.passwordView.hidden, false);
+  assert.equal(p.elements.dashboard.hidden, true);
+  assert.equal(p.elements.replacementUsername.value, 'admin');
+  assert.deepEqual(p.calls.map(c=>c.url), ['/api/auth/session','/api/auth/login']);
+  const login = p.calls.at(-1);
+  assert.deepEqual(login.body, {username:'admin',password:'LOCAL-fixture-current'});
+  assert.equal(login.credentials, 'same-origin');
+  assert.equal(login.headers['X-CSRF-Token'], undefined);
+  p.elements.firstPassword.value = p.elements.passwordConfirmation.value = 'LOCAL-fixture-new';
+  p.elements.replacementUsername.value = 'ignored-closed';
+  p.setResponse(normal); await p.submit('passwordForm'); await p.settle();
+  const save = p.calls.find(c=>c.url === '/api/auth/password');
+  assert.deepEqual(save.body, {password:'LOCAL-fixture-new',password_confirmation:'LOCAL-fixture-new',current_password:'LOCAL-fixture-current'});
+  assert.equal(save.headers['X-CSRF-Token'], 'restricted-csrf');
+  assert.equal(p.elements.firstPassword.value, ''); assert.equal(p.elements.passwordConfirmation.value, '');
+  assert.equal(p.elements.dashboard.hidden, false); assert.equal(p.elements.passwordView.hidden, true);
+  assert.ok(p.calls.some(c=>c.url === '/api/status'));
+  assert.equal(p.sockets.length, 0);
+  p.setResponse({ok:true}); await p.submit('videoForm');
+  assert.equal(p.calls.at(-1).headers['X-CSRF-Token'], 'normal-csrf');
+});
+test('optional rename is explicit; restricted reload loses proof and repeats login without protected work', async () => {
+  const p = page(); await p.settle(); await firstLogin(p);
+  p.elements.renameLogin.open = true; p.elements.replacementUsername.value = 'owner';
+  p.elements.firstPassword.value = p.elements.passwordConfirmation.value = 'LOCAL-fixture-new';
+  p.setResponse({...normal, username:'owner'}); await p.submit('passwordForm');
+  assert.equal(p.calls.find(c=>c.url === '/api/auth/password').body.username, 'owner');
+  const reload = page({}, 'https:', {'/api/auth/session':restricted}); await reload.settle();
+  assert.equal(reload.elements.loginView.hidden, false);
+  assert.equal(reload.elements.passwordView.hidden, true);
+  assert.deepEqual(reload.calls.map(c=>c.url), ['/api/auth/session']);
+});
+test('password-save error clears volatile proof and secrets, and requires a fresh login', async () => {
+  const p = page(); await p.settle(); await firstLogin(p);
+  p.elements.firstPassword.value = 'mismatch'; p.elements.passwordConfirmation.value = 'different';
+  p.setResponse({detail:'Passwords do not match'}); await p.submit('passwordForm');
+  assert.equal(p.elements.loginView.hidden, false);
+  assert.match(p.elements.loginResult.textContent, /Passwords do not match/);
+  assert.equal(p.elements.firstPassword.value, ''); assert.equal(p.elements.passwordConfirmation.value, '');
+  const n = p.calls.length; await p.submit('passwordForm'); assert.equal(p.calls.length, n);
+});
+test('401 expiry releases input, removes stream and prevents polling/reconnect/protected writes', async () => {
+  const routes = {}; const p = page({onboarding_complete:true,video:true,video_service:true}, 'https:', routes); await p.settle();
+  p.elements.capture.click(); p.sockets[0].onopen();
+  routes['/api/status'] = {detail:'Session expired', httpStatus:401};
+  await p.intervals[0]();
+  assert.equal(p.elements.loginView.hidden, false); assert.equal(p.elements.dashboard.hidden, true);
+  assert.equal(p.sockets[0].readyState, 3); assert.deepEqual(p.sockets[0].sent.at(-1), {type:'release'});
+  assert.equal(p.elements.video.src, undefined);
+  const n = p.calls.length; await p.intervals[0](); await p.submit('wifiForm'); p.elements.capture.click(); p.elements.cad.click();
+  assert.equal(p.calls.length, n); assert.equal(p.sockets.length, 1);
+});
+test('logout uses current CSRF and same-origin cookies, releases control and shows login even on transport failure', async () => {
+  for (const result of [{ok:true},new Error('offline')]) {
+    const p = page({onboarding_complete:true}); await p.settle(); p.elements.capture.click();
+    p.setResponse(result); await p.elements.logout.click();
+    const request = p.calls.find(c=>c.url === '/api/auth/logout');
+    assert.equal(request.headers['X-CSRF-Token'],'csrf-fixture'); assert.equal(request.credentials,'same-origin');
+    assert.equal(p.elements.dashboard.hidden,true); assert.equal(p.elements.loginView.hidden,false);
+    assert.equal(p.sockets[0].readyState,3);
+  }
+});
+test('credential settings success returns to in-page login, without Basic popup guidance', async () => {
+  const p = page({onboarding_complete:true}); await p.settle();
+  p.elements.currentPassword.value = 'LOCAL-current'; p.elements.newPassword.value = 'LOCAL-new';
+  await p.submit('credentialsForm');
+  assert.equal(p.elements.loginView.hidden,false); assert.equal(p.elements.dashboard.hidden,true);
+  assert.match(p.elements.loginResult.textContent,/войдите/i);
+  assert.equal(p.elements.currentPassword.value,''); assert.equal(p.elements.newPassword.value,'');
+  const script = fs.readFileSync(path.join(root,'web/app.js'),'utf8');
+  assert.doesNotMatch(script,/localStorage|Authorization|закройте окно браузера/);
+});
+test('login and password screens use a bounded single-column form at desktop and phone widths', () => {
+  const css = fs.readFileSync(path.join(root,'web/style.css'),'utf8');
+  assert.match(css, /\.auth-form\s*\{[^}]*max-width:\s*24rem/);
+  assert.match(css, /\.auth-form\s*\{[^}]*display:\s*grid/);
+  assert.match(css, /\.auth-form label\s*\{[^}]*display:\s*grid/);
+});
+test('reauthentication opens the screen rather than leaving old settings active', async () => {
+  const p = page({onboarding_complete:true}); await p.settle();
+  p.document.querySelector('[data-panel="setupPanel"]').click();
+  await p.elements.logout.click();
+  p.elements.loginPassword.value = 'LOCAL-fixture-existing'; p.setResponse(normal); await p.submit('loginForm');
+  assert.equal(p.elements.kvmPanel.classList.contains('active'),true);
+  assert.equal(p.elements.setupPanel.classList.contains('active'),false);
+  assert.equal(p.elements.capture.hidden,false);
+  assert.equal(p.sockets.length,0);
+});
+test('all independent settings mutations carry the session CSRF proof', async () => {
+  const p = page({onboarding_complete:true}); await p.settle();
+  for (const id of ['hostnameForm','wifiForm','tailscaleKeyForm','videoForm']) await p.submit(id);
+  p.setResponse({url:'https://login.tailscale.com/a/LOCAL-fixture'}); await p.elements.tailscaleLogin.click();
+  await p.elements.restartService.click(); await p.elements.reboot.click();
+  for (const request of p.calls.filter(c=>c.method==='POST')) {
+    assert.equal(request.headers['X-CSRF-Token'],'csrf-fixture',request.url);
+    assert.equal(request.credentials,'same-origin',request.url);
+  }
+});
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((yes, no) => {resolve = yes; reject = no;});
+  return {promise, resolve, reject};
+}
+test('remote next step opens browser-first settings without claiming HID or changing Wi-Fi', async () => {
+  const p = page({onboarding_complete:true, network:{state:'connected'}, tailscale:{connected:false}});
+  await p.settle();
+  assert.ok(p.elements.remoteNext, 'Contextual remote setup action');
+  assert.equal(p.elements.remoteNext.hidden, false);
+  const before = p.calls.length;
+  p.elements.remoteNext.click();
+  assert.equal(p.elements.setupPanel.classList.contains('active'), true);
+  assert.equal(p.elements.remoteSettings.open, true);
+  assert.equal(p.sockets.length, 0);
+  assert.equal(p.calls.length, before);
+  const html = fs.readFileSync(path.join(root,'web/index.html'),'utf8');
+  assert.match(html, /id="tailscaleLogin"[^>]*>Подключить Tailscale</);
+  assert.match(html, /<details id="tailscaleAdvanced">[\s\S]*id="tailscaleKeyForm"[\s\S]*<\/details>/);
+  assert.match(html, /телефон|компьютер/i);
+  assert.match(html, /сохранённ[\s\S]*логин[\s\S]*парол/i);
+  assert.match(html, /сертификат/i);
+  for (const status of [{onboarding_complete:true,network:{mode:'setup'}}, {onboarding_complete:true,network:{state:'connected'},tailscale:{connected:true}}, {}]) {
+    const q = page(status); await q.settle(); assert.equal(q.elements.remoteNext.hidden,true);
+  }
+});
+function remoteStatus(overrides = {}) {
+  return {onboarding_complete:true, network:{state:'connected'},
+    tailscale:{available:true, connected:true, state:'Running', device_name:'desk-kvm',
+      ips:['100.80.1.2'], dns_name:'desk-kvm.example.ts.net', dashboard_url:'https://100.80.1.2/', ...overrides}};
+}
+test('real backend Self-only IP fallback remains actionable without trusting peers', async () => {
+  const {spawnSync} = require('node:child_process');
+  const result = spawnSync('python3', ['-B', '-c', `
+import json, subprocess
+from opikvm.tailscale import TailscaleClient
+data = {"BackendState": "Running", "TailscaleIPs": [],
+        "Self": {"TailscaleIPs": ["100.127.255.255"], "DNSName": "orange-pi.tail.ts.net."},
+        "Peer": {"other": {"TailscaleIPs": ["100.64.0.3"]}}}
+client = TailscaleClient(runner=lambda args, **kw: subprocess.CompletedProcess(args, 0, stdout=json.dumps(data)))
+print(json.dumps(client.status()))
+`], {encoding:'utf8', env:{...process.env, PYTHONPATH:path.join(root, 'src')}});
+  assert.equal(result.status, 0, result.stderr);
+  const tailscale = JSON.parse(result.stdout);
+  const p = page({...remoteStatus(), tailscale}); await p.settle();
+  assert.equal(p.elements.remoteDashboardLink.href, 'https://100.127.255.255/');
+  assert.equal(p.elements.copyRemoteAddress.disabled, false);
+  assert.equal(p.sockets.length, 0);
+  p.status.tailscale = {...tailscale, dashboard_url:'https://100.64.0.3/'};
+  await p.intervals[0]();
+  assert.equal(p.elements.remoteDashboardLink.href, undefined);
+});
+test('status polling serializes same-session refreshes and resumes after success or failure', async () => {
+  const outcomes = [remoteStatus({state:'Stopped',connected:false,dashboard_url:null}),
+    new Error('offline'), remoteStatus({ips:['100.80.1.4'],dashboard_url:'https://100.80.1.4/'})];
+  for (const outcome of outcomes) {
+    const routes = {}, p = page(remoteStatus(), 'https:', routes); await p.settle();
+    const old = deferred(); routes['/api/status'] = old.promise;
+    const pending = p.intervals[0](); await p.settle();
+    const count = p.calls.filter(c => c.url === '/api/status').length;
+    const overlap = p.intervals[0](); await p.settle();
+    try {
+      assert.equal(p.calls.filter(c => c.url === '/api/status').length, count,
+        'An overlapping poll could resurrect a superseded remote URL');
+    } finally {
+      old.resolve(outcome); await Promise.all([pending, overlap]);
+    }
+    assert.equal(p.elements.remoteDashboardLink.href,
+      outcome instanceof Error ? undefined : outcome.tailscale.dashboard_url || undefined);
+    routes['/api/status'] = remoteStatus();
+    await p.intervals[0]();
+    assert.equal(p.elements.remoteDashboardLink.href, 'https://100.80.1.2/');
+  }
+});
+test('connected remote access links only to this appliance and never opens a popup or HID socket', async () => {
+  const p = page(remoteStatus()); await p.settle();
+  assert.ok(p.elements.remoteDashboardLink, 'Own appliance dashboard link');
+  assert.equal(p.elements.remoteConnection.hidden, false);
+  assert.equal(p.elements.remoteAddress.value, 'https://100.80.1.2/');
+  assert.equal(p.elements.remoteDevice.textContent, 'desk-kvm');
+  assert.equal(p.elements.remoteDashboardLink.href, 'https://100.80.1.2/');
+  assert.equal(p.elements.remoteDashboardLink.target, '_blank');
+  assert.equal(p.elements.remoteDashboardLink.rel, 'noopener noreferrer');
+  assert.equal(p.sockets.length, 0);
+  assert.equal(p.elements.remoteNext.hidden, true);
+});
+test('remote navigation removes previously valid links for malformed, foreign or non-own destinations', async () => {
+  const p = page(remoteStatus()); await p.settle();
+  const invalid = ['https://evil.example/', 'https://100.80.1.3/', 'https://10.1.2.3/',
+    'https://100.63.1.2/', 'https://100.128.1.2/', 'https://100.80.1.2:443/',
+    'https://100.80.1.2:8443/', 'https://user@100.80.1.2/', 'https://100.80.1.2/?secret=x',
+    'https://100.80.1.2/#fragment', 'https://100.80.1.2/../', ' https://100.80.1.2/',
+    'https://other.example.ts.net/', 'javascript:alert(1)', null, 42, {}];
+  for (const dashboard_url of invalid) {
+    p.status.tailscale = remoteStatus({dashboard_url}).tailscale;
+    await p.intervals[0]();
+    assert.equal(p.elements.remoteConnection.hidden, true, String(dashboard_url));
+    assert.equal(p.elements.remoteDashboardLink.href, undefined, String(dashboard_url));
+    assert.equal(p.elements.remoteAddress.value, '', String(dashboard_url));
+    assert.equal(p.elements.copyRemoteAddress.disabled, true);
+    p.status.tailscale = remoteStatus().tailscale; await p.intervals[0]();
+    assert.equal(p.elements.remoteConnection.hidden, false);
+  }
+  for (const change of [{connected:false}, {connected:'true'}, {available:false}, {state:'NeedsLogin'}, {ips:[], dns_name:null}]) {
+    p.status.tailscale = remoteStatus(change).tailscale; await p.intervals[0]();
+    assert.equal(p.elements.remoteDashboardLink.href, undefined, JSON.stringify(change));
+  }
+  p.status.tailscale = remoteStatus({dashboard_url:'https://desk-kvm.example.ts.net/'}).tailscale;
+  await p.intervals[0]();
+  assert.equal(p.elements.remoteDashboardLink.href, 'https://desk-kvm.example.ts.net/');
+  await p.elements.logout.click();
+  assert.equal(p.elements.remoteDashboardLink.href, undefined);
+  assert.equal(p.elements.remoteConnection.hidden, true);
+});
+test('remote copy uses the current address and provides manual fallback without clipboard permission', async () => {
+  const p = page(remoteStatus()); await p.settle();
+  const copied = [];
+  p.window.navigator = {clipboard:{writeText:async text => copied.push(text)}};
+  await p.elements.copyRemoteAddress.click();
+  assert.deepEqual(copied, ['https://100.80.1.2/']);
+  assert.match(p.elements.remoteCopyResult.textContent, /скопирован/i);
+  delete p.window.navigator;
+  await p.elements.copyRemoteAddress.click();
+  assert.match(p.elements.remoteCopyResult.textContent, /вручную/i);
+  assert.equal(p.elements.remoteAddress.value, 'https://100.80.1.2/');
+  p.window.navigator = {clipboard:{writeText:async () => {throw Error('Permission denied');}}};
+  await p.elements.copyRemoteAddress.click();
+  assert.match(p.elements.remoteCopyResult.textContent, /вручную/i);
+  assert.equal(p.sockets.length, 0);
+});
+test('a late clipboard result cannot update a replacement session or changed appliance address', async () => {
+  const p = page(remoteStatus()); await p.settle();
+  const old = deferred(); p.window.navigator = {clipboard:{writeText:() => old.promise}};
+  const pending = p.elements.copyRemoteAddress.click(); await p.settle();
+  await p.elements.logout.click(); await loginAs(p); await p.settle();
+  p.elements.remoteCopyResult.textContent = 'New session';
+  old.resolve(); await pending;
+  assert.equal(p.elements.remoteCopyResult.textContent, 'New session');
+  const next = deferred(); p.window.navigator.clipboard.writeText = () => next.promise;
+  const other = p.elements.copyRemoteAddress.click(); await p.settle();
+  p.status.tailscale = remoteStatus({ips:['100.80.1.4'],dashboard_url:'https://100.80.1.4/'}).tailscale;
+  await p.intervals.at(-1)(); p.elements.remoteCopyResult.textContent = 'New address';
+  next.reject(Error('Old permission failure')); await other;
+  assert.equal(p.elements.remoteCopyResult.textContent, 'New address');
+});
+async function loginAs(p, result = normal) {
+  p.elements.loginPassword.value = 'LOCAL-fixture-existing'; p.setResponse(result);
+  await p.submit('loginForm');
+}
+function authUI(p) {
+  return ['loginView','passwordView','dashboard','video','status','technicalDetails','loginResult','factoryHint']
+    .map(id => [p.elements[id].hidden, p.elements[id].src, p.elements[id].textContent]);
+}
+test('old status 401 after logout and successful login cannot reset dashboard or CSRF', async () => {
+  const routes = {}, p = page({onboarding_complete:true,video:true,video_service:true}, 'https:', routes);
+  await p.settle();
+  const old = deferred(); routes['/api/status'] = old.promise;
+  const pending = p.intervals[0](); await p.settle();
+  await p.elements.logout.click(); delete routes['/api/status']; await loginAs(p);
+  const before = authUI(p), intervals = p.intervals.length;
+  old.resolve({detail:'obsolete expiry',httpStatus:401}); await pending;
+  assert.deepEqual(authUI(p), before);
+  assert.equal(p.elements.dashboard.hidden,false);
+  assert.equal(p.intervals.length,intervals); assert.equal(p.sockets.length,0);
+  p.setResponse({ok:true}); await p.submit('videoForm');
+  assert.equal(p.calls.at(-1).headers['X-CSRF-Token'],'normal-csrf');
+});
+test('initial unauthenticated session response after successful login cannot discard stream or CSRF', async () => {
+  const old = deferred(), p = page({video:true,video_service:true}, 'https:', {'/api/auth/session':old.promise});
+  await loginAs(p);
+  const before = authUI(p), intervals = p.intervals.length;
+  old.resolve({authenticated:false,password_change_required:false,factory_login_available:true}); await p.settle();
+  assert.deepEqual(authUI(p), before);
+  assert.equal(p.elements.video.src,'/stream.mjpeg');
+  assert.equal(p.intervals.length,intervals);
+  p.setResponse({ok:true}); await p.submit('videoForm');
+  assert.equal(p.calls.at(-1).headers['X-CSRF-Token'],'normal-csrf');
+});
+for (const outcome of [normal, {detail:'obsolete save failure',httpStatus:401}, new Error('obsolete transport failure')]) {
+  test(`superseded restricted save ${outcome.detail || outcome.message || 'success'} cannot clear replacement proof or UI`, async () => {
+    const routes = {}, p = page({}, 'https:', routes); await p.settle(); await firstLogin(p);
+    const old = deferred(); routes['/api/auth/password'] = old.promise;
+    p.elements.firstPassword.value = p.elements.passwordConfirmation.value = 'LOCAL-old-new';
+    const pending = p.submit('passwordForm');
+    await p.elements.logout.click();
+    await firstLogin(p);
+    p.elements.firstPassword.value = p.elements.passwordConfirmation.value = 'LOCAL-replacement-new';
+    const before = authUI(p), intervals = p.intervals.length;
+    old.resolve(outcome); await pending;
+    assert.deepEqual(authUI(p),before);
+    assert.equal(p.elements.firstPassword.value,'LOCAL-replacement-new');
+    assert.equal(p.intervals.length,intervals);
+    delete routes['/api/auth/password']; p.setResponse(normal); await p.submit('passwordForm');
+    assert.equal(p.calls.filter(c=>c.url==='/api/auth/password').length,2,'Old finally must not erase the new volatile proof');
+    assert.equal(p.elements.dashboard.hidden,false);
+    assert.equal(p.calls.filter(c=>c.url==='/api/auth/password').at(-1).headers['X-CSRF-Token'],'restricted-csrf');
+  });
+}
+for (const stage of ['login','status']) {
+  for (const outcome of [normal, {detail:'obsolete login failure',httpStatus:401}, new Error('obsolete login transport')]) {
+    test(`superseded ${stage} during login ${outcome.detail || outcome.message || 'success'} cannot touch replacement login`, async () => {
+      const routes = {}, p = page({onboarding_complete:true,video:true,video_service:true}, 'https:', routes); await p.settle();
+      const old = deferred(), endpoint = stage === 'login' ? '/api/auth/login' : '/api/status';
+      routes[endpoint] = old.promise;
+      p.elements.loginPassword.value = 'LOCAL-old-login'; p.setResponse(normal);
+      const pending = p.submit('loginForm'); await p.settle();
+      await p.elements.logout.click(); delete routes[endpoint];
+      await firstLogin(p);
+      assert.equal(p.elements.passwordView.hidden,false,'Logout must release the old login busy guard');
+      const before = authUI(p), intervals = p.intervals.length, calls = p.calls.length;
+      old.resolve(outcome); await pending;
+      assert.deepEqual(authUI(p),before); assert.equal(p.intervals.length,intervals);
+      assert.equal(p.calls.length,calls,'Old acceptSession must not start scan or polling');
+      p.elements.firstPassword.value = p.elements.passwordConfirmation.value = 'LOCAL-new';
+      p.setResponse(normal); await p.submit('passwordForm');
+      assert.equal(p.calls.find(c=>c.url==='/api/auth/password').body.current_password,'LOCAL-fixture-current');
+    });
+  }
+}
+for (const outcome of [{ok:true}, {detail:'obsolete logout failure',httpStatus:401}, new Error('obsolete logout transport')]) {
+  test(`superseded logout ${outcome.detail || outcome.message || 'success'} cannot touch replacement session`, async () => {
+    const old = deferred(), routes = {'/api/auth/logout':old.promise};
+    const p = page({onboarding_complete:true,video:true,video_service:true}, 'https:', routes); await p.settle();
+    const pending = p.elements.logout.click(); await loginAs(p);
+    const before = authUI(p), intervals = p.intervals.length;
+    old.resolve(outcome); await pending;
+    assert.deepEqual(authUI(p),before); assert.equal(p.intervals.length,intervals);
+    p.setResponse({ok:true}); await p.submit('videoForm');
+    assert.equal(p.calls.at(-1).headers['X-CSRF-Token'],'normal-csrf');
+  });
+}
+function protectedUI(p) {
+  return Object.entries(p.elements).map(([id,e]) => [id, e.hidden,e.textContent,e.value,e.src,e.href,e.disabled,e.className,e.dataset.busy,
+    e.children.map(child=>[child.value,child.label,child.textContent])]);
+}
+test('logout clears pending settings secrets immediately and an old finally cannot unlock a replacement save', async () => {
+  const routes = {}, p = page({onboarding_complete:true}, 'https:', routes); await p.settle();
+  const old = deferred(); routes['/api/settings/hostname'] = old.promise;
+  p.elements.hostnamePassword.value = 'LOCAL-old-proof';
+  const pending = p.submit('hostnameForm');
+  await p.elements.logout.click();
+  assert.equal(p.elements.hostnamePassword.value,'','Cancellation must clean secrets without waiting for the old request');
+  assert.equal(p.elements.hostnameForm.dataset.busy,undefined);
+  delete routes['/api/settings/hostname']; await loginAs(p);
+  await p.settle(); // Finish the replacement session's own scan before comparing stale effects.
+  const replacement = deferred(); routes['/api/settings/hostname'] = replacement.promise;
+  p.elements.hostnamePassword.value = 'LOCAL-new-proof';
+  const current = p.submit('hostnameForm');
+  const before = protectedUI(p);
+  old.resolve({ok:true}); await pending;
+  assert.deepEqual(protectedUI(p),before);
+  assert.equal(p.elements.hostnameForm.dataset.busy,'true');
+  assert.equal(p.elements.hostnamePassword.value,'LOCAL-new-proof');
+  replacement.resolve({ok:true}); await current;
+  assert.equal(p.elements.hostnameForm.dataset.busy,undefined);
+  assert.equal(p.elements.hostnamePassword.value,'');
+});
+test('queued polling from an old session cannot run requests in its replacement session', async () => {
+  const p = page({onboarding_complete:true}); await p.settle();
+  const oldTick = p.intervals[0];
+  await p.elements.logout.click(); await loginAs(p); await p.settle();
+  const before = protectedUI(p), calls = p.calls.length;
+  await oldTick();
+  assert.equal(p.calls.length,calls); assert.deepEqual(protectedUI(p),before);
+  await p.intervals.at(-1)();
+  assert.ok(p.calls.length > calls,'The current polling callback remains live');
+});
+const protectedActions = [
+  ['/api/status', p=>p.intervals[0]()],
+  ['/api/network/transaction', p=>p.intervals[0]()],
+  ['/api/updates/status', p=>p.intervals[0]()],
+  ['/api/network/scan', p=>p.elements.scanWifi.click()],
+  ['/api/settings/hostname', p=>p.submit('hostnameForm')],
+  ['/api/settings/credentials', p=>p.submit('credentialsForm')],
+  ['/api/network/connect', p=>p.submit('wifiForm')],
+  ['/api/tailscale/key', p=>p.submit('tailscaleKeyForm')],
+  ['/api/tailscale/login', p=>p.elements.tailscaleLogin.click()],
+  ['/api/video/settings', p=>p.submit('videoForm')],
+  ['/api/system/restart', p=>p.elements.restartService.click()],
+  ['/api/system/reboot', p=>p.elements.reboot.click()],
+];
+for (const [endpoint, action] of protectedActions) {
+  for (const kind of ['success','http error','transport error']) {
+    test(`stale protected ${endpoint} ${kind} has no UI, stream, polling or secret side effects`, async () => {
+      const routes = {}, p = page({onboarding_complete:true,video:true,video_service:true},'https:',routes); await p.settle();
+      const old = deferred(); routes[endpoint] = old.promise;
+      const pending = action(p); await p.settle();
+      assert.equal(p.calls.at(-1).url,endpoint,'The target request must really be suspended');
+      await p.elements.logout.click(); delete routes[endpoint]; await loginAs(p); await p.settle();
+      for (const id of ['hostnamePassword','currentPassword','newPassword','settingsWifiPassword','tailscaleKey']) p.elements[id].value = 'LOCAL-new-edit';
+      const before = protectedUI(p), intervals = p.intervals.length, calls = p.calls.length;
+      old.resolve(kind==='http error' ? {detail:'obsolete protected failure',httpStatus:401} : kind==='transport error' ? new Error('obsolete transport') :
+        {video:false,hostname:'obsolete',networks:[{ssid:'obsolete',signal:1}],url:'https://login.tailscale.com/a/obsolete',id:'obsolete',state:'obsolete',message:'obsolete'});
+      await pending;
+      assert.deepEqual(protectedUI(p),before);
+      assert.equal(p.intervals.length,intervals); assert.equal(p.calls.length,calls);
+      assert.equal(p.elements.video.src,'/stream.mjpeg');
+      p.setResponse({ok:true}); await p.submit('videoForm');
+      assert.equal(p.calls.at(-1).headers['X-CSRF-Token'],'normal-csrf');
+    });
+  }
+}
+test('a status response arriving after logout cannot restore video or protected polling', async () => {
+  let finish; const routes = {}; const p = page({onboarding_complete:true},'https:',routes); await p.settle();
+  routes['/api/status'] = new Promise(resolve=>finish=resolve);
+  const refresh = p.intervals[0](); await p.elements.logout.click();
+  finish({onboarding_complete:true,video:true,video_service:true}); await refresh;
+  assert.equal(p.elements.video.src,undefined); assert.equal(p.elements.dashboard.hidden,true);
+  const n = p.calls.length; await p.intervals[0](); assert.equal(p.calls.length,n);
 });

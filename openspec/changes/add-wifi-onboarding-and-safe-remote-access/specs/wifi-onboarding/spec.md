@@ -30,33 +30,49 @@ The system SHALL create a WPA2/RSN CCMP-only setup network with SSID `OrangePi-K
 - **THEN** association succeeds with RSN/CCMP, DHCP supplies an address, and the setup URL responds
 
 ### Requirement: Mandatory first-run credential replacement
-The setup panel SHALL accept username `123` and password `123` only while onboarding is incomplete and SHALL require a different non-default username/password combination before onboarding can complete.
+The ordinary first-run panel SHALL accept factory login `admin` and password `12345678` only on the active local setup AP or HTTPS infrastructure LAN while password replacement is required. Factory login SHALL open only a mandatory password-change screen. The user MUST supply and confirm a new password of 8–256 characters different from known factory passwords; keeping login `admin` SHALL be allowed and changing the login SHALL be optional. First-run password replacement MUST NOT require a console token, hostname, Wi-Fi credentials or Tailscale authorization. Successful replacement SHALL atomically disable factory login and open the ordinary authenticated dashboard.
 
 #### Scenario: Default credentials during setup
-- **WHEN** onboarding is incomplete and a client authenticates with `123`/`123` from the setup network
-- **THEN** the setup form is available
+- **WHEN** password replacement is required and a client authenticates with `admin` / `12345678` through the permitted setup AP or HTTPS LAN path
+- **THEN** only the password-change screen is available; no screen stream, input, diagnostics or administrative/network operation is authorized
 
 #### Scenario: User attempts to retain defaults
-- **WHEN** the submitted panel credentials remain `123`/`123` or fail the password policy
-- **THEN** configuration is not completed and the setup network remains available
+- **WHEN** the submitted new password is `12345678`, `123`, fails the password policy or differs from its confirmation
+- **THEN** replacement is rejected, stored credentials remain unchanged and the current AP or LAN connection is preserved
 
 #### Scenario: Onboarding has completed
-- **WHEN** onboarding was successfully completed
-- **THEN** `123`/`123` no longer authenticates to the panel
+- **WHEN** password replacement was successfully committed
+- **THEN** factory credentials and all outstanding factory sessions are rejected, including after reboot, reinstallation or software update
 
 #### Scenario: Initial setup through existing LAN
-- **WHEN** an administrator issues a bootstrap token through the local privileged console and enters it over the LAN HTTPS setup page
-- **THEN** the user can set non-default panel credentials and hostname without interrupting the active Wi-Fi connection; default `123/123` remains rejected over LAN
+- **WHEN** an unconfigured device is already reachable on working infrastructure Wi-Fi
+- **THEN** the user can log in with `admin` / `12345678` over HTTPS and set a new password without a console token, network resubmission or Wi-Fi interruption
 
 #### Scenario: Bootstrap token is expired or reused
-- **WHEN** a submitted bootstrap token is invalid, older than 10 minutes, already consumed, or superseded
-- **THEN** provisioning is denied with rate limiting and no stored token or credential is exposed
+- **WHEN** the optional privileged recovery tool is used with a bootstrap token that is invalid, older than 10 minutes, already consumed or superseded
+- **THEN** recovery provisioning is denied with rate limiting and no token or credential is exposed; this tool is not required by ordinary first login
+
+#### Scenario: Login replacement is optional
+- **WHEN** the user saves a valid new password without requesting a login change
+- **THEN** the authenticated login is retained, including `admin`; expanding the optional login control permits a validated replacement login without extra required setup fields
+
+#### Scenario: Factory login attempted through tailnet
+- **WHEN** a client attempts factory login through Tailscale, a public path, plain infrastructure HTTP or spoofed forwarding headers
+- **THEN** factory authentication is denied, regardless of whether that source uses a private address
+
+#### Scenario: Concurrent first claim
+- **WHEN** two restricted factory sessions submit password replacement concurrently
+- **THEN** exactly one atomic credential change succeeds and the other session cannot overwrite that new account or regain factory authority
+
+#### Scenario: Upgrade of an existing account
+- **WHEN** an existing configured account is upgraded to the revised login flow
+- **THEN** its custom credentials, hostname and network configuration are preserved; only exact unfinished legacy factory state is converted to the new factory identity, and any stored known factory password remains replacement-required
 
 ### Requirement: Wi-Fi and hostname configuration
-The setup panel SHALL list detected Wi-Fi networks, accept an SSID/password and valid hostname, and verify usable LAN connectivity before retiring setup mode. Onboarding SHALL complete with new panel credentials independently of Tailscale authorization. Successful handoff and failed handoff results SHALL remain retrievable after browser reconnection.
+After mandatory password replacement, the authenticated settings page SHALL list detected Wi-Fi networks, accept an SSID/password and valid hostname, and verify usable LAN connectivity before retiring setup mode. These settings SHALL be optional separate actions, not fields on the mandatory password-change screen. Saving a password alone SHALL NOT switch the radio or disable an AP that is still the only usable connection. Local account activation SHALL be independent of Tailscale authorization. Successful and failed network handoff results SHALL remain retrievable after browser reconnection.
 
 #### Scenario: Successful network enrollment
-- **WHEN** valid Wi-Fi credentials and hostname are submitted and connectivity succeeds
+- **WHEN** an authenticated user later submits valid Wi-Fi credentials and hostname and connectivity succeeds
 - **THEN** the configuration is persisted, the hostname is applied, and the setup access point is disabled
 
 #### Scenario: Network enrollment fails
@@ -64,8 +80,8 @@ The setup panel SHALL list detected Wi-Fi networks, accept an SSID/password and 
 - **THEN** no secret is returned or logged and setup access remains available for retry
 
 #### Scenario: Local onboarding without Tailscale
-- **WHEN** valid local settings and Wi-Fi are saved while Tailscale is logged out
-- **THEN** local onboarding completes, authenticated LAN KVM is enabled, and Tailscale can be configured later in the settings page
+- **WHEN** a valid new password is saved while Tailscale is logged out
+- **THEN** account activation completes without requiring Wi-Fi or hostname submission, KVM is available over the existing usable local connection subject to hardware availability, and network/Tailscale configuration remains a later settings action
 
 ### Requirement: Single-radio recovery behavior
 The system SHALL safely switch one Wi-Fi radio between client and access-point modes without leaving the user permanently unable to recover configuration.
