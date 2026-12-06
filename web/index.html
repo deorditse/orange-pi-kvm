@@ -25,9 +25,22 @@
   </form>
 </section>
 <div id="dashboard" hidden>
-<header><div><h1>Orange Pi KVM</h1><p id="status" role="status">Проверка подключения…</p></div><div class="actions"><button id="capture" class="primary" disabled>Подключиться</button><button id="fullscreen" disabled>Полный экран</button><button class="tab" data-panel="setupPanel">Настройки</button></div></header>
+<header><div><h1>Orange Pi KVM</h1><div id="headerNetworks" class="header-networks" hidden aria-live="polite"><span id="headerWifi" class="network-indicator"></span><span id="headerTailscale" class="network-indicator"></span></div><p id="status" role="status">Проверка подключения…</p></div><div class="actions"><button id="capture" class="primary" disabled>Подключиться</button><button id="fullscreen" disabled>Полный экран</button><button class="tab" data-panel="setupPanel" id="settingsEntry" hidden>Настройки</button><button id="logout" type="button">Выйти</button></div></header>
 <main>
-<section id="kvmPanel" class="panel active">
+<section id="connectionWizard" hidden aria-label="Настройка подключения">
+  <h2>Подключение устройства</h2>
+  <p id="wizardNetwork" role="status"></p>
+  <section id="wizardWifi"><h3>1 · Wi‑Fi</h3>
+    <p>Одна радиокарта: при смене Wi‑Fi связь прервётся. Подключитесь к новой сети и при необходимости войдите снова. При неудаче вернитесь к предыдущей сети или OrangePi-KVM-Setup, 192.168.4.1. Используйте сохранённый пароль панели.</p>
+  </section>
+  <section id="wizardTailscale" hidden><h3>2 · Tailscale</h3></section>
+  <section id="wizardVerify" hidden><h3>3 · Проверка подключения</h3>
+    <p>Проверим Wi‑Fi и собственный адрес Tailscale этой Orange Pi. Это не проверка доступа с другого компьютера.</p>
+    <button id="verifyConnection" class="primary" type="button">Проверить подключение</button>
+    <p id="verifyResult" class="message" role="status"></p>
+  </section>
+</section>
+<section id="kvmPanel" class="panel active" hidden>
   <button id="remoteNext" class="remote-next" type="button" hidden>Доступ из другой сети → Настроить Tailscale</button>
   <p id="captureNotice" role="status">Проверка экрана…</p>
   <div id="screen" tabindex="0"><img id="video" alt="Экран подключённого компьютера"><div id="hint">Нажмите «Подключиться» для управления · Esc — отключиться</div></div>
@@ -36,9 +49,10 @@
     <p id="cadResult" role="status"></p>
   </details>
 </section>
-<section id="setupPanel" class="panel">
+<section id="setupPanel" class="panel" hidden>
   <div class="settings-heading"><button class="tab" data-panel="kvmPanel" id="backToScreen" hidden>← Экран</button><h2 id="settingsTitle">Настройки</h2></div>
-  <datalist id="wifiOptions"></datalist>
+  <div id="settingsWifiHost"></div>
+  <div id="settingsTailscaleHost"></div>
   <details id="wifiSection"><summary>Wi‑Fi</summary>
   <button id="scanWifi" type="button">Сканировать Wi‑Fi</button>
   <p id="scanResult" role="status"></p>
@@ -46,13 +60,15 @@
     <form id="wifiForm" hidden class="form-grid card">
       <h3>Замена Wi‑Fi</h3>
       <p>Соединение прервётся при переключении одной радиокарты. При неудаче вернитесь к предыдущей сети или OrangePi-KVM-Setup по адресу 192.168.4.1.</p>
-      <label>Новый SSID<input id="settingsSsid" list="wifiOptions" required maxlength="32"></label>
-      <label><input id="settingsWifiHidden" type="checkbox"> Скрытая сеть</label>
+      <label>Сеть Wi‑Fi<select id="wifiSelect" size="5" aria-label="Найденные сети Wi‑Fi"></select></label>
+      <details id="manualWifi"><summary>Скрытая сеть / SSID вручную</summary>
+        <label>SSID<input id="settingsSsid" maxlength="32"></label>
+        <label><input id="settingsWifiHidden" type="checkbox"> Скрытая сеть</label>
+      </details>
       <label>Пароль Wi‑Fi<input id="settingsWifiPassword" type="password" autocomplete="new-password" maxlength="63"></label>
       <button>Подключить новую сеть</button><p id="wifiResult" class="message" role="status"></p>
     </form>
   </details>
-  <button id="logout" type="button">Выйти</button>
   <div id="deviceSettings" hidden>
     <details id="credentialsSection"><summary>Логин и пароль</summary>
     <form id="credentialsForm" class="form-grid card">
@@ -68,16 +84,16 @@
   <details id="remoteSettings" class="card" hidden>
     <summary>Удалённый доступ</summary>
     <h3>Tailscale</h3>
+    <p id="tailscaleSummary" role="status">Проверка подключения…</p>
+    <button id="tailscaleLogin" class="primary" type="button">Подключить Tailscale</button>
+    <a id="tailscaleUrl" hidden target="_blank" rel="noopener noreferrer">Открыть авторизацию Tailscale</a>
+    <p id="tailscaleResult" class="message" role="status"></p>
     <ol class="remote-guide">
       <li>Нажмите «Подключить Tailscale», затем откройте ссылку и добавьте Orange Pi через свой аккаунт на официальной странице Tailscale.</li>
       <li>Установите и подключите Tailscale также на телефон или компьютер: нужен тот же разрешённый tailnet.</li>
       <li>Откройте адрес панели и используйте сохранённые логин и пароль панели, не заводские и не пароль аккаунта Tailscale. Команды SSH при каждом подключении не нужны.</li>
     </ol>
-    <p>Локальная вкладка останется открытой, даже если VPN на вашем устройстве ещё не готов. LAN KVM работает и без Tailscale; Wi‑Fi не переключается.</p>
-    <p id="tailscaleSummary" role="status">Проверка подключения…</p>
-    <button id="tailscaleLogin" class="primary" type="button">Подключить Tailscale</button>
-    <a id="tailscaleUrl" hidden target="_blank" rel="noopener noreferrer">Открыть авторизацию Tailscale</a>
-    <p id="tailscaleResult" class="message" role="status"></p>
+    <p>Локальная вкладка останется открытой, даже если VPN на вашем устройстве ещё не готов. После проверки LAN KVM работает и при временном отключении Tailscale; Wi‑Fi не переключается.</p>
     <div id="remoteConnection" hidden>
       <p>Эта Orange Pi: <strong id="remoteDevice"></strong></p>
       <label class="remote-address">Адрес управления<input id="remoteAddress" readonly aria-label="Адрес управления этой Orange Pi"></label>

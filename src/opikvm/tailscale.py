@@ -34,7 +34,7 @@ class TailscaleClient:
                 raise TailscaleError("Malformed Tailscale status")
         except (json.JSONDecodeError, TailscaleError):
             return {"available": False, "connected": False, "state": "unavailable", "ips": [],
-                    "own_ips": [], "dns_name": None, "dashboard_url": None, "device_name": None}
+                    "own_ips": [], "dns_name": None, "dashboard_url": None, "device_name": None, "tailnet_name": None}
         state = data.get("BackendState", "Unknown")
         if not isinstance(state, str):
             state = "Unknown"
@@ -67,7 +67,20 @@ class TailscaleClient:
                             for label in labels)):
                 dashboard_url = f"https://{host}/"
         device_name = self_data.get("HostName")
+        tailnet = data.get('CurrentTailnet')
+        tailnet = tailnet if isinstance(tailnet, dict) else {}
+        # Display-only daemon network metadata; never infer identity from Self/Peer.
+        tailnet_name = None
+        for candidate in (tailnet.get('Name'), tailnet.get('MagicDNSSuffix')):
+            if not isinstance(candidate, str):
+                continue
+            name = candidate.strip().rstrip('.')
+            if (0 < len(name) <= 253 and name.isprintable()
+                    and '<' not in name and '>' not in name):
+                tailnet_name = name
+                break
         return {
+            "tailnet_name": tailnet_name if state == 'Running' else None,
             "dashboard_url": dashboard_url if state == "Running" else None,
             "device_name": (device_name.strip() or None) if isinstance(device_name, str) else None,
             "available": True,

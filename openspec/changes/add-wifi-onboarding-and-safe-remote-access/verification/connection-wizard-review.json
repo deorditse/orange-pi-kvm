@@ -1,0 +1,31 @@
+{
+  "delegation": "deleg_43e75ebf",
+  "passed": true,
+  "security_concerns": [],
+  "logic_errors": [],
+  "suggestions": [],
+  "reviewed_hashes": {
+    "src/opikvm/app.py": "99ef4e0565272220184561c3bd4f03d4ed2dee22c5bb80ab351390a41d620ee7",
+    "src/opikvm/network.py": "005db9d254c7357c236e858938651cd03090a67510644915a385cf41c53386ca",
+    "src/opikvm/tailscale.py": "2da309c7e842b412ddf5bed598f4b766cee62342df4439f8d11eeca0912259a8",
+    "web/app.js": "3fdd9d9c2e9b44dfc69e00d0baaa5d646a2fb9117995734eff5c5b34cba39f26",
+    "web/index.html": "b13cb1f649e09aa55d83c813a4db0817c22b387ae029fad686dbd8f8eb591b6f",
+    "web/style.css": "6bb1e1727e459cf7280576f0630a50fce5ab537c18a7bdfb6adc18e5eefd8c14",
+    "tests/frontend.test.cjs": "a48175054c34825b004bdae0982115fc748176252716fccce6845a9039dc7b58",
+    "tests/test_network.py": "9482f93220386455eb18cf5b22f680c8efd3272f796145387052c6a3d54c024f",
+    "tests/test_tailscale.py": "bfe82d46a50c8d7fe11981e4da8187051d9f77bba1702909fb7d97b1a255ee1d",
+    "tests/test_connection_setup.py": "183fa82128306ad2a958d9296f6c8b46181549fa047709fb2625595740b8442d",
+    "tests/test_app.py": "c45bc9d6907bdbdc6917e573dc6faeee72e108177fcad14bbd33a91ce46c47e4",
+    "tests/test_browser_auth.py": "321088cd146cea9fe76326957c51f94fc3d1028a0bbcab5ca987e6b9c352d28a"
+  },
+  "scope": "Read-only native snapshot acceptance, not deployment, owner enrollment or physical/external acceptance.",
+  "independent_checks": {
+    "network": 20,
+    "tailscale": 15,
+    "frontend": 119,
+    "connection_setup": 11,
+    "targeted_browser_auth": 5,
+    "adversarial_metadata": 36
+  },
+  "withheld_supplemental_probe_executed": false
+}

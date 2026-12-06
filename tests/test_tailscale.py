@@ -23,6 +23,58 @@ class FakeRunner:
 
 
 class TailscaleClientTests(unittest.TestCase):
+    def test_tailnet_name_is_own_active_network_metadata(self):
+        data = {'BackendState': 'Running', 'CurrentTailnet': {'Name': '  My Team.  ',
+                'MagicDNSSuffix': 'fallback.ts.net'}, 'MagicDNSSuffix': 'legacy.ts.net',
+                'Self': {'HostName': 'device-not-network', 'DNSName': 'device.self.ts.net.'},
+                'Peer': {'other': {'CurrentTailnet': {'Name': 'peer-not-network'}}}}
+        status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+        self.assertEqual(status.get('tailnet_name'), 'My Team')
+        for state in ('Stopped', 'NeedsLogin', 'Starting', 'Unknown', 'running', None, {}):
+            with self.subTest(state=state):
+                data['BackendState'] = state
+                self.assertIsNone(TailscaleClient(runner=FakeRunner([json.dumps(data)])).status().get('tailnet_name'))
+
+    def test_tailnet_falls_back_only_to_network_magicdns_suffix(self):
+        for tailnet, legacy, expected in (
+                ({'MagicDNSSuffix': 'team.ts.net.'}, 'old.ts.net', 'team.ts.net'),
+                ({'Name': '', 'MagicDNSSuffix': 'team.ts.net'}, None, 'team.ts.net'),
+                (None, 'legacy.tailscale.net.', None),
+                ({}, 'legacy.tailscale.net.', None),
+                ({'Name': '<bad>', 'MagicDNSSuffix': ''}, 'legacy.tailscale.net.', None),
+                ({'Name': None}, '', None), ([], None, None), (42, None, None),
+                ('not-a-map', None, None)):
+            with self.subTest(tailnet=tailnet, legacy=legacy):
+                data = {'BackendState': 'Running', 'CurrentTailnet': tailnet, 'MagicDNSSuffix': legacy,
+                        'Self': {'HostName': 'not-tailnet', 'DNSName': 'kvm.not-tailnet.ts.net.'},
+                        'Peer': {'p': {'Name': 'not-tailnet', 'MagicDNSSuffix': 'peer.ts.net'}}}
+                status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
+                self.assertEqual(status['tailnet_name'], expected)
+        runner = FakeRunner([json.dumps({'BackendState': 'Running', 'CurrentTailnet': {'Name': 'old'}}),
+                             json.dumps({'BackendState': 'Running'}), 'not-json'])
+        client = TailscaleClient(runner=runner)
+        self.assertEqual(client.status()['tailnet_name'], 'old')
+        self.assertIsNone(client.status()['tailnet_name'])
+        self.assertIsNone(client.status()['tailnet_name'])
+
+    def test_tailnet_display_metadata_is_bounded_inert_text_not_coerced(self):
+        for value in (None, True, 17, [], {}, '', ' ', '.', 'a' * 254,
+                      '<script>alert(1)</script>', 'team\x00name', 'team\nname', 'team\u202ename'):
+            with self.subTest(value=value):
+                data = {'BackendState': 'Running', 'CurrentTailnet': {'Name': value}}
+                self.assertIsNone(TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()['tailnet_name'])
+                data['CurrentTailnet'] = {'MagicDNSSuffix': value}
+                self.assertIsNone(TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()['tailnet_name'])
+                data['CurrentTailnet'] = None
+                data['MagicDNSSuffix'] = value
+                self.assertIsNone(TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()['tailnet_name'])
+        for name in ('user@example.com', 'Команда', 'a' * 253):
+            with self.subTest(name=name):
+                data = {'BackendState': 'Running', 'CurrentTailnet': {'Name': name}}
+                self.assertEqual(TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()['tailnet_name'], name)
+        data = {'BackendState': 'Running', 'CurrentTailnet': {'Name': '<bad>', 'MagicDNSSuffix': 'valid.ts.net.'}}
+        self.assertEqual(TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()['tailnet_name'], 'valid.ts.net')
+
     def test_parses_connected_status(self):
         data = {"BackendState": "Running", "TailscaleIPs": ["100.64.0.2"], "Self": {"DNSName": "kvm.tailnet.ts.net."}}
         status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
@@ -54,7 +106,7 @@ class TailscaleClientTests(unittest.TestCase):
                 status = TailscaleClient(runner=FakeRunner([output])).status()
                 self.assertEqual(status, {"available": False, "connected": False,
                     "state": "unavailable", "ips": [], "own_ips": [], "dns_name": None,
-                    "dashboard_url": None, "device_name": None})
+                    "dashboard_url": None, "device_name": None, "tailnet_name": None})
         for ips in ([], ["192.168.0.162"], ["100.63.255.255"], ["100.128.0.0"],
                     ["fd7a:115c:a1e0::1"], ["100.64.0.2:443"], ["100.064.0.2"]):
             with self.subTest(ips=ips):
@@ -82,7 +134,7 @@ class TailscaleClientTests(unittest.TestCase):
                 status = TailscaleClient(runner=FakeRunner([json.dumps(data)])).status()
                 self.assertEqual(status, {"available": False, "connected": False,
                     "state": "unavailable", "ips": [], "own_ips": [], "dns_name": None,
-                    "dashboard_url": None, "device_name": None})
+                    "dashboard_url": None, "device_name": None, "tailnet_name": None})
 
     def test_malformed_nested_status_fields_are_normalized(self):
         for value in (None, True, 17, "100.64.0.2", ["bad"], {"secret": "do-not-echo"}):
@@ -171,7 +223,7 @@ class TailscaleClientTests(unittest.TestCase):
         runner = FakeRunner([json.dumps(data)])
         status = TailscaleClient(runner=runner).status()
         self.assertEqual(set(status), {"available", "connected", "state", "ips", "dns_name",
-                                       "own_ips", "dashboard_url", "device_name"})
+                                       "own_ips", "dashboard_url", "device_name", "tailnet_name"})
         self.assertNotIn("secret", json.dumps(status))
         self.assertEqual(runner.calls[0][0], ["tailscale", "status", "--json"])
         runner = FakeRunner([subprocess.CalledProcessError(1, ["tailscale"],

@@ -35,6 +35,14 @@ state_store = ApplianceStateStore(settings.state_path)
 auth = BasicAuth(verifier=lambda username, password: state_store.authenticate(username, password))
 sessions = SessionStore()
 login_limiter = LoginLimiter()
+verified_generation: Optional[str] = None
+SETUP_ROUTES = {
+    ('GET', '/api/status'), ('GET', '/api/setup/status'),
+    ('POST', '/api/setup/verify'), ('GET', '/api/network/scan'),
+    ('POST', '/api/network/connect'), ('GET', '/api/network/transaction'),
+    ('GET', '/api/tailscale/status'), ('POST', '/api/tailscale/login'),
+    ('GET', '/api/tailscale/login-url'), ('POST', '/api/tailscale/key'),
+}
 hid = HIDController(settings.keyboard_device, settings.mouse_device)
 video = VideoStreamer(settings)
 network = NetworkManager(
@@ -220,6 +228,13 @@ def _principal(request, *, restricted=False):
 
 def require(request: Request, *, allow_setup_default: bool = False) -> str:
     _principal(request)
+    setup_route = (request.method, request.url.path) in SETUP_ROUTES
+    transaction = request.url.path.removeprefix('/api/network/transactions/')
+    if (request.method == 'GET' and request.url.path.startswith('/api/network/transactions/')
+            and len(transaction) == 32 and all(c in '0123456789abcdef' for c in transaction)):
+        setup_route = True
+    if verified_generation != request.state.auth_generation and not setup_route:
+        raise HTTPException(status_code=403, detail='Connection setup is required')
     return request.state.auth_generation
 
 
@@ -308,6 +323,8 @@ async def auth_password(payload: PasswordRequest, request: Request):
         raise HTTPException(status_code=401, detail='Browser session is required')
     username = _principal(request, restricted=True)
     previous = state_store.load()
+    if not previous.password_change_required and verified_generation != request.state.auth_generation:
+        raise HTTPException(status_code=403, detail='Connection setup is required')
     if not hmac.compare_digest(payload.password.encode(), payload.password_confirmation.encode()):
         raise HTTPException(status_code=400, detail='Passwords do not match')
     if not state_store.authenticate(username, payload.current_password):
@@ -384,16 +401,15 @@ async def stylesheet(request: Request) -> FileResponse:
 
 @app.get("/api/status")
 async def status(request: Request) -> JSONResponse:
-    require(request, allow_setup_default=True)
+    generation = require(request, allow_setup_default=True)
+    result = _connection_status(generation)
+    if not result['setup']['complete']:
+        return JSONResponse(result, headers={'Cache-Control': 'no-store'})
     video_device = resolve_video_device(settings.video_device)
     udc = _udc_states()
-    try:
-        network_status = network.status()
-    except NetworkError as exc:
-        network_status = {"mode": "unavailable", "error": str(exc)}
-    state = state_store.load()
     return JSONResponse(
         {
+            **result,
             "keyboard": hid.keyboard.available,
             "mouse": hid.mouse.available,
             "managed_computer": any(value == "configured" for value in udc.values()),
@@ -402,12 +418,37 @@ async def status(request: Request) -> JSONResponse:
             "video_service": Path("/run/opikvm/video.sock").exists(),
             "video_settings": {"size": settings.video_size, "fps": settings.video_fps, "quality": settings.video_quality},
             "udc": udc,
-            "network": network_status,
-            "tailscale": tailscale.status(),
-            "onboarding_complete": state.onboarding_complete,
-            "hostname": state.hostname,
         }
     )
+
+
+def _connection_status(generation: str) -> dict:
+    try:
+        observed = network.status()
+        wifi_ready = network.lan_ready(observed) is True
+    except NetworkError:
+        observed = {'mode': 'unavailable'}
+        wifi_ready = False
+    tailnet = tailscale.status()
+    own = [value for key in ('own_ips', 'ips') for value in (
+        tailnet.get(key) if isinstance(tailnet.get(key), list) else []) if isinstance(value, str)]
+    addresses = []
+    for value in own:
+        try:
+            addresses.append(ipaddress.ip_address(value))
+        except ValueError:
+            continue
+    tailscale_ready = (tailnet.get('connected') is True and tailnet.get('state') == 'Running'
+                      and any(address in ipaddress.ip_network('100.64.0.0/10')
+                              or address in ipaddress.ip_network('fd7a:115c:a1e0::/48')
+                              for address in addresses))
+    complete = verified_generation == generation
+    state = state_store.load()
+    return {'network': observed, 'tailscale': tailnet, 'hostname': state.hostname,
+            'onboarding_complete': state.onboarding_complete,
+            'setup': {'complete': complete, 'wifi_ready': wifi_ready, 'tailscale_ready': tailscale_ready,
+                      'step': 'ready' if complete else 'wifi' if not wifi_ready else
+                              'tailscale' if not tailscale_ready else 'verify'}}
 
 
 @app.get("/api/network/scan")
@@ -421,9 +462,24 @@ async def scan_networks(request: Request) -> JSONResponse:
 
 @app.get("/api/setup/status")
 async def setup_status(request: Request) -> JSONResponse:
-    require(request, allow_setup_default=True)
-    state = state_store.load()
-    return JSONResponse({"complete": state.onboarding_complete, "hostname": state.hostname})
+    generation = require(request, allow_setup_default=True)
+    result = _connection_status(generation)
+    return JSONResponse(result, headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/api/setup/verify')
+async def verify_connection(request: Request) -> JSONResponse:
+    global verified_generation
+    generation = require(request)
+    result = _connection_status(generation)
+    if not result['setup']['wifi_ready'] or not result['setup']['tailscale_ready']:
+        raise HTTPException(status_code=409, detail='Connect Wi-Fi and authorize Tailscale before verification')
+    current = state_store.load()
+    if current.password_change_required or _generation(current) != generation:
+        raise HTTPException(status_code=409, detail='Credentials changed; log in again')
+    verified_generation = generation
+    result['setup'].update(complete=True, step='ready')
+    return JSONResponse(result, headers={'Cache-Control': 'no-store'})
 
 
 @app.post("/api/setup/complete")
@@ -678,6 +734,9 @@ async def input_socket(websocket: WebSocket) -> None:
         return
     if not state.onboarding_complete:
         await websocket.close(code=4403, reason="KVM input is disabled until onboarding completes")
+        return
+    if verified_generation != _generation(state):
+        await websocket.close(code=4403, reason='Connection setup is required')
         return
     generation = (state.username, state.password_hash, state.password_salt)
     async with input_session_lock:

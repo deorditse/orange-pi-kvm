@@ -72,7 +72,7 @@
 
 - [ ] 10.1 Add state-machine tests for existing manual infrastructure profiles, incomplete onboarding, LAN-only connectivity, no saved profiles, failed activation, stable recovery AP and reboot retry; verify bounded fallback within 90 seconds using a deterministic clock
 - [ ] 10.2 Verify revised local factory login and restricted 10-minute password-change sessions, rate limits, atomic one-winner replacement and post-replacement rejection; retain expiry/reuse/redaction checks for optional console recovery, which is no longer the ordinary entry path
-- [ ] 10.3 Build a unified settings page with independent network, credential, hostname, Tailscale, video and software sections; verify browser flows and recoverable errors without mandatory Tailscale or repeated Wi-Fi submission
+- [ ] 10.3 Build the unified authenticated connection wizard before operational settings: visible Wi-Fi list/password, required Tailscale and server connection verification; verify saved connections can be retained without repeated credential submission and recovery remains available
 - [ ] 10.4 Before hardware AP testing arm a timed rollback to resume-wifi; verify actual macOS RSN/CCMP association, DHCP, setup page and SSH recovery, recording results without claiming a unit test proves radio compatibility
 
 ## 11. Automatic Updates
@@ -112,7 +112,7 @@
 - [ ] 15.2 Implement bounded opaque browser sessions and rate-limited login/session/logout with 10-minute restricted and 8-hour normal expiry; verify cookie flags, AP-only HTTP exception, actual LAN eligibility, tailnet/public rejection, trusted-proxy checks and no secrets in URLs/storage/logs
 - [ ] 15.3 Gate every protected REST/stream/WebSocket/helper path on the current credential generation and password-replacement state; verify explicit Basic compatibility, cookie CSRF/origin rejection, immediate revocation/release and zero privileged calls before replacement
 - [ ] 15.4 Add atomic password replacement with confirmation and optional login change; verify minimum/maximum policy, rejection of factory passwords, omitted login preserving admin, two concurrent claimants with exactly one winner, new normal session and stale-session denial
-- [ ] 15.5 Replace normal token/hostname bootstrap UI with two small login/password screens; verify no hostname/SSID/Tailscale requirement, no native Basic popup or input socket before completion, dashboard after save, useful errors and desktop/phone rendered layouts
+- [ ] 15.5 Replace token/hostname bootstrap UI with login/password screens followed by the required connection wizard; verify no hostname/SSID/Tailscale field on password replacement, no native Basic popup or input socket, useful errors and desktop/phone layouts
 - [ ] 15.6 Reverify installer/updater migration and rollback before/after a credential commit, including a credential change during failed activation; use real disposable state fixtures to prove newly saved credentials are not overwritten or factory access revived, and preserve Wi-Fi/SSH/TLS/Tailscale state
 - [ ] 15.7 Run full Python/Node/oldest-board-Python compatibility gates and independent security/logic acceptance of the new session protocol; fix every blocker and distinguish simulated UI from physical acceptance. Do not retry the separately withheld supplemental Origin/IPv6/idle-session probe under a different name
 - [ ] 15.8 Update README/evidence in the authoritative Orange Pi Git checkout, commit/push from the board and deploy the exact tested application SHA after acceptance; read back active revision, served assets, health, Wi-Fi and SSH, and show the actual new login page. Do not choose or submit the user's final password; leave their real password choice to the browser. Archive only after all existing hardware/external gates are met
@@ -129,12 +129,33 @@
 - [x] 16.7 Remediate independent review: expose a normalized public own-address list covering top-level and Self IPs while preserving legacy ips semantics; verify a real backend-response/frontend integration fixture accepts the Self-only fallback without trusting peers
 - [x] 16.8 Remediate independent review: prevent overlapping status refreshes within one auth session, preserve new-session ownership, and verify deferred success/error cleanup and subsequent polling without resurrecting stale remote links
 
+## 17. Top-Menu Wi-Fi and Tailscale Status
+
+- [x] 17.1 Under the user-approved combined wizard/header revision, add native backend RED/GREEN tests and additive nullable status fields for actual active Wi-Fi SSID and this appliance current tailnet name; verify manual profiles, setup AP, unavailable daemon, malformed data and no peer/browser identity fallback
+- [x] 17.2 Add native frontend RED/GREEN tests and two compact authenticated header indicators visible on both screen and settings views; verify independent connected/pending/disconnected/unavailable labels and network names without exposing protected status before mandatory password replacement
+- [x] 17.3 Verify stale-state clearing after refresh failures, logout and session replacement, safe text rendering of unusual names, independent Wi-Fi/Tailscale failures and no input/enrollment/network side effects; preserve existing single-flight status and safe own-link regressions
+- [x] 17.4 Inspect clearly labelled desktop/phone UI fixtures with connected, disconnected, setup-AP, unknown and long-name cases; verify no horizontal overflow and distinguish fixture tailnet identity from real owner-authorized enrollment
+- [ ] 17.5 Run full native Python/frontend and static gates plus independent review, update evidence, commit/push and deploy the exact tested SHA through the staged installer; verify active pointer, served assets, health and unchanged working Wi-Fi/SSH/credentials. Leave real connected-tailnet display and all other live acceptance gates open until actually verified
+
+## 18. Required Sequential Connection Wizard
+
+- [x] 18.1 Add native RED/GREEN tests and generation-bound server verification: fresh usable Wi-Fi/LAN and valid own Running Tailscale identity, Origin/CSRF, no client success flags, concurrent rotation, restart, and retained verified LAN after transient Tailscale loss
+- [x] 18.2 Deny unverified non-setup API, Basic, stream and WebSocket operation before hardware/helper calls; verify all route aliases and preserve wizard/network recovery plus factory-password restrictions
+- [x] 18.3 Implement and test one-step-at-a-time Wi-Fi selectable list/password → browser Tailscale → explicit check; keep saved connections, never show KVM/ordinary settings before verification, preserve auth-epoch and input-release safety
+- [x] 18.4 Render actual updated assets in desktop/phone LOCAL UI fixtures for each step, failure/retry and verified operation; record no overflow and keep simulated/physical results separate
+- [ ] 18.5 Run full native Python/frontend/static gates and independent security/logic review, fix blockers, update evidence, commit/push and staged-deploy the exact verified SHA, then independently read back active revision/assets/health/working Wi-Fi without claiming owner enrollment or hardware acceptance
+
+- [x] 18.6 Close independent metadata review blockers with native RED/GREEN fixtures: Unicode/newline or unavailable display SSID must not discard separately observed infrastructure mode/readiness; AP header must use actual observed/configured identity and never mark a non-project AP as infrastructure-connected
+- [x] 18.7 Preserve settings-view toolbar policy across status polls; align tailnet fallback sources with approved CurrentTailnet metadata; rerun affected/full native suites and fresh independent acceptance against final hashes. User explicitly renewed permission for the previously withdrawn frontend verification run; do not retry any separately withheld older supplemental probe
+
 ## Revision Notes
 
 The requested factory login and immediate password change materially supersede the old console-only LAN claim policy. After delivery of the validated artifacts the user explicitly approved implementation, tests, commit/push and installation with «приступай». Apply is now authorized for the combined revised scope; no repeated phase approvals are required. Historical completion/evidence for section 14 remains valid for the earlier UI delivery, not for the new authentication contract; affected state/verification gates are reopened above.
 
 The earlier dashboard-only simplification preserved the then-approved reachability/authentication model and progressively disclosed technical controls; section 14 records that delivered checkpoint. It did not authorize the newly requested first-login security change, which is separately planned in section 15 and the revised artifacts above.
 
-The user's later clarification and «приступай чтобы было удобно и легко использовать» refine the already-approved authenticated Tailscale settings and unified dashboard journey, not the reachability/security model. Section 16 makes browser enrollment primary, explains the client prerequisite and exposes this appliance's own dashboard link. Tailscale stays optional for LAN, private for remote access, and independent of mandatory local password replacement. No CLI enrollment is substituted for dashboard acceptance.
+Section 16 records the earlier browser-first remote-access checkpoint. Its optional-enrollment everyday-screen entry is superseded for first use by section 18. The primary browser authorization, client-side Tailscale prerequisite, own-device link and no-SSH user journey remain required; credentials and network preservation remain unchanged.
+
+The user then corrected the first-use journey to Wi-Fi selection/password → Tailscale → explicit connection verification, with no operational functionality beforehand, and approved implementation/delivery with «выполняй», renewed by «продолжай». Sections 17 and 18 are authorized together. Earlier optional-Tailscale/dashboard-after-password statements record superseded checkpoints, not the current first-use contract.
 
 The new requirements supersede the former mandatory Tailscale-before-onboarding flow. Previously checked tasks affected by that flow have been reopened; prior tests do not prove the revised behavior. Read-only board discovery succeeded through SSH; no networking or installed software was changed during replanning. UDC reports configured, but actual host input still needs acceptance; no USB UVC capture is currently enumerated, so video hardware acceptance remains open.

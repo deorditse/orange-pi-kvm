@@ -74,3 +74,13 @@ a{color:#a9d8f2;overflow-wrap:anywhere}
 code{overflow-wrap:anywhere}
 .ok{color:#9ed6af}.bad{color:#ffb5b5}
 @media(max-width:640px){header{padding:1rem;align-items:flex-start;flex-direction:column;gap:.8rem}header>.actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}header>.actions>.tab{grid-column:1/-1}main{padding:1rem}#screen{max-height:none;min-height:14rem}#hint{left:.5rem;right:.5rem;font-size:.8rem}.form-grid{grid-template-columns:minmax(0,1fr)}.inline-form{align-items:stretch;flex-direction:column}.status-grid .card{grid-template-columns:minmax(0,1fr);gap:.35rem}}
+
+.header-networks{display:flex;flex-wrap:wrap;gap:.45rem 1rem;margin-top:.6rem;min-width:0}
+.network-indicator{overflow-wrap:anywhere;white-space:normal;min-width:0;max-width:100%;font-size:.85rem;line-height:1.5}
+header>div{min-width:0;max-width:100%}
+#connectionWizard{max-width:42rem;margin:auto;min-width:0}
+#connectionWizard .form-grid{grid-template-columns:minmax(0,1fr)}
+#wifiSelect{width:100%;white-space:normal}
+#manualWifi{grid-column:1/-1}
+#wizardNetwork{overflow-wrap:anywhere}
+@media(max-width:640px){.header-networks{display:grid;grid-template-columns:minmax(0,1fr);width:100%}.network-indicator{width:100%}}

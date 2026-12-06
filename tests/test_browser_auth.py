@@ -14,6 +14,8 @@ class BrowserAuthTests(unittest.TestCase):
     make_client = test_app.AppAuthenticationTests.make_client
 
     def setUp(self):
+        api.verified_generation = None
+        self.addCleanup(setattr, api, 'verified_generation', None)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         from opikvm.state import ApplianceStateStore
@@ -33,6 +35,17 @@ class BrowserAuthTests(unittest.TestCase):
         return (client or self.client).post('/api/auth/login', headers={'Origin': 'https://testserver'},
                                            json={'username': 'admin', 'password': '12345678'})
 
+    def assert_connection_setup_required(self):
+        self.assertIsNone(api.verified_generation)
+        self.assertEqual(self.client.get('/api/settings').status_code, 403)
+        with patch.object(api.network, 'status', return_value={'mode': 'setup'}), \
+                patch.object(api.network, 'lan_ready', return_value=False), \
+                patch.object(api.tailscale, 'status', return_value={'connected': False}):
+            response = self.client.get('/api/setup/status')
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()['setup']['complete'])
+        self.assertEqual(response.json()['setup']['step'], 'wifi')
+
     def test_custom_incomplete_account_retains_login_without_false_factory_hint(self):
         from dataclasses import replace
         state = self.store.prepare_onboarding('custom', 'custom-test-password', 'keep-host')
@@ -48,6 +61,8 @@ class BrowserAuthTests(unittest.TestCase):
 
     def test_explicit_basic_uses_same_state_and_cookie_never_falls_back(self):
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
+        # Verify only the initial generation; rotations below must invalidate it.
+        api.verified_generation = api._generation(self.store.load())
         headers = {'Authorization': basic('admin', 'normal-test-password')}
         self.assertEqual(self.client.get('/api/settings', headers=headers).status_code, 200)
         self.client.cookies.set(COOKIE_NAME, 'invalid-test-cookie')
@@ -62,6 +77,8 @@ class BrowserAuthTests(unittest.TestCase):
         import asyncio
         from starlette.requests import Request
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
+        # Verify only the initial generation; rotations below must invalidate it.
+        api.verified_generation = api._generation(self.store.load())
         self.client.post('/api/auth/login', headers={'Origin': 'https://testserver'},
                          json={'username': 'admin', 'password': 'normal-test-password'})
         token = self.client.cookies.get(COOKIE_NAME)
@@ -86,6 +103,8 @@ class BrowserAuthTests(unittest.TestCase):
         for cookie_mode in (False, True):
             with self.subTest(cookie_mode=cookie_mode):
                 self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
+                # Verify only the initial generation; rotations below must invalidate it.
+                api.verified_generation = api._generation(self.store.load())
                 headers = [(b'host', b'testserver')]
                 if cookie_mode:
                     token, _ = api.sessions.create('admin', api._generation(self.store.load()), False, 'https')
@@ -111,6 +130,8 @@ class BrowserAuthTests(unittest.TestCase):
     def test_websocket_admission_does_not_upgrade_old_basic_proof_after_rotation(self):
         from starlette.websockets import WebSocketDisconnect
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
+        # Verify only the initial generation; rotations below must invalidate it.
+        api.verified_generation = api._generation(self.store.load())
         original_require = api.auth.require_websocket
         async def rotate_after_authentication(websocket):
             admitted = await original_require(websocket)
@@ -150,6 +171,8 @@ class BrowserAuthTests(unittest.TestCase):
     def test_cookie_settings_uses_principal_and_replacement_revokes_sessions(self):
         from opikvm.provisioning import Provisioner
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
+        # Verify only the initial generation; rotations below must invalidate it.
+        api.verified_generation = api._generation(self.store.load())
         response = self.client.post('/api/auth/login', headers={'Origin': 'https://testserver'},
                                     json={'username': 'admin', 'password': 'normal-test-password'})
         csrf = response.json()['csrf_token']
@@ -194,6 +217,8 @@ class BrowserAuthTests(unittest.TestCase):
     def test_normal_cookie_websocket_logout_and_expiry_revoke_and_release(self):
         from starlette.websockets import WebSocketDisconnect
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
+        # Verify only the initial generation; rotations below must invalidate it.
+        api.verified_generation = api._generation(self.store.load())
         response = self.client.post('/api/auth/login', headers={'Origin': 'https://testserver'},
                                     json={'username': 'admin', 'password': 'normal-test-password'})
         csrf = response.json()['csrf_token']
@@ -267,7 +292,7 @@ class BrowserAuthTests(unittest.TestCase):
         self.assertTrue(response.json()['authenticated'])
         self.assertFalse(response.json()['password_change_required'])
         self.assertNotEqual(first['csrf_token'], response.json()['csrf_token'])
-        self.assertEqual(self.client.get('/api/settings').status_code, 200)
+        self.assert_connection_setup_required()
         self.assertFalse(other.get('/api/auth/session').json()['authenticated'])
         self.assertFalse(self.store.authenticate('admin', '12345678'))
 
@@ -301,9 +326,12 @@ class BrowserAuthTests(unittest.TestCase):
             self.assertEqual(passed['hostname'], 'orangepi-kvm')
             self.assertNotIn('ssid', passed)
         self.assertTrue(self.store.authenticate('admin', payload['password']))
+        self.assert_connection_setup_required()
 
     def test_cookie_mutations_need_origin_csrf_and_never_fall_back_to_basic(self):
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
+        # Verify only the initial generation; rotations below must invalidate it.
+        api.verified_generation = api._generation(self.store.load())
         response = self.client.post('/api/auth/login', headers={'Origin': 'https://testserver'},
                                     json={'username': 'admin', 'password': 'normal-test-password'})
         csrf = response.json()['csrf_token']

@@ -7,7 +7,7 @@ Defines secure remote reachability through a private Tailscale network without a
 ## ADDED Requirements
 
 ### Requirement: Tailscale enrollment methods
-The system SHALL support Tailscale enrollment using either a user-supplied auth key or an interactive authorization URL through authenticated settings after local onboarding, without requiring Wi-Fi credentials again or changing Wi-Fi mode. Tailscale enrollment SHALL NOT be a prerequisite for LAN KVM.
+The system SHALL support Tailscale enrollment through a browser authorization URL as the primary wizard action, with auth-key entry advanced, after usable Wi-Fi. Initial operational KVM/settings access SHALL require successful connection verification including Tailscale. Enrollment SHALL NOT change Wi-Fi mode or require Wi-Fi credentials again. Once verification succeeds for the current credential generation, temporary Tailscale loss SHALL NOT disable working LAN KVM.
 
 #### Scenario: Auth-key enrollment
 - **WHEN** an authorized setup user submits a valid Tailscale auth key
@@ -19,7 +19,7 @@ The system SHALL support Tailscale enrollment using either a user-supplied auth 
 
 #### Scenario: Enrollment fails or remains pending
 - **WHEN** Tailscale enrollment fails, expires, or awaits user authorization
-- **THEN** the settings page shows the current state and allows retry while LAN KVM and active Wi-Fi remain usable
+- **THEN** the wizard shows the actual state and permits retry while local setup access and active Wi-Fi remain usable; unverified KVM stays blocked
 
 ### Requirement: Private KVM reachability
 The system SHALL report its Tailscale IP and MagicDNS name when available and SHALL make the authenticated KVM reachable through the tailnet.
@@ -35,7 +35,7 @@ The system SHALL report its Tailscale IP and MagicDNS name when available and SH
 - **AND** missing capture hardware is shown as an actionable error while the settings page remains available
 
 ### Requirement: Guided browser setup and appliance-specific dashboard address
-The authenticated dashboard SHALL offer a simple next step for remote access after a usable Wi-Fi connection, with interactive Tailscale authorization as the primary enrollment action and auth-key entry in a closed advanced disclosure. It SHALL explain that the client computer or phone also needs Tailscale in the same permitted tailnet, that account authorization happens on the official Tailscale page, and that panel credentials are separate. LAN control SHALL remain usable without enrollment.
+The authenticated connection wizard SHALL require Wi-Fi, Tailscale and server connection verification in that order before operational functionality. Interactive authorization SHALL be primary and auth keys advanced. It SHALL explain client-side Tailscale, official owner authorization and separate panel credentials. After successful verification, the ordinary dashboard SHALL retain independent network statuses and remote-access settings.
 
 #### Scenario: User enables remote access from the dashboard
 - **WHEN** a configured user chooses remote-access setup
@@ -50,7 +50,7 @@ The authenticated dashboard SHALL offer a simple next step for remote access aft
 
 #### Scenario: User opens management from another network
 - **WHEN** a user with client-side Tailscale access opens the saved appliance address
-- **THEN** the same normal panel login leads directly to the control dashboard with relative same-origin API, video and input paths
+- **THEN** the same normal panel login leads to the connection wizard if unverified, or the control dashboard after verification, with relative same-origin API, video and input paths
 - **AND** no new SSH tunnel, terminal command, public KVM listener or transfer of credentials between browser origins is required
 - **AND** merely opening the dashboard never captures keyboard or mouse input
 

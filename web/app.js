@@ -2,8 +2,61 @@
 const $=id=>document.getElementById(id),screen=$("screen"),status=$("status");let socket,cadChannel,cadTimer,buttons=0,onboardingComplete=false,streamFailed=false;
 let session = null, currentProof = "", refreshTimer, authEpoch = 0;
 let remoteAddress = "", remoteRevision = 0;
-let refreshingEpoch = null;
+let refreshingEpoch = null, refreshFlight = null;
+let setupState = null;
+const validSetup = value => Boolean(value && typeof value.complete === "boolean" &&
+  ["wifi", "tailscale", "verify", "ready"].includes(value.step) &&
+  typeof value.wifi_ready === "boolean" && typeof value.tailscale_ready === "boolean" &&
+  (value.complete ? value.step === "ready" : value.step !== "ready"));
+const renderSetup = value => {
+  setupState = validSetup(value) ? value : null;
+  onboardingComplete = setupState?.complete === true;
+  $("connectionWizard").hidden = onboardingComplete;
+  $("kvmPanel").hidden = $("setupPanel").hidden = !onboardingComplete;
+  const settings = $("setupPanel").classList.contains("active");
+  $("settingsEntry").hidden = !onboardingComplete || settings;
+  ["capture", "fullscreen"].forEach(id => { $(id).disabled = !onboardingComplete; $(id).hidden = !onboardingComplete || settings; });
+  const step = setupState?.step || "wifi";
+  $(onboardingComplete ? "settingsWifiHost" : "wizardWifi").append($("wifiSection"));
+  $(onboardingComplete ? "settingsTailscaleHost" : "wizardTailscale").append($("remoteSettings"));
+  $("wifiForm").hidden = false;
+  $("remoteSettings").hidden = false;
+  if (!onboardingComplete) { $("wifiSection").open = true; $("remoteSettings").open = true; }
+  ["Wifi", "Tailscale", "Verify"].forEach(name => $("wizard" + name).hidden = step !== name.toLowerCase());
+  if (!onboardingComplete) { leaveControl(); $("video").removeAttribute("src"); }
+  connectionUI();
+};
 
+const boundedName = value => typeof value === "string" && value.trim() ? value.slice(0, 128) : "имя недоступно";
+const clearHeader = () => {
+  $("headerNetworks").hidden = true;
+  $("headerWifi").textContent = $("headerTailscale").textContent = "";
+};
+const renderHeader = (network, ts) => {
+  if (!normalSession()) { clearHeader(); return; }
+  $("headerNetworks").hidden = false;
+  let wifi = "Статус недоступен", tail = "Статус недоступен", wifiOK = false, tailOK = false;
+  if (network && network.available !== false && !network.error) {
+    if (network.mode === "setup") wifi = `Резервная точка доступа · ${boundedName(network.ssid)}`;
+    else if (network.wifi_mode === "ap") wifi = `Точка доступа · ${boundedName(network.ssid)}`;
+    else if (network.state === "connected" || (!network.state && network.mode === "client")) {
+      wifiOK = true;
+      const addresses = (Array.isArray(network.addresses) ? network.addresses : []).slice(0, 4).map(v => String(v).slice(0, 64));
+      wifi = `Подключён · ${boundedName(network.ssid)}${addresses.length ? " · " + addresses.join(", ") : ""}`;
+    } else if (["connecting", "prepare", "config", "ip-config"].includes(network.state)) wifi = "Подключение…";
+    else if (["disconnected", "unavailable"].includes(network.state)) wifi = network.state === "unavailable" ? "Статус недоступен" : "Не подключён";
+  }
+  if (ts && ts.available !== false) {
+    if (ts.connected === true && ts.state === "Running") { tailOK = true; tail = `Подключён · ${boundedName(ts.tailnet_name)}`; }
+    else if (["NeedsLogin", "NeedsMachineAuth"].includes(ts.state)) tail = "Требуется авторизация";
+    else if (["Starting", "Connecting"].includes(ts.state)) tail = "Подключение…";
+    else if (["Stopped", "NoState"].includes(ts.state) || ts.connected === false) tail = "Не подключён";
+  }
+  $("headerWifi").textContent = `Wi‑Fi: ${wifi}`;
+  $("headerTailscale").textContent = `Tailscale: ${tail}`;
+  $("headerWifi").className = "network-indicator " + (wifiOK ? "ok" : "");
+  $("headerTailscale").className = "network-indicator " + (tailOK ? "ok" : "");
+};
 const clearRemoteDashboard = () => {
   if (remoteAddress) remoteRevision++;
   remoteAddress = "";
@@ -40,19 +93,23 @@ const renderRemote = (ts, hostname) => {
 const normalSession = () => Boolean(session?.authenticated && !session.password_change_required);
 const showLogin = () => {
   authEpoch++;
+  clearHeader();
   clearRemoteDashboard();
   $("tailscaleUrl").hidden = true; $("tailscaleUrl").removeAttribute("href");
   $("remoteNext").hidden = true;
-  currentProof = ""; session = null; onboardingComplete = false;
+  currentProof = ""; session = null; onboardingComplete = false; setupState = null;
   clearInterval(refreshTimer); refreshTimer = undefined;
   leaveControl(); $("video").removeAttribute("src");
   ["loginPassword", "firstPassword", "passwordConfirmation", "hostnamePassword", "currentPassword", "newPassword", "settingsWifiPassword", "tailscaleKey"].forEach(id => $(id).value = "");
   ["loginForm", "passwordForm", "hostnameForm", "credentialsForm", "wifiForm", "tailscaleKeyForm"].forEach(id => delete $(id).dataset.busy);
-  $("scanWifi").disabled = $("tailscaleLogin").disabled = false;
+  $("scanWifi").disabled = $("tailscaleLogin").disabled = $("verifyConnection").disabled = false;
+  $("verifyResult").textContent = "";
   $("loginView").hidden = false; $("passwordView").hidden = true; $("dashboard").hidden = true;
 };
 const api = async (url, options = {}) => {
   if (!url.startsWith("/api/auth/") && !normalSession()) throw new Error("Войдите в панель");
+  if (!url.startsWith("/api/auth/") && !onboardingComplete &&
+      !["/api/status", "/api/setup/status", "/api/setup/verify", "/api/network/scan", "/api/network/connect", "/api/network/transaction", "/api/tailscale/status", "/api/tailscale/login", "/api/tailscale/key"].includes(url)) throw new Error("Сначала проверьте подключение устройства");
   const epoch = authEpoch;
   const response = await fetch(url, {cache: "no-store", credentials: "same-origin", ...options,
     headers: {"Content-Type": "application/json", ...(options.method && options.method !== "GET" && url !== "/api/auth/login" && session?.csrf_token ? {"X-CSRF-Token": session.csrf_token} : {}), ...(options.headers || {})}});
@@ -102,15 +159,28 @@ const renderTransaction = data => {
   $("networkTransaction").textContent = `Операция ${data.id}: ${data.state || "неизвестно"}\n${data.error || ""}\nАдреса после переподключения: ${(data.addresses || []).join(", ")}\nРезервный доступ: OrangePi-KVM-Setup, http://192.168.4.1/. Используйте сохранённые учётные данные панели.`;
 };
 const handoffError = error => error.httpStatus ? error.message : "Связь прервалась; результат неизвестен. Переподключитесь к новой или предыдущей сети, либо OrangePi-KVM-Setup (192.168.4.1), войдите с сохранёнными учётными данными и проверьте результат операции.";
-const refresh = async () => {
+const refreshOnce = async () => {
   if (!normalSession() || refreshingEpoch === authEpoch) return;
   const epoch = authEpoch;
   refreshingEpoch = epoch;
   try {
     const s = await api("/api/status");
     if (epoch !== authEpoch || !normalSession()) return;
-    renderRemote(s.tailscale, s.hostname);
-    onboardingComplete = true;
+    renderSetup(s?.setup);
+    renderHeader(s?.network, s?.tailscale);
+    renderRemote(s?.tailscale, s?.hostname);
+    $("wizardNetwork").textContent = setupState?.wifi_ready ? `Wi‑Fi сохранён: ${typeof s.network?.ssid === "string" && s.network.ssid.trim() ? s.network.ssid.slice(0, 128) : "имя недоступно"} · ${(Array.isArray(s.network?.addresses) ? s.network.addresses : []).join(", ")}` : "Выберите Wi‑Fi и введите пароль сети, не пароль панели.";
+    try {
+      const transaction = await api("/api/network/transaction");
+      if (epoch !== authEpoch) return;
+      renderTransaction(transaction);
+    }
+    catch (error) { /* No previous transaction or offline; keep last known result. */ }
+    if (epoch !== authEpoch) return;
+    const ts = s.tailscale || {};
+    $("tailscaleStatus").textContent = [ts.connected ? "Подключён" : (ts.state || "Недоступен"), ts.dns_name, ...(ts.ips || []), ts.error].filter(Boolean).join(" · ");
+    $("tailscaleSummary").textContent = ts.connected ? "Подключён" : "Не подключён";
+    if (!onboardingComplete) return;
     ["remoteSettings", "deviceSettings", "videoSettings", "updateSettings", "backToScreen", "wifiForm", "advancedSettings", "screenAdvanced"].forEach(id => $(id).hidden = false);
     ["capture", "fullscreen"].forEach(id => $(id).disabled = false);
     connectionUI();
@@ -122,16 +192,6 @@ const refresh = async () => {
     mark("networkState", "Wi‑Fi", s.network?.state === "connected" || ["client", "setup"].includes(s.network?.mode));
     mark("tailscaleState", "Tailscale", s.tailscale?.connected);
     $("remoteNext").hidden = !(normalSession() && (s.network?.state === "connected" || s.network?.mode === "client") && s.network?.mode !== "setup" && s.tailscale?.connected !== true);
-    try {
-      const transaction = await api("/api/network/transaction");
-      if (epoch !== authEpoch) return;
-      renderTransaction(transaction);
-    }
-    catch (error) { /* No previous transaction or offline; keep last known result. */ }
-    if (epoch !== authEpoch) return;
-    const ts = s.tailscale || {};
-    $("tailscaleStatus").textContent = [ts.connected ? "Подключён" : (ts.state || "Недоступен"), ts.dns_name, ...(ts.ips || []), ts.error].filter(Boolean).join(" · ");
-    $("tailscaleSummary").textContent = ts.connected ? "Подключён" : "Не подключён";
     if (onboardingComplete) {
       try {
         const update = await api("/api/updates/status");
@@ -170,11 +230,19 @@ const refresh = async () => {
   } catch (error) {
     if (epoch !== authEpoch) return;
     clearRemoteDashboard();
+    renderHeader(null, null);
     $("technicalDetails").textContent = error.message;
     status.textContent = "Нет связи с устройством. Проверьте подключение к сети."; status.className = "bad";
   } finally {
     if (refreshingEpoch === epoch) refreshingEpoch = null;
   }
+};
+const refresh = () => {
+  if (refreshFlight?.epoch === authEpoch) return refreshFlight.promise;
+  const flight = {epoch: authEpoch};
+  flight.promise = refreshOnce().finally(() => { if (refreshFlight === flight) refreshFlight = null; });
+  refreshFlight = flight;
+  return flight.promise;
 };
 const release=()=>{buttons=0;if(socket?.readyState===WebSocket.OPEN)send({type:"release"})};
 const capture = () => {
@@ -223,17 +291,17 @@ $("cad").onclick = () => {
     closeCAD();
   };
 };
-$("release").onclick=leaveControl;$("fullscreen").onclick=async()=>document.fullscreenElement?document.exitFullscreen():screen.requestFullscreen();
+$("release").onclick=leaveControl;$("fullscreen").onclick=async()=>{if (!onboardingComplete) return; return document.fullscreenElement?document.exitFullscreen():screen.requestFullscreen();};
 document.onpointerlockchange=()=>{document.body.classList.toggle("pointer-locked",document.pointerLockElement===screen);if(document.pointerLockElement!==screen)leaveControl()};document.onfullscreenchange=()=>{if(!document.fullscreenElement)leaveControl()};document.onmousemove=e=>{if(document.pointerLockElement===screen&&(e.movementX||e.movementY))send({type:"mouse",dx:e.movementX,dy:e.movementY,wheel:0,buttons})};
 document.onmousedown=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();buttons|=e.button===0?1:e.button===2?2:e.button===1?4:0;send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.onmouseup=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();buttons&=~(e.button===0?1:e.button===2?2:e.button===1?4:0);send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.addEventListener("wheel",e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();send({type:"mouse",dx:0,dy:0,wheel:Math.sign(e.deltaY),buttons})},{passive:false});document.oncontextmenu=e=>{if(document.pointerLockElement===screen)e.preventDefault()};document.onkeydown=e=>{if(document.pointerLockElement===screen){e.preventDefault();if(!e.repeat)send({type:"key",code:e.code,down:true})}};document.onkeyup=e=>{if(document.pointerLockElement===screen){e.preventDefault();send({type:"key",code:e.code,down:false})}};window.onblur=leaveControl;window.onbeforeunload=release;
-document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{leaveControl();document.querySelectorAll(".tab,.panel").forEach(e=>e.classList.remove("active"));t.classList.add("active");$(t.dataset.panel).classList.add("active");
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{if (!onboardingComplete) return; leaveControl();document.querySelectorAll(".tab,.panel").forEach(e=>e.classList.remove("active"));t.classList.add("active");$(t.dataset.panel).classList.add("active");
   const settings = t.dataset.panel !== "kvmPanel";
   $("capture").hidden = settings || !onboardingComplete; $("fullscreen").hidden = settings || !onboardingComplete;
   document.querySelector('[data-panel="setupPanel"]').hidden = settings});
 const scan = async () => {
   if (!normalSession()) return;
   const epoch = authEpoch;
-  const button = $("scanWifi"), list = $("wifiOptions"), out = $("scanResult");
+  const button = $("scanWifi"), list = $("wifiSelect"), out = $("scanResult");
   if (button.disabled) return;
   button.disabled = true;
   out.textContent = "Сканирование Wi‑Fi…";
@@ -243,7 +311,7 @@ const scan = async () => {
     list.replaceChildren();
     data.networks.forEach(network => {
       const option = document.createElement("option");
-      option.value = network.ssid; option.label = `${network.signal}% · ${network.security}`;
+      option.value = network.ssid; option.textContent = `${network.ssid} · ${network.signal}% · ${network.security}`;
       list.append(option);
     });
     out.textContent = "Выберите сеть или введите SSID вручную, в том числе для скрытой сети.";
@@ -275,6 +343,27 @@ $("copyRemoteAddress").onclick = async () => {
   }
 };
 const post = (url, body) => api(url, {method: "POST", body: JSON.stringify(body)});
+$("verifyConnection").onclick = async () => {
+  if (!normalSession() || setupState?.step !== "verify" || $("verifyConnection").disabled) return;
+  const epoch = authEpoch;
+  $("verifyConnection").disabled = true;
+  $("verifyResult").textContent = "Проверяем подключение…";
+  try {
+    await post("/api/setup/verify", {});
+    if (epoch !== authEpoch) return;
+    if (refreshFlight?.epoch === epoch) await refreshFlight.promise;
+    if (epoch !== authEpoch) return;
+    await refresh();
+    if (epoch !== authEpoch) return;
+    if (onboardingComplete) document.querySelector('[data-panel="kvmPanel"]').click();
+    else $("verifyResult").textContent = "Подключение ещё не подтверждено устройством. Повторите проверку.";
+  } catch (error) {
+    if (epoch !== authEpoch) return;
+    $("verifyResult").textContent = error.message;
+  } finally {
+    if (epoch === authEpoch) $("verifyConnection").disabled = false;
+  }
+};
 const settingForm = (formId, resultId, endpoint, payload, secrets = [], success = "Сохранено") => {
   $(formId).onsubmit = async event => {
     event.preventDefault();
@@ -310,13 +399,13 @@ settingForm("credentialsForm", "credentialsResult", "/api/settings/credentials",
   username: $("newUsername").value, password: $("newPassword").value
 }), ["currentPassword", "newPassword"], "Учётные данные заменены. Войдите с новым логином и паролем.");
 settingForm("wifiForm", "wifiResult", "/api/network/connect", () => ({
-  ssid: $("settingsSsid").value, wifi_password: $("settingsWifiPassword").value, hidden: $("settingsWifiHidden").checked
+  ssid: ($("manualWifi").open ? $("settingsSsid").value : $("wifiSelect").value || $("settingsSsid").value), wifi_password: $("settingsWifiPassword").value, hidden: Boolean($("manualWifi").open && $("settingsWifiHidden").checked)
 }), ["settingsWifiPassword"], "Запрос принят. Переподключитесь к новой сети; если она недоступна, вернитесь к предыдущей сети или OrangePi-KVM-Setup, 192.168.4.1.");
 settingForm("tailscaleKeyForm", "tailscaleResult", "/api/tailscale/key", () => ({
   auth_key: $("tailscaleKey").value
 }), ["tailscaleKey"], "Запрос Tailscale принят. Состояние обновляется независимо от локального доступа.");
 $("tailscaleLogin").onclick = async () => {
-  if (!onboardingComplete) return;
+  if (!normalSession() || (!onboardingComplete && setupState?.step !== "tailscale")) return;
   const epoch = authEpoch;
   const button = $("tailscaleLogin"), link = $("tailscaleUrl"), out = $("tailscaleResult");
   if (button.disabled) return;
@@ -381,8 +470,10 @@ const acceptSession = async (data, epoch) => {
   if (!data.authenticated || (data.password_change_required && !currentProof)) { showLogin(); return; }
   $("loginView").hidden = true;
   $("passwordView").hidden = !data.password_change_required;
+  if (!data.password_change_required) renderSetup(null);
   $("dashboard").hidden = Boolean(data.password_change_required);
   if (data.password_change_required) {
+    clearHeader();
     $("renameLogin").open = false;
     $("replacementUsername").value = data.username;
     return;

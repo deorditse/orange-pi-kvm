@@ -1,0 +1,409 @@
+{
+  "scope": "LOCAL UI FIXTURE on Pi with actual web assets; no production enrollment/radio/HID writes",
+  "web_hashes": {
+    "web/app.js": "3fdd9d9c2e9b44dfc69e00d0baaa5d646a2fb9117995734eff5c5b34cba39f26",
+    "web/index.html": "b13cb1f649e09aa55d83c813a4db0817c22b387ae029fad686dbd8f8eb591b6f",
+    "web/style.css": "6bb1e1727e459cf7280576f0630a50fce5ab537c18a7bdfb6adc18e5eefd8c14"
+  },
+  "checks": {
+    "wizard-post-review-layout.json": [
+      {
+        "width": 320,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "wifi"
+      },
+      {
+        "width": 390,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "wifi"
+      },
+      {
+        "width": 640,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "wifi"
+      },
+      {
+        "width": 641,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "wifi"
+      },
+      {
+        "width": 900,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "wifi"
+      },
+      {
+        "width": 1280,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "wifi"
+      },
+      {
+        "width": 320,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "tailscale"
+      },
+      {
+        "width": 390,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "tailscale"
+      },
+      {
+        "width": 640,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "tailscale"
+      },
+      {
+        "width": 641,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "tailscale"
+      },
+      {
+        "width": 900,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "tailscale"
+      },
+      {
+        "width": 1280,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "tailscale"
+      },
+      {
+        "width": 320,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "verify"
+      },
+      {
+        "width": 390,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "verify"
+      },
+      {
+        "width": 640,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "verify"
+      },
+      {
+        "width": 641,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "verify"
+      },
+      {
+        "width": 900,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "verify"
+      },
+      {
+        "width": 1280,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": false,
+        "settings": false,
+        "clippedControls": [],
+        "phase": "verify"
+      },
+      {
+        "width": 320,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": true,
+        "settings": true,
+        "clippedControls": [],
+        "phase": "ready"
+      },
+      {
+        "width": 390,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": true,
+        "settings": true,
+        "clippedControls": [],
+        "phase": "ready"
+      },
+      {
+        "width": 640,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": true,
+        "settings": true,
+        "clippedControls": [],
+        "phase": "ready"
+      },
+      {
+        "width": 641,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": true,
+        "settings": true,
+        "clippedControls": [],
+        "phase": "ready"
+      },
+      {
+        "width": 900,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": true,
+        "settings": true,
+        "clippedControls": [],
+        "phase": "ready"
+      },
+      {
+        "width": 1280,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "screen": true,
+        "settings": true,
+        "clippedControls": [],
+        "phase": "ready"
+      }
+    ],
+    "wizard-post-review-header.json": [
+      {
+        "width": 390,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Подключён · LOCAL <WiFi & name> LOCAL <WiFi & name> LOCAL <WiFi & name> LOCAL <WiFi & name> LOCAL <WiFi & name> LOCAL <WiFi & name> LOCAL <W · 192.168.10.40/24",
+        "tailnet": "Tailscale: Подключён · LOCAL <tailnet & name> LOCAL <tailnet & name> LOCAL <tailnet & name> LOCAL <tailnet & name> LOCAL <tailnet & name> LOCAL <tailne",
+        "wifiGreen": true,
+        "headerFits": true,
+        "case": "long"
+      },
+      {
+        "width": 1280,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Подключён · LOCAL <WiFi & name> LOCAL <WiFi & name> LOCAL <WiFi & name> LOCAL <WiFi & name> LOCAL <WiFi & name> LOCAL <WiFi & name> LOCAL <W · 192.168.10.40/24",
+        "tailnet": "Tailscale: Подключён · LOCAL <tailnet & name> LOCAL <tailnet & name> LOCAL <tailnet & name> LOCAL <tailnet & name> LOCAL <tailnet & name> LOCAL <tailne",
+        "wifiGreen": true,
+        "headerFits": true,
+        "case": "long"
+      },
+      {
+        "width": 390,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Подключён · имя недоступно · 192.168.10.40/24",
+        "tailnet": "Tailscale: Подключён · имя недоступно",
+        "wifiGreen": true,
+        "headerFits": true,
+        "case": "unknown"
+      },
+      {
+        "width": 1280,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Подключён · имя недоступно · 192.168.10.40/24",
+        "tailnet": "Tailscale: Подключён · имя недоступно",
+        "wifiGreen": true,
+        "headerFits": true,
+        "case": "unknown"
+      },
+      {
+        "width": 390,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Резервная точка доступа · LOCAL Custom AP",
+        "tailnet": "Tailscale: Подключён · LOCAL UI • Family tailnet",
+        "wifiGreen": false,
+        "headerFits": true,
+        "case": "customap"
+      },
+      {
+        "width": 1280,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Резервная точка доступа · LOCAL Custom AP",
+        "tailnet": "Tailscale: Подключён · LOCAL UI • Family tailnet",
+        "wifiGreen": false,
+        "headerFits": true,
+        "case": "customap"
+      },
+      {
+        "width": 390,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Точка доступа · LOCAL Custom AP",
+        "tailnet": "Tailscale: Подключён · LOCAL UI • Family tailnet",
+        "wifiGreen": false,
+        "headerFits": true,
+        "case": "otherap"
+      },
+      {
+        "width": 1280,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Точка доступа · LOCAL Custom AP",
+        "tailnet": "Tailscale: Подключён · LOCAL UI • Family tailnet",
+        "wifiGreen": false,
+        "headerFits": true,
+        "case": "otherap"
+      },
+      {
+        "width": 390,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Не подключён",
+        "tailnet": "Tailscale: Не подключён",
+        "wifiGreen": false,
+        "headerFits": true,
+        "case": "disconnected"
+      },
+      {
+        "width": 1280,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Не подключён",
+        "tailnet": "Tailscale: Не подключён",
+        "wifiGreen": false,
+        "headerFits": true,
+        "case": "disconnected"
+      },
+      {
+        "width": 390,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Статус недоступен",
+        "tailnet": "Tailscale: Статус недоступен",
+        "wifiGreen": false,
+        "headerFits": true,
+        "case": "unavailable"
+      },
+      {
+        "width": 1280,
+        "overflow": false,
+        "hookInstalled": true,
+        "errors": [],
+        "wifi": "Wi‑Fi: Статус недоступен",
+        "tailnet": "Tailscale: Статус недоступен",
+        "wifiGreen": false,
+        "headerFits": true,
+        "case": "unavailable"
+      }
+    ],
+    "wizard-post-review-settings-poll.json": {
+      "polled": true,
+      "statusReads": 7,
+      "captureHidden": true,
+      "fullscreenHidden": true,
+      "entryHidden": true,
+      "backVisible": true,
+      "errors": []
+    },
+    "wizard-post-review-failure-retry.json": {
+      "failure": {
+        "wizardVisible": true,
+        "settingsHidden": true,
+        "message": "Failed to fetch",
+        "retryEnabled": true,
+        "errors": []
+      },
+      "retry": {
+        "wizardHidden": true,
+        "settingsVisible": true,
+        "errors": []
+      }
+    }
+  }
+}

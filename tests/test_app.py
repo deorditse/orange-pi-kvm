@@ -30,6 +30,8 @@ class AppAuthenticationTests(unittest.TestCase):
         return TestClient(wrapped, base_url=base_url)
 
     def setUp(self):
+        app_module.verified_generation = None
+        self.addCleanup(setattr, app_module, 'verified_generation', None)
         app_module.state_store.reset_onboarding()
         self.client = self.make_client()
         network_state = patch.object(app_module.network, 'status', return_value={'mode':'setup','state':'connected','interface':'wlan0'})
@@ -53,12 +55,16 @@ class AppAuthenticationTests(unittest.TestCase):
 
     def test_replacement_credentials_work_from_lan(self):
         app_module.state_store.complete_onboarding("admin", "long-password", "orangepi-kvm")
+        # Operational subject: connection verification is covered separately.
+        app_module.verified_generation = app_module._generation(app_module.state_store.load())
         headers = {"Authorization": basic("admin", "long-password"), "X-Real-IP": "10.0.0.20"}
         self.assertEqual(self.client.get("/", headers=headers).status_code, 200)
         self.assertEqual(self.client.post("/api/system/reboot", headers=headers, json={"confirm": False}).status_code, 400)
 
     def test_setup_validates_before_privileged_actions(self):
         app_module.state_store.complete_onboarding("admin", "long-password", "orangepi-kvm")
+        # Operational subject: connection verification is covered separately.
+        app_module.verified_generation = app_module._generation(app_module.state_store.load())
         headers = {"Authorization": basic("admin", "long-password"), "X-Real-IP": "192.168.4.20"}
         fake_helper = Mock()
         with patch.object(app_module, "helper", fake_helper):
@@ -71,6 +77,8 @@ class AppAuthenticationTests(unittest.TestCase):
 
     def test_successful_setup_is_independent_of_tailscale_and_queues_transaction(self):
         app_module.state_store.complete_onboarding("admin", "long-password", "orangepi-kvm")
+        # Operational subject: connection verification is covered separately.
+        app_module.verified_generation = app_module._generation(app_module.state_store.load())
         headers = {"Authorization": basic("admin", "long-password"), "X-Real-IP": "192.168.4.20"}
         fake_helper = Mock()
         fake_helper.provision.return_value = {"id": "a" * 32, "state": "pending", "reauthenticate": True}
@@ -98,6 +106,8 @@ class AppAuthenticationTests(unittest.TestCase):
 
     def test_completed_device_can_be_reconfigured_with_current_credentials(self):
         app_module.state_store.complete_onboarding("admin", "long-password", "orangepi-kvm")
+        # Operational subject: connection verification is covered separately.
+        app_module.verified_generation = app_module._generation(app_module.state_store.load())
         headers = {"Authorization": basic("admin", "long-password"), "X-Real-IP": "10.0.0.20"}
         fake_helper = Mock()
         fake_tailscale = Mock()
@@ -147,6 +157,8 @@ class AppAuthenticationTests(unittest.TestCase):
 
     def test_settings_changes_require_current_password(self):
         app_module.state_store.complete_onboarding('admin', 'long-password', 'kvm-one')
+        # Operational subject: connection verification is covered separately.
+        app_module.verified_generation = app_module._generation(app_module.state_store.load())
         headers = {'Authorization': basic('admin', 'long-password')}
         fake_helper = Mock()
         fake_helper.provision.return_value = {'ok': True, 'reauthenticate': True}
@@ -176,6 +188,8 @@ class AppAuthenticationTests(unittest.TestCase):
 
     def test_latest_transaction_alias_and_settings_aliases(self):
         app_module.state_store.complete_onboarding('admin', 'long-password', 'kvm-one')
+        # Operational subject: connection verification is covered separately.
+        app_module.verified_generation = app_module._generation(app_module.state_store.load())
         headers = {'Authorization': basic('admin', 'long-password')}
         with patch.object(app_module, 'helper') as fake_helper:
             fake_helper.provision.return_value = {'ok': True}
@@ -192,6 +206,8 @@ class AppAuthenticationTests(unittest.TestCase):
 
     def test_update_status_is_authenticated_and_excludes_unexpected_fields(self):
         app_module.state_store.complete_onboarding('admin', 'long-password', 'kvm-one')
+        # Operational subject: connection verification is covered separately.
+        app_module.verified_generation = app_module._generation(app_module.state_store.load())
         self.assertEqual(self.client.get('/api/updates/status').status_code, 401)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'status.json'
@@ -204,6 +220,8 @@ class AppAuthenticationTests(unittest.TestCase):
 
     def test_control_rejects_foreign_or_missing_browser_origin(self):
         app_module.state_store.complete_onboarding('admin', 'long-password', 'kvm-one')
+        # Operational subject: connection verification is covered separately.
+        app_module.verified_generation = app_module._generation(app_module.state_store.load())
         for origin in ['https://attacker.invalid', 'null', None]:
             headers = {'Authorization': basic('admin', 'long-password')}
             if origin is not None:
@@ -217,6 +235,8 @@ class AppAuthenticationTests(unittest.TestCase):
 
     def test_control_accepts_matching_browser_origin(self):
         app_module.state_store.complete_onboarding('admin', 'long-password', 'kvm-one')
+        # Operational subject: connection verification is covered separately.
+        app_module.verified_generation = app_module._generation(app_module.state_store.load())
         headers = {'Authorization': basic('admin', 'long-password'), 'Origin':'http://testserver'}
         with patch.object(app_module, 'hid') as controller:
             with self.client.websocket_connect('/ws/input', headers=headers) as socket:
@@ -227,6 +247,8 @@ class AppAuthenticationTests(unittest.TestCase):
 
     def test_credential_replacement_revokes_control_and_releases_input(self):
         app_module.state_store.complete_onboarding('admin', 'long-password', 'kvm-one')
+        # Operational subject: connection verification is covered separately.
+        app_module.verified_generation = app_module._generation(app_module.state_store.load())
         headers = {'Authorization': basic('admin', 'long-password'), 'Origin':'http://testserver'}
         with patch.object(app_module, 'hid') as controller:
             with self.client.websocket_connect('/ws/input', headers=headers) as socket:

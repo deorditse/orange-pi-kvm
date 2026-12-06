@@ -48,14 +48,15 @@ class NetworkManager:
         self.setup_password = setup_password
         self.setup_address = setup_address
 
-    def _run(self, args: list[str], *, secret: bool = False, input_text: str | None = None, timeout: int = 5) -> str:
+    def _run(self, args: list[str], *, secret: bool = False, input_text: str | None = None, timeout: int = 5,
+             strip_output: bool = True) -> str:
         try:
             result = self.runner(args, check=True, capture_output=True, text=True, timeout=timeout, input=input_text,
                                  env={**os.environ, 'LC_ALL': 'C'})
         except (OSError, subprocess.SubprocessError) as exc:
             message = "NetworkManager operation failed" if secret else f"NetworkManager operation failed: {exc}"
             raise NetworkError(message) from exc
-        return result.stdout.strip()
+        return result.stdout.strip() if strip_output else result.stdout
 
     def wifi_interface(self) -> str:
         if self.interface:
@@ -95,13 +96,46 @@ class NetworkManager:
             fields = _split_terse(line)
             if len(fields) >= 4 and fields[1] == "wifi":
                 connection = fields[3]
+                ssid = None
+                wifi_mode = None
+                addresses: list[str] = []
+                if fields[2] == 'connected':
+                    try:
+                        details = self._run(['nmcli', '--escape', 'no', '-g',
+                                             '802-11-wireless.ssid,802-11-wireless.mode',
+                                             'connection', 'show', 'id', connection], timeout=1,
+                                            strip_output=False)
+                        # nmcli frames fields with LF; SSIDs may contain LF or
+                        # Unicode line separators, so isolate the final mode.
+                        if details.endswith('\n'):
+                            details = details[:-1]
+                        if '\n' in details:
+                            observed_ssid, observed_mode = details.rsplit('\n', 1)
+                            ssid = observed_ssid or None
+                            wifi_mode = observed_mode or None
+                    except NetworkError:
+                        pass
+                    try:
+                        values = self._run(['nmcli', '--escape', 'no', '-g', 'IP4.ADDRESS,IP6.ADDRESS',
+                                            'device', 'show', fields[0]], timeout=1)
+                        for value in values.splitlines()[:32]:
+                            try:
+                                address = str(ipaddress.ip_interface(value))
+                            except ValueError:
+                                continue
+                            if address not in addresses:
+                                addresses.append(address)
+                    except NetworkError:
+                        pass
                 return {
+                    "ssid": ssid, "addresses": addresses, "wifi_mode": wifi_mode,
                     "interface": fields[0],
                     "state": fields[2],
                     "connection": connection,
                     "mode": "setup" if connection == self.setup_profile else "client" if re.fullmatch(r'opikvm-client(?:-[a-f0-9]{32})?', connection) and fields[2] == "connected" else "other" if fields[2] == "connected" else "disconnected",
                 }
-        return {"interface": self.interface or None, "state": "unavailable", "connection": None, "mode": "unavailable"}
+        return {"interface": self.interface or None, "state": "unavailable", "connection": None,
+                "mode": "unavailable", "ssid": None, "addresses": [], "wifi_mode": None}
 
     def login_path(self, peer: str):
         """Read-only first-claim reachability, independent of watchdog budgets.
@@ -167,20 +201,30 @@ class NetworkManager:
 
     def lan_ready(self, status: dict[str, object] | None = None) -> bool:
         status = status if status is not None else self.status()
-        if status.get('mode') not in {'client', 'other'}:
+        if status.get('state') != 'connected' or status.get('mode') not in {'client', 'other'}:
             return False
-        profile = str(status.get('connection') or '')
-        interface = str(status.get('interface') or '')
-        mode = self._run(['nmcli', '-g', '802-11-wireless.mode', 'connection', 'show', 'id', profile])
-        if mode not in {'infrastructure', ''}:
+        if 'addresses' in status and 'wifi_mode' in status:
+            mode = status['wifi_mode']
+            addresses = status['addresses']
+        else:
+            profile = str(status.get('connection') or '')
+            interface = str(status.get('interface') or '')
+            mode = self._run(['nmcli', '-g', '802-11-wireless.mode', 'connection', 'show', 'id', profile])
+            if mode not in {'infrastructure', ''}:
+                return False
+            addresses = self._run(['nmcli', '--escape', 'no', '-g', 'IP4.ADDRESS,IP6.ADDRESS',
+                                   'device', 'show', interface]).splitlines()
+        if mode not in {'infrastructure', ''} or not isinstance(addresses, list):
             return False
-        addresses = self._run(['nmcli', '-g', 'IP4.ADDRESS', 'device', 'show', interface])
-        for value in addresses.splitlines():
+        for value in addresses[:32]:
+            if not isinstance(value, str):
+                continue
             try:
                 address = ipaddress.ip_interface(value).ip
             except ValueError:
                 continue
-            if address.version == 4 and not (address.is_link_local or address.is_loopback or address.is_unspecified):
+            if not (address.is_link_local or address.is_loopback or address.is_unspecified
+                    or address.is_multicast or str(address) == '255.255.255.255'):
                 return True
         return False
 
