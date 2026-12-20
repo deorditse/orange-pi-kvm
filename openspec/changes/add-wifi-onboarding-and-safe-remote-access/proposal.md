@@ -2,56 +2,45 @@
 
 ## Why
 
-The appliance needs a complete first-boot and recovery workflow that stays locally reachable without publishing KVM to the Internet. Much of the original change is implemented, but the user's screenshot shows that the console-token entry screen is still too complicated: the revised first-login flow must require only ordinary login followed by password replacement, while preserving the existing network and control safeguards.
+Завершить первый пользовательский этап переносного Orange Pi KVM: питание и загрузка → доступная первичная настройка → Wi-Fi → видимое безопасное обновление приложения с GitHub → авторизация Tailscale → понятная инструкция для личного ноутбука и фактический адрес панели. При потере Wi-Fi устройство должно снова предоставлять локальную настройку, а не требовать SSH, перепрошивку или сброс аккаунта.
+
+В установленном baseline `6779f833369e487e8c4f00e2f1bde714122e5795` уже есть мастер Wi-Fi/Tailscale, recovery watchdog и staged updater, но обновление не включено в последовательный мастер, полный реальный сценарий не принят. В mutable checkout сохранён незавершённый refactor маршрутов; его наличие и прежние зелёные тесты не доказывают выполнение этого нового контракта.
 
 ## What Changes
 
-- Add a first-boot and recovery access point named `OrangePi-KVM-Setup` with WPA2 password `12345678` and device address `192.168.4.1`.
-- **BREAKING — revised scope approved:** replace the mandatory console-token first-run page and old `123`/`123` panel defaults with a simple login using `admin` / `12345678` on the local setup AP or HTTPS infrastructure LAN. Immediately after this login require a new password; retaining `admin` is allowed and changing the login is optional. No hostname, Wi-Fi or Tailscale fields are required for password replacement.
-- Keep video, input and administrative/network actions server-blocked until password replacement succeeds. Use browser login sessions rather than relying on a native browser Basic-Auth dialog; preserve authenticated API compatibility and enforce same-origin/CSRF protections. Defaults are not accepted through Tailscale or public access.
-- Separate mandatory password replacement from a required connection wizard: choose Wi-Fi from a visible network list and enter its password, authorize Tailscale, then explicitly verify the observed connection. KVM and non-setup APIs remain blocked until verification succeeds. Preserve working LAN and saved credentials; after successful verification, temporary Tailscale loss does not disable LAN KVM.
-- Preserve an already connected infrastructure Wi-Fi profile, including `resume-wifi`, instead of replacing working connectivity merely because first login is unfinished. The console bootstrap is no longer the ordinary user entry path; its existing privileged recovery capability can remain, without weakening its safeguards.
-- Enforce WPA2/RSN with CCMP only on the setup AP and verify a real Mac can associate before relying on recovery mode.
-- Return to setup mode within 90 seconds when no saved Wi‑Fi connection can be established.
-- Add Tailscale enrollment through either an auth key or an interactive authorization URL; do not require a VPS or expose the KVM with port forwarding or Funnel.
-- Clarify the approved private-access UI: make browser authorization the primary action after Wi-Fi is usable, keep auth keys advanced, explain the client-side Tailscale prerequisite and separate panel credentials, and provide a copyable HTTPS dashboard link derived only from this appliance's own tailnet identity. Opening that link leads to the ordinary login/dashboard, not another setup portal or SSH tunnel.
-- **Header status revision — approved with connection wizard:** keep two compact, independent Wi-Fi and Tailscale indicators visible in the authenticated top menu during setup and ordinary use. Show actual SSID/tailnet names and connected, pending, recovery-AP and unavailable states; password-replacement screens remain restricted.
-- Complete browser KVM controls: HID keyboard and relative mouse, modifiers, Ctrl+Alt+Delete, release-all, pointer lock, fullscreen, video controls, and hardware/network status.
-- Add allowlisted service restart, safe device reboot, and a local command that resets networking and re-enters setup mode.
-- Separate HID gadget, web application, video, Wi‑Fi/setup portal, and Tailscale lifecycle into systemd-managed services with explicit ordering, restart behavior, and secret-safe diagnostics.
-- Extend the clean-system installer, diagnostics, uninstall flow, automated tests, and README for Debian/Armbian on Orange Pi Zero 2W with Linux 6.1+.
-- Remove the reverse-SSH/VPS path from the installed product in favor of Tailscale-only remote access.
-- Check the configured GitHub repository's `main` branch on each boot with connectivity and each subsequent infrastructure-network connection. Apply new revisions through serialized staged updates with health checks and rollback; offline or failed updates must leave KVM and networking available.
+- Текущий фокус — только первый этап настройки и восстановления. Видео и физический USB HID остаются следующим этапом; не добавлять ради них новые функции или проверки сейчас.
+- После загрузки сохранять usable saved Wi-Fi; если рабочую сеть восстановить нельзя, автоматически предоставлять `OrangePi-KVM-Setup` и страницу `http://192.168.4.1/` в согласованном бюджете 90 секунд. Один радиомодуль переключается AP/client; одновременную работу не обещать.
+- Сохранить безопасный первый вход: заводская учётная запись только на допустимом локальном пути, обязательная замена первоначального пароля. Существующие пользовательские пароли не сбрасывать. Это предпосылка доступа, а не лишний шаг настройки Wi-Fi.
+- Новый порядок мастера: **Wi-Fi → Обновление ПО → Tailscale → инструкция/проверка/адрес панели**. Рабочие сохранённые сеть и Tailscale identity используются повторно.
+- После Wi-Fi проверить настроенный GitHub `main`; при совместимой новой версии автоматически установить immutable release через существующий доверенный updater, показывая реальные стадии. Речь об обновлении нашего приложения/его служб, НЕ перепрошивке SD-карты, замене ОС или `apt upgrade`.
+- Переживать рестарт приложения при обновлении: после переподключения показывать действительный результат и продолжать мастер без повторной смены пароля, повторного ввода Wi-Fi или бесконечного обновления той же версии.
+- Сбой проверки GitHub, подготовки или откат показывать честно; сохранять рабочую установленную версию и сеть. Разрешить повтор, а после завершённой ошибки — явное «Продолжить на текущей версии». Это не означает «обновлений нет» и не разрешает обход активной установки или незавершённого rollback.
+- Дать одну понятную browser-авторизацию платы в Tailscale. Пока попытка действительна, открывать её существующую ссылку, а не создавать новый node/login при повторном клике или status polling. Running и собственный IP платы проверять на сервере.
+- Объяснить установку клиента Tailscale на личный ноутбук/телефон и вход в тот же tailnet, затем показать копируемый HTTPS-адрес ЭТОЙ платы и открыть обычную страницу управления. Tailscale не устанавливается на управляемый компьютер только ради этого сценария: сетевой узел — Orange Pi.
+- При потере infrastructure Wi-Fi попробовать сохранённую сеть в ограниченном бюджете, затем восстановить стабильную AP. После выбранного подключения продолжить настройку с сохранённым аккаунтом/identity. Отсутствие только Интернета, GitHub или Tailscale не выключает рабочую LAN.
+- Сохранить независимые компактные индикаторы Wi-Fi/Tailscale с фактическими именами. До server verification запрещать stream/HID/ordinary administration; установка обновления не делает эти функции публичными.
+- Реально отработать загрузку, AP association/DHCP, успешный и ошибочный handoff, update/no-update/failure/rollback/resume, owner enrollment и вход с личного устройства из другой сети. UI fixtures и unit tests не подменяют эту приёмку.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `usb-hid-kvm`: USB gadget keyboard/mouse creation and browser-originated HID control of the managed computer.
-- `video-streaming`: USB UVC HDMI capture discovery, low-latency browser streaming, runtime video settings, and late-device recovery.
-- `wifi-onboarding`: setup access point, captive setup panel, Wi‑Fi enrollment, credential replacement, hostname configuration, and network recovery.
-- `tailscale-remote-access`: secure Tailnet enrollment, status, MagicDNS/IP access, and prohibition of direct Internet publication.
-- `device-management`: consolidated status, allowlisted service restart, safe reboot, fullscreen UI, and local setup reset.
-- `installation-service-lifecycle`: clean installation, least-privilege service layout, boot ordering, automatic recovery, diagnostics, uninstall, and secret-safe logging.
-- `automatic-updates`: boot/network-triggered main-branch checks, trusted-source staged deployment, revision status, health validation, and rollback.
+Сохраняется исходный набор этого unarchived change: `wifi-onboarding`, `automatic-updates`, `tailscale-remote-access`, `device-management`, `installation-service-lifecycle`, `usb-hid-kvm`, `video-streaming`. В этой ревизии меняются первые четыре и local-discovery часть `installation-service-lifecycle`; остальные deltas сохраняют свои действующие требования, но физическое видео/HID не входит в текущую итерацию.
 
 ### Modified Capabilities
 
-None. This repository has no canonical OpenSpec capabilities yet.
+Canonical capabilities пока отсутствуют; требования остаются ADDED в существующем change, без искусственных MODIFIED-блоков.
 
 ## Impact
 
-- Python application: `src/opikvm/` gains network, Tailscale, settings, privileged-action, video-service, and status behavior.
-- Web client: `web/` gains onboarding, network/Tailscale configuration, fullscreen, video controls, and system actions.
-- Platform integration: `scripts/` and `systemd/` gain NetworkManager setup, Tailscale integration, separate services, reset/recovery commands, diagnostics, and clean uninstall.
-- Configuration and secrets: `/etc/opikvm/` or equivalent root-controlled files store onboarding state and secrets; the web process remains unprivileged.
-- Authentication: browser login/session/logout, narrowly scoped mandatory-password-change state, atomic credential migration, cookie/CSRF and stale-session revocation tests. Existing configured credentials are not reset to defaults by installation or update.
-- Dependencies: NetworkManager, Tailscale, ffmpeg/v4l2, configfs/libcomposite, and Python runtime packages.
-- Hardware acceptance: real Orange Pi USB Device Controller, USB host capture, managed-computer HID enumeration, reboot, Wi‑Fi loss, and Tailnet access must be verified before archive.
-- Delivery: commit/push to `deorditse/orange-pi-kvm`, deploy the exact verified SHA, preserve the current SSH recovery path, and document redistribution and the security trust placed in automatic `main` updates.
+- `src/opikvm/`, `web/`, ограниченный root helper/updater и их tests: orchestration/status/resume, разрешённые setup-only update actions, idempotent enrollment и восстановление.
+- `/etc/opikvm/`, Wi-Fi profiles, SSH, Tailscale identity и TLS keys сохраняются. Привилегированные действия не выполняются из web-процесса и не используют mutable SSH checkout как доверенный автоматический источник.
+- Local discovery: добавить Avahi/mDNS через explicit installer, использовать реально объявленное имя после handoff, не предполагать работающий .local в текущем baseline.
+- Development/tests — на Orange Pi; workstation checkout не перезаписывать. Сохранённый refactor reconcile-ить только настолько, насколько требуется доставить этот сценарий и его security gates.
+- Доставка по единому approve: реализация, native tests, реальная приёмка с безопасным rollback, независимое review, commit/push и staged deployment точного SHA. Более широкий change не архивировать, пока его оставшиеся hardware/acceptance требования не приняты.
 
 ## Revised Approval Scope
 
-The requested first-login flow changes the previously approved rule forbidding factory login on infrastructure LAN. A shared factory password allows another local client to claim an unconfigured device first; mandatory password replacement does not remove that first-claim risk. After the validated artifacts were delivered, the user approved the revised combined scope with «приступай»: login `admin`, password `12345678`, local-only first claim, mandatory new password, optional login change, session/CSRF protections, preservation of existing credentials and Wi-Fi, tests/review, commit/push and deployment. Existing hardware and external-access archive gates remain open.
+Эта ревизия отражает новое уточнение пользователя от 7 декабря 2026 года: завершить весь первый этап с обновлением ПО между Wi-Fi и Tailscale и повторной локальной настройкой при потере сети. Ранее согласованные и доставленные изменения сохраняются как baseline, но их approval и результаты не означают, что новый этап уже реализован/принят.
 
-After the validated artifact set was delivered, the user required the sequential Wi-Fi → Tailscale → connection-verification wizard and then explicitly authorized the combined revision with «выполняй», renewed by «продолжай». This approval covers implementation, tests/review, commit/push and staged deployment of the wizard and header indicators. Existing physical and external-access archive gates remain open; the agent does not choose passwords, authorize the owner account or blindly switch the only working radio.
+Новый reviewed contract необходимо показать целиком и получить единый approve на реализацию и доставку. Никакого сброса существующих аккаунтов/сетей, новой Tailscale identity вместо рабочей, публичного KVM, port forwarding/Funnel, перепрошивки ОС или переключения единственного maintenance-канала без проверенного timed rollback.

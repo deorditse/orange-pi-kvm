@@ -1,0 +1,75 @@
+{
+  "source_head": "6779f833369e487e8c4f00e2f1bde714122e5795",
+  "installed_release": "/opt/opikvm-releases/6779f833369e487e8c4f00e2f1bde714122e5795",
+  "approved_contract_sha256": {
+    "openspec/changes/add-wifi-onboarding-and-safe-remote-access/proposal.md": "e56ea6fab9c2f257548bb23996547a635210276bacc743b81765bf6146496661",
+    "openspec/changes/add-wifi-onboarding-and-safe-remote-access/iteration-1.md": "9742ad09a81bdb5497e1c5bd3b359083a465c897b8c863b51f5b3312baf822a9",
+    "openspec/changes/add-wifi-onboarding-and-safe-remote-access/design.md": "894dc5623b03b203f72868989c2aeb4ac9b7d868d08ddc830a2c97a24858fb02",
+    "openspec/changes/add-wifi-onboarding-and-safe-remote-access/tasks.md": "d2d429db813a27f9f7b8dc7a740a1fb9a7f4727035e583d0a7bf6fa6fc336c12",
+    "openspec/changes/add-wifi-onboarding-and-safe-remote-access/specs/video-streaming/spec.md": "1752fda94e44794e7f658e9ea2e5a129ba7249d35230ad9831851718ab932b48",
+    "openspec/changes/add-wifi-onboarding-and-safe-remote-access/specs/usb-hid-kvm/spec.md": "a8947f2734259d89a586f377c43fe7a47b7bf2d30dbba9e1777537b998dbf35d",
+    "openspec/changes/add-wifi-onboarding-and-safe-remote-access/specs/installation-service-lifecycle/spec.md": "9df3703afbf17aa59408ea48c74acafb0ea3b37fe40ba21d86a12adfcced599b",
+    "openspec/changes/add-wifi-onboarding-and-safe-remote-access/specs/automatic-updates/spec.md": "527671026a97acbcae802cbad21b68ba374d22f5885bce3aceff67c79bc46bcc",
+    "openspec/changes/add-wifi-onboarding-and-safe-remote-access/specs/device-management/spec.md": "2b773f8afc27953128f24dec7bc6c9c7d4a1748c1dadf5ca466461365da33872",
+    "openspec/changes/add-wifi-onboarding-and-safe-remote-access/specs/tailscale-remote-access/spec.md": "06d251c537d1a6c6767bbd81e4f7d801b6685cbd34f0dc9c0b6bc61a5fb0f417",
+    "openspec/changes/add-wifi-onboarding-and-safe-remote-access/specs/wifi-onboarding/spec.md": "c361f1d600f8d555803f6bf2ee950eb1b8af45f038be751610d98f18044712db"
+  },
+  "sudo_noninteractive_available": false,
+  "wifi_connected": true,
+  "device_interfaces": [
+    {
+      "name": "lo",
+      "address_count": 2
+    },
+    {
+      "name": "eth0",
+      "address_count": 0
+    },
+    {
+      "name": "wlan0",
+      "address_count": 2
+    },
+    {
+      "name": "tailscale0",
+      "address_count": 3
+    }
+  ],
+  "tailscale_board": {
+    "state": "Running",
+    "own_ip_count": 2,
+    "has_own_dns": true
+  },
+  "tailscale_client_cli": {
+    "state": "Running",
+    "own_ip_count": 2,
+    "has_own_dns": true
+  },
+  "same_tailnet": true,
+  "distinct_device_and_client_addresses": true,
+  "client_https_probe": {
+    "same_tailnet": true,
+    "client_running": true,
+    "https_exit": 28,
+    "http_code": "000",
+    "tls_validation_requested": true,
+    "certificate_problem": false,
+    "trust_accepted": false
+  },
+  "client_route_observed_interface": "en0",
+  "interpretation": "Both daemons report Running; ordinary private HTTPS still timed out. Actual client reachability/TLS trust is not accepted. No network/identity changes performed.",
+  "radio_prerequisites": "Only en0 physical client path and wlan0 usable appliance LAN observed; tunnel interfaces are not an independent Internet path. Verified timed rollback and alternate management/agent path required before radio tests.",
+  "real_radio_or_power_tests_performed": false,
+  "publication_or_installation_performed": false,
+  "client_lan_https": [
+    {
+      "insecure": false,
+      "returncode": 60,
+      "http_code": "000"
+    },
+    {
+      "insecure": true,
+      "returncode": 0,
+      "http_code": "200"
+    }
+  ]
+}

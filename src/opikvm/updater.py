@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import configparser
 import json
 import fcntl
+import hashlib
 import http.client
 import os
 from pathlib import Path
@@ -21,6 +22,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import uuid
 from urllib.parse import urlsplit
 
 
@@ -110,8 +112,157 @@ class Updater:
             os.close(fd)
 
     def report(self, result, **fields):
+        if self.status.get('job_id'):
+            self.status['phase'] = 'rolled_back' if result == 'recovered' else result
+            if result in self.SETUP_ACTIVE:
+                self.status['acknowledged'] = False
         self.status.update(fields, last_check=result, updated_at=int(time.time()))
         self.atomic_json(self.config.state_dir / "status.json", self.status)
+        return result
+
+    SETUP_ACTIVE = ('queued', 'checking', 'preparing', 'activating', 'recovering')
+    SETUP_FAILURE = ('offline', 'rejected', 'failed', 'rolled_back')
+
+    def setup_epoch(self):
+        """Observe active Wi-Fi activation identity, not browser-supplied flags."""
+        try:
+            boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+            network = self.command(['nmcli', '-t', '-f', 'GENERAL.TYPE,GENERAL.CON-PATH',
+                                    'device', 'show'], timeout=3)
+            blocks = network.split('\n\n')
+            wifi = '\n'.join(block for block in blocks if 'GENERAL.TYPE:wifi' in block)
+            if not boot or not wifi or '/ActiveConnection/' not in wifi:
+                return None
+            return hashlib.sha256((boot + '\n' + wifi).encode()).hexdigest()
+        except Exception:
+            return None
+
+    def setup_installed(self):
+        try:
+            release = self.config.current.resolve(strict=True)
+            good = json.loads((self.config.state_dir / 'last-good.json').read_text())
+            if (self.config.current.is_symlink() and release.parent == self.config.releases.resolve()
+                    and release.is_dir() and re.fullmatch(r'[0-9a-f]{40}', release.name)
+                    and good.get('sha') == release.name):
+                return release.name
+        except (OSError, ValueError):
+            pass
+        return None
+
+    def setup_pending(self):
+        return any((self.config.state_dir / name).exists()
+                   for name in ('transaction.json', 'installer-transaction.json'))
+
+    def setup_service_active(self):
+        try:
+            output = self.command(['systemctl', 'show', '--property=ActiveState', '--property=Job',
+                                   'opikvm-update.service'], timeout=3)
+            fields = dict(line.split('=', 1) for line in output.splitlines() if '=' in line)
+            if not {'ActiveState', 'Job'}.issubset(fields):
+                return None
+            if fields.get('ActiveState') in {'active', 'activating', 'reloading', 'deactivating'}:
+                return True
+            job = fields.get('Job', '').split(' ', 1)[0]
+            if job and job != '0':
+                return True
+            return False if fields.get('ActiveState') in {'inactive', 'failed'} else None
+        except Exception:
+            return None  # Unknown service state cannot authorize continuation.
+
+    def setup_view(self, reconcile=False, service_idle=False):
+        record = self.status
+        installed = self.setup_installed()
+        epoch = self.setup_epoch()
+        pending = self.setup_pending()
+        job = record.get('job_id')
+        if not isinstance(job, str) or not re.fullmatch(r'[0-9a-f]{32}', job):
+            job = None
+        phase = record.get('phase', 'idle') if job else 'idle'
+        if phase not in self.SETUP_ACTIVE + self.SETUP_FAILURE + ('idle', 'unchanged', 'updated', 'rollback_failed'):
+            phase = 'idle'
+        if reconcile and phase in self.SETUP_ACTIVE and not pending:
+            updated = record.get('updated_at')
+            if (isinstance(updated, (int, float)) and not isinstance(updated, bool)
+                    and time.time() - updated > 5 and service_idle):
+                phase = 'failed'
+        valid = bool(job and epoch and record.get('setup_epoch') == epoch and installed
+                     and record.get('installed_sha') == installed and not pending)
+        if not valid and phase not in self.SETUP_ACTIVE and phase != 'rollback_failed':
+            phase = 'idle'
+        acknowledged = bool(valid and service_idle and record.get('acknowledged') is True and phase in self.SETUP_FAILURE)
+        available = record.get('available_sha')
+        if not isinstance(available, str) or not re.fullmatch(r'[0-9a-f]{40}', available):
+            available = None
+        return dict(job_id=job, phase=phase, installed_sha=installed, available_sha=available,
+                    resolved=bool(valid and service_idle and (phase in ('unchanged', 'updated') or acknowledged)),
+                    can_continue=bool(valid and service_idle and phase in self.SETUP_FAILURE),
+                    acknowledged=acknowledged,
+                    error='Update did not complete successfully' if phase in self.SETUP_FAILURE + ('rollback_failed',) else None)
+
+    def enqueue_setup(self):
+        self.command(['systemctl', 'start', '--no-block', 'opikvm-update.service'], timeout=5)
+
+    def setup_status(self):
+        return self.setup_action('status')
+
+    def setup_check(self):
+        return self.setup_action('check')
+
+    def setup_continue(self, job_id):
+        if not isinstance(job_id, str) or not re.fullmatch(r'[0-9a-f]{32}', job_id):
+            raise Rejected('invalid setup job identity')
+        return self.setup_action('continue', job_id)
+
+    def setup_action(self, action, job_id=None):
+        c = self.config
+        c.state_dir.mkdir(parents=True, exist_ok=True)
+        self.owned(c.state_dir)
+        path = c.state_dir / 'update.lock'
+        if path.is_symlink():
+            raise Rejected('unsafe lock path')
+        queued_job = None
+        with path.open('a') as lock:
+            acquired = False
+            try:
+                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                acquired = True
+            except BlockingIOError:
+                pass
+            status = c.state_dir / 'status.json'
+            self.status = json.loads(status.read_text()) if status.exists() else {}
+            service_idle = acquired and self.setup_service_active() is False
+            view = self.setup_view(reconcile=acquired, service_idle=service_idle)
+            if not acquired:
+                if action == 'continue':
+                    raise Rejected('update operation is active')
+                view.update(resolved=False, can_continue=False, acknowledged=False)
+                return view
+            result = view
+            if action == 'continue':
+                if not view['can_continue'] or view['job_id'] != job_id:
+                    raise Rejected('update continuation is not available for this operation')
+                self.status.update(phase=view['phase'], acknowledged=True)
+                self.report(view['phase'])
+                result = self.setup_view(reconcile=True, service_idle=service_idle)
+            if action == 'check' and view['phase'] not in self.SETUP_ACTIVE and not self.setup_pending():
+                if not service_idle:
+                    raise Rejected('Unable to confirm updater is inactive with no pending job')
+                self.status = dict(job_id=uuid.uuid4().hex, phase='queued', setup_epoch=self.setup_epoch(),
+                                   installed_sha=self.setup_installed(), available_sha=None, acknowledged=False)
+                self.report('queued')
+                queued_job = self.status['job_id']
+                result = self.setup_view(reconcile=True, service_idle=service_idle)
+        # A newly started worker takes this same nonblocking flock. Start only
+        # after releasing it, otherwise the worker can exit busy before work starts.
+        if queued_job:
+            try:
+                self.enqueue_setup()
+            except Exception:
+                # A lost systemctl reply does not mean systemd rejected the job.
+                # Keep its identity queued; observational reconciliation requires
+                # both the start grace and a confirmed inactive/no-job service.
+                return self.setup_status()
+            return self.setup_status()
         return result
 
     def switch(self, release):
@@ -470,11 +621,26 @@ class Updater:
         lock_path = c.state_dir / "update.lock"
         if lock_path.is_symlink():
             raise Rejected("unsafe lock path")
-        with lock_path.open("a") as lock:
+        worker_path = c.state_dir / "worker.lock"
+        if worker_path.is_symlink():
+            raise Rejected("unsafe worker lock path")
+        with worker_path.open("a") as worker, lock_path.open("a") as lock:
             try:
-                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(worker.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 return "busy"
+            # Observers hold update.lock only during bounded observations. A
+            # scheduled worker must wait for them instead of discarding its job.
+            # The separate worker lock keeps real duplicate triggers immediate.
+            deadline = time.monotonic() + 30
+            while True:
+                try:
+                    fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        return "busy"
+                    time.sleep(0.05)
             status = c.state_dir / "status.json"
             if status.exists():
                 self.status = json.loads(status.read_text())
@@ -485,6 +651,10 @@ class Updater:
                     return self.report("rollback_failed", rollback_error="startup restore failed; recovery journal retained")
             if action == "finalize-bootstrap":
                 return self.finalize_bootstrap()
+            if self.status.get('phase') != 'queued' and not (c.state_dir / 'transaction.json').exists():
+                self.status = dict(job_id=uuid.uuid4().hex, setup_epoch=self.setup_epoch(),
+                                   installed_sha=self.setup_installed(), acknowledged=False)
+                self.report('checking', available_sha=None)
             return self.checked_run()
 
     def checked_run(self):
@@ -604,12 +774,25 @@ def main(argv=None):
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--recover", action="store_true", help="restore interrupted update before normal service startup")
     group.add_argument("--finalize-bootstrap", action="store_true", help="health-check and commit installer's initial SHA release")
+    group.add_argument('--setup-status', action='store_true', help='read public initial-update operation state')
+    group.add_argument('--setup-check', action='store_true', help='enqueue one fixed initial-update operation')
+    group.add_argument('--setup-continue', metavar='JOB_ID', help='acknowledge a completed healthy fallback')
     args = parser.parse_args(argv)
     if os.geteuid() != 0:
         print("updater requires root", file=sys.stderr)
         return 1
     try:
         config = load_config(status_gid=grp.getgrnam("opikvm").gr_gid)
+        if args.setup_status or args.setup_check or args.setup_continue is not None:
+            updater = Updater(config)
+            if args.setup_status:
+                result = updater.setup_status()
+            elif args.setup_check:
+                result = updater.setup_check()
+            else:
+                result = updater.setup_continue(args.setup_continue)
+            print(json.dumps(result, sort_keys=True))
+            return 0
         action = "recover" if args.recover else "finalize-bootstrap" if args.finalize_bootstrap else "update"
         result = Updater(config).run(action)
         print("opikvm update: " + result)

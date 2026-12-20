@@ -3,9 +3,11 @@ const $=id=>document.getElementById(id),screen=$("screen"),status=$("status");le
 let session = null, currentProof = "", refreshTimer, authEpoch = 0;
 let remoteAddress = "", remoteRevision = 0;
 let refreshingEpoch = null, refreshFlight = null;
-let setupState = null;
-const validSetup = value => Boolean(value && typeof value.complete === "boolean" &&
-  ["wifi", "tailscale", "verify", "ready"].includes(value.step) &&
+let setupState = null, updateAttemptEpoch = null, updateBusyEpoch = null;
+const validUpdate = u => Boolean(u && Object.hasOwn(updatePhases,u.phase) && (u.job_id === null || (typeof u.job_id === "string" && /^[a-f0-9]{32}$/.test(u.job_id))) && typeof u.resolved === "boolean" && typeof u.can_continue === "boolean" && typeof u.acknowledged === "boolean");
+const continuationAllowed = u => validUpdate(u) && /^[a-f0-9]{32}$/.test(u.job_id || "") && u.can_continue === true && !u.resolved && ["offline","rejected","failed","rolled_back"].includes(u.phase);
+const validSetup = value => Boolean(value && validUpdate(value.update) && typeof value.complete === "boolean" &&
+  ["wifi", "update", "tailscale", "verify", "ready"].includes(value.step) &&
   typeof value.wifi_ready === "boolean" && typeof value.tailscale_ready === "boolean" &&
   (value.complete ? value.step === "ready" : value.step !== "ready"));
 const renderSetup = value => {
@@ -19,14 +21,58 @@ const renderSetup = value => {
   const step = setupState?.step || "wifi";
   $(onboardingComplete ? "settingsWifiHost" : "wizardWifi").append($("wifiSection"));
   $(onboardingComplete ? "settingsTailscaleHost" : "wizardTailscale").append($("remoteSettings"));
+  $(onboardingComplete ? "remoteSettings" : "wizardVerify").append($("clientInstructions"));
+  $("clientInstructions").append($("remoteConnection"));
   $("wifiForm").hidden = false;
   $("remoteSettings").hidden = false;
   if (!onboardingComplete) { $("wifiSection").open = true; $("remoteSettings").open = true; }
-  ["Wifi", "Tailscale", "Verify"].forEach(name => $("wizard" + name).hidden = step !== name.toLowerCase());
+  ["Wifi", "Update", "Tailscale", "Verify"].forEach(name => $("wizard" + name).hidden = step !== name.toLowerCase());
   if (!onboardingComplete) { leaveControl(); $("video").removeAttribute("src"); }
   connectionUI();
 };
 
+const updatePhases = {idle:"Ожидание проверки",queued:"Проверка в очереди",checking:"Проверка обновлений",preparing:"Подготовка обновления",activating:"Установка обновления",recovering:"Восстановление рабочей версии",unchanged:"Обновлений нет",updated:"Обновление установлено",offline:"Нет связи с сервером обновлений",rejected:"Обновление отклонено",failed:"Обновление не удалось",rolled_back:"Восстановлена предыдущая рабочая версия",rollback_failed:"Восстановление не завершено"};
+const renderUpdate = value => {
+  $("setupUpdateStatus").textContent = (updatePhases[value?.phase] || "Статус обновления недоступен") + (value?.error ? " · " + String(value.error).slice(0,512) : "");
+  $("updateContinue").hidden = !continuationAllowed(value);
+  $("updateRetry").hidden = !["idle","offline","rejected","failed","rolled_back"].includes(value?.phase);
+};
+const checkSetupUpdate = async () => {
+  if (!normalSession() || setupState?.step !== "update" || updateBusyEpoch === authEpoch) return;
+  const epoch = authEpoch;
+  updateAttemptEpoch = epoch; updateBusyEpoch = epoch;
+  $("updateRetry").disabled = true;
+  try {
+    await post("/api/setup/update/check", {});
+    if (epoch !== authEpoch) return;
+    $("setupUpdateStatus").textContent = "Проверка запрошена. Ожидаем состояние устройства…";
+  } catch (error) {
+    if (epoch !== authEpoch) return;
+    $("setupUpdateStatus").textContent = "Не удалось запросить проверку: " + error.message + ". Повторите явно.";
+    $("updateRetry").hidden = false;
+  } finally {
+    if (epoch === authEpoch) { updateBusyEpoch = null; $("updateRetry").disabled = false; }
+  }
+};
+$("updateRetry").onclick = checkSetupUpdate;
+$("updateContinue").onclick = async () => {
+  if (!normalSession() || setupState?.step !== "update" || !continuationAllowed(setupState.update) || updateBusyEpoch === authEpoch) return;
+  const epoch = authEpoch, job = setupState.update.job_id;
+  updateBusyEpoch = epoch; $("updateContinue").disabled = true;
+  try {
+    const fresh = await api("/api/setup/update/status");
+    if (epoch !== authEpoch) return;
+    if (!continuationAllowed(fresh) || fresh.job_id !== job) throw new Error("Состояние изменилось. Дождитесь обновления страницы.");
+    await post("/api/setup/update/continue", {job_id:job});
+    if (epoch !== authEpoch) return;
+    await refresh();
+    if (epoch === authEpoch) await refresh();
+  } catch (error) {
+    if (epoch === authEpoch) $("setupUpdateStatus").textContent = error.message;
+  } finally {
+    if (epoch === authEpoch) { updateBusyEpoch = null; $("updateContinue").disabled = false; }
+  }
+};
 const boundedName = value => typeof value === "string" && value.trim() ? value.slice(0, 128) : "имя недоступно";
 const clearHeader = () => {
   $("headerNetworks").hidden = true;
@@ -64,6 +110,7 @@ const clearRemoteDashboard = () => {
   $("remoteDashboardLink").removeAttribute("href");
   $("remoteAddress").value = "";
   $("remoteDevice").textContent = "";
+  $("tlsStatus").textContent = "";
   $("copyRemoteAddress").disabled = true;
   $("remoteCopyResult").textContent = "";
 };
@@ -74,12 +121,19 @@ const renderRemote = (ts, hostname) => {
     url = new URL(ts.dashboard_url);
     if (url.href !== ts.dashboard_url || url.protocol !== "https:" || url.username || url.password || url.port || url.pathname !== "/" || url.search || url.hash) throw new Error();
     const parts = url.hostname.split(".");
-    const tailnetIP = parts.length === 4 && parts.every(p => /^\d{1,3}$/.test(p) && Number(p) <= 255) && Number(parts[0]) === 100 && Number(parts[1]) >= 64 && Number(parts[1]) <= 127;
     const magicDNS = url.hostname.length <= 253 && url.hostname.endsWith(".ts.net") && parts.every(p => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(p));
     const ownDNS = typeof ts.dns_name === "string" ? ts.dns_name.toLowerCase().replace(/\.$/, "") : "";
-    const ownIPs = [...(Array.isArray(ts.ips) ? ts.ips : []), ...(Array.isArray(ts.own_ips) ? ts.own_ips : [])];
-    if (!((tailnetIP && ownIPs.includes(url.hostname)) || (magicDNS && ownDNS === url.hostname))) throw new Error();
-  } catch { clearRemoteDashboard(); return; }
+    const tls = ts.tls;
+    if (!(magicDNS && ownDNS === url.hostname && tls?.ready === true && tls.phase === "ready" &&
+        tls.domain === ownDNS && Number.isSafeInteger(tls.expires_at) && tls.expires_at > Date.now() / 1000)) throw new Error();
+  } catch {
+    clearRemoteDashboard();
+    $("tlsStatus").textContent = ts?.tls?.phase === "failed" ? "Доверенный HTTPS пока недоступен. Подготовка не удалась; локальный доступ сохранён." :
+      ts?.tls?.error === "expired" ? "Срок HTTPS-сертификата истёк. Ожидаем продление; локальный доступ сохранён." :
+      "Подготовка доверенного HTTPS… Ожидаем подтверждение устройства. Локальный доступ сохранён.";
+    return;
+  }
+  $("tlsStatus").textContent = "Доверенный HTTPS готов для полного имени этой Orange Pi.";
   if (remoteAddress !== url.href) { remoteRevision++; $("remoteCopyResult").textContent = ""; }
   remoteAddress = url.href;
   $("remoteConnection").hidden = false;
@@ -109,7 +163,7 @@ const showLogin = () => {
 const api = async (url, options = {}) => {
   if (!url.startsWith("/api/auth/") && !normalSession()) throw new Error("Войдите в панель");
   if (!url.startsWith("/api/auth/") && !onboardingComplete &&
-      !["/api/status", "/api/setup/status", "/api/setup/verify", "/api/network/scan", "/api/network/connect", "/api/network/transaction", "/api/tailscale/status", "/api/tailscale/login", "/api/tailscale/key"].includes(url)) throw new Error("Сначала проверьте подключение устройства");
+      !["/api/status", "/api/setup/status", "/api/setup/verify", "/api/setup/update/status", "/api/setup/update/check", "/api/setup/update/continue", "/api/network/scan", "/api/network/connect", "/api/network/transaction", "/api/tailscale/status", "/api/tailscale/login", "/api/tailscale/key"].includes(url)) throw new Error("Сначала проверьте подключение устройства");
   const epoch = authEpoch;
   const response = await fetch(url, {cache: "no-store", credentials: "same-origin", ...options,
     headers: {"Content-Type": "application/json", ...(options.method && options.method !== "GET" && url !== "/api/auth/login" && session?.csrf_token ? {"X-CSRF-Token": session.csrf_token} : {}), ...(options.headers || {})}});
@@ -126,6 +180,22 @@ const api = async (url, options = {}) => {
   return data;
 };
 const send=m=>{if(socket?.readyState===WebSocket.OPEN){socket.send(JSON.stringify(m));return true}status.textContent="Нет канала управления";status.className="bad";return false};
+let pendingMotion = null, motionTimer;
+const flushMotion = (motion = pendingMotion) => {
+  if (!motion || pendingMotion !== motion) return;
+  pendingMotion = null;
+  clearTimeout(motionTimer);
+  if (socket !== motion.channel || authEpoch !== motion.epoch || document.pointerLockElement !== screen) return;
+  send({type:"mouse", dx:motion.dx, dy:motion.dy, wheel:0, buttons});
+};
+const queueMotion = (dx, dy) => {
+  if (socket?.readyState !== WebSocket.OPEN) return;
+  if (!pendingMotion) {
+    const motion = pendingMotion = {dx:0, dy:0, channel:socket, epoch:authEpoch};
+    motionTimer = setTimeout(() => flushMotion(motion), 4);
+  }
+  pendingMotion.dx += dx; pendingMotion.dy += dy;
+};
 const connectionUI = () => {
   const active = Boolean(socket && socket.readyState < 2);
   $("capture").textContent = active ? "Отключиться" : "Подключиться";
@@ -152,6 +222,18 @@ const connect = () => {
   };
 };
 const mark=(id,label,ok)=>{const e=$(id);e.textContent=`${label}: ${ok?"готово":"нет"}`;e.className=ok?"ok":"bad"};
+let videoReady = false;
+const syncVideoStream = () => {
+  if (videoReady && onboardingComplete && !document.hidden && !$("setupPanel").classList.contains("active")) {
+    if (!$("video").src) $("video").src = "/stream.mjpeg";
+  } else {
+    $("video").removeAttribute("src");
+  }
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) leaveControl();
+  syncVideoStream();
+});
 const renderStatus=v=>{const grid=$("statusGrid");grid.replaceChildren();Object.entries(v).forEach(([k,x])=>{const card=document.createElement("div"),strong=document.createElement("strong"),span=document.createElement("span");card.className="card";strong.textContent=k;span.textContent=typeof x==="boolean"?(x?"готово":"нет"):String(x||"нет");card.append(strong,span);grid.append(card)})};
 let fieldsInitialized = false;
 const renderTransaction = data => {
@@ -167,6 +249,15 @@ const refreshOnce = async () => {
     const s = await api("/api/status");
     if (epoch !== authEpoch || !normalSession()) return;
     renderSetup(s?.setup);
+    if (setupState?.step === "update") {
+      const update = await api("/api/setup/update/status");
+      if (epoch !== authEpoch) return;
+      if (!validUpdate(update)) throw new Error("Статус обновления недоступен");
+      setupState = {...setupState, update};
+      renderUpdate(update);
+      if (setupState.wifi_ready && setupState.update?.phase === "idle" && updateAttemptEpoch !== epoch) await checkSetupUpdate();
+      if (epoch !== authEpoch) return;
+    }
     renderHeader(s?.network, s?.tailscale);
     renderRemote(s?.tailscale, s?.hostname);
     $("wizardNetwork").textContent = setupState?.wifi_ready ? `Wi‑Fi сохранён: ${typeof s.network?.ssid === "string" && s.network.ssid.trim() ? s.network.ssid.slice(0, 128) : "имя недоступно"} · ${(Array.isArray(s.network?.addresses) ? s.network.addresses : []).join(", ")}` : "Выберите Wi‑Fi и введите пароль сети, не пароль панели.";
@@ -178,8 +269,10 @@ const refreshOnce = async () => {
     catch (error) { /* No previous transaction or offline; keep last known result. */ }
     if (epoch !== authEpoch) return;
     const ts = s.tailscale || {};
+    $("wifiReconnect").textContent = [typeof s.network?.management_url === "string" ? s.network.management_url.slice(0,512) : "", typeof s.network?.mdns_name === "string" ? s.network.mdns_name.slice(0,253) : ""].filter(Boolean).join(" · ") || "После переключения откройте фактический адрес платы в выбранной сети. Если адрес неизвестен и подключение не удалось, вернитесь к резервной точке доступа.";
+    $("tailscaleRetry").hidden = !["failed","expired"].includes(ts.login_state);
     $("tailscaleStatus").textContent = [ts.connected ? "Подключён" : (ts.state || "Недоступен"), ts.dns_name, ...(ts.ips || []), ts.error].filter(Boolean).join(" · ");
-    $("tailscaleSummary").textContent = ts.connected ? "Подключён" : "Не подключён";
+    $("tailscaleSummary").textContent = ts.connected === true && ts.state === "Running" && remoteAddress ? "Подключён" : ts.connected === true ? "Ожидаем собственный адрес Orange Pi" : "Не подключён";
     if (!onboardingComplete) return;
     ["remoteSettings", "deviceSettings", "videoSettings", "updateSettings", "backToScreen", "wifiForm", "advancedSettings", "screenAdvanced"].forEach(id => $(id).hidden = false);
     ["capture", "fullscreen"].forEach(id => $(id).disabled = false);
@@ -204,11 +297,8 @@ const refreshOnce = async () => {
     }
     $("captureNotice").hidden = Boolean(s.video && s.video_service && onboardingComplete && !streamFailed);
     $("captureNotice").textContent = !onboardingComplete ? "Завершите настройку, чтобы открыть экран." : !s.video ? "Нет изображения. Подключите устройство захвата HDMI." : "Не удалось получить изображение. Проверьте подключение HDMI.";
-    if (s.video && s.video_service && onboardingComplete) {
-      if (!$("video").src) $("video").src = "/stream.mjpeg";
-    } else {
-      $("video").removeAttribute("src");
-    }
+    videoReady = Boolean(s.video && s.video_service);
+    syncVideoStream();
     if (!fieldsInitialized) {
       $("settingsHostname").value = s.hostname || "orangepi-kvm";
       $("videoSize").value = s.video_settings?.size || "1280x720";
@@ -244,7 +334,7 @@ const refresh = () => {
   refreshFlight = flight;
   return flight.promise;
 };
-const release=()=>{buttons=0;if(socket?.readyState===WebSocket.OPEN)send({type:"release"})};
+const release=()=>{pendingMotion=null;clearTimeout(motionTimer);buttons=0;if(socket?.readyState===WebSocket.OPEN)send({type:"release"})};
 const capture = () => {
   if (!onboardingComplete) return;
   if (!socket || socket.readyState > WebSocket.OPEN) connect();
@@ -292,12 +382,12 @@ $("cad").onclick = () => {
   };
 };
 $("release").onclick=leaveControl;$("fullscreen").onclick=async()=>{if (!onboardingComplete) return; return document.fullscreenElement?document.exitFullscreen():screen.requestFullscreen();};
-document.onpointerlockchange=()=>{document.body.classList.toggle("pointer-locked",document.pointerLockElement===screen);if(document.pointerLockElement!==screen)leaveControl()};document.onfullscreenchange=()=>{if(!document.fullscreenElement)leaveControl()};document.onmousemove=e=>{if(document.pointerLockElement===screen&&(e.movementX||e.movementY))send({type:"mouse",dx:e.movementX,dy:e.movementY,wheel:0,buttons})};
-document.onmousedown=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();buttons|=e.button===0?1:e.button===2?2:e.button===1?4:0;send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.onmouseup=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();buttons&=~(e.button===0?1:e.button===2?2:e.button===1?4:0);send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.addEventListener("wheel",e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();send({type:"mouse",dx:0,dy:0,wheel:Math.sign(e.deltaY),buttons})},{passive:false});document.oncontextmenu=e=>{if(document.pointerLockElement===screen)e.preventDefault()};document.onkeydown=e=>{if(document.pointerLockElement===screen){e.preventDefault();if(!e.repeat)send({type:"key",code:e.code,down:true})}};document.onkeyup=e=>{if(document.pointerLockElement===screen){e.preventDefault();send({type:"key",code:e.code,down:false})}};window.onblur=leaveControl;window.onbeforeunload=release;
+document.onpointerlockchange=()=>{document.body.classList.toggle("pointer-locked",document.pointerLockElement===screen);if(document.pointerLockElement!==screen)leaveControl()};document.onfullscreenchange=()=>{if(!document.fullscreenElement)leaveControl()};document.onmousemove=e=>{if(document.pointerLockElement===screen&&(e.movementX||e.movementY))queueMotion(e.movementX,e.movementY)};
+document.onmousedown=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();flushMotion();buttons|=e.button===0?1:e.button===2?2:e.button===1?4:0;send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.onmouseup=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();flushMotion();buttons&=~(e.button===0?1:e.button===2?2:e.button===1?4:0);send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.addEventListener("wheel",e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();flushMotion();send({type:"mouse",dx:0,dy:0,wheel:Math.sign(e.deltaY),buttons})},{passive:false});document.oncontextmenu=e=>{if(document.pointerLockElement===screen)e.preventDefault()};document.onkeydown=e=>{if(document.pointerLockElement===screen){e.preventDefault();if(!e.repeat){flushMotion();send({type:"key",code:e.code,down:true})}}};document.onkeyup=e=>{if(document.pointerLockElement===screen){e.preventDefault();flushMotion();send({type:"key",code:e.code,down:false})}};window.onblur=leaveControl;window.onbeforeunload=release;
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{if (!onboardingComplete) return; leaveControl();document.querySelectorAll(".tab,.panel").forEach(e=>e.classList.remove("active"));t.classList.add("active");$(t.dataset.panel).classList.add("active");
   const settings = t.dataset.panel !== "kvmPanel";
   $("capture").hidden = settings || !onboardingComplete; $("fullscreen").hidden = settings || !onboardingComplete;
-  document.querySelector('[data-panel="setupPanel"]').hidden = settings});
+  document.querySelector('[data-panel="setupPanel"]').hidden = settings; syncVideoStream()});
 const scan = async () => {
   if (!normalSession()) return;
   const epoch = authEpoch;
@@ -404,7 +494,7 @@ settingForm("wifiForm", "wifiResult", "/api/network/connect", () => ({
 settingForm("tailscaleKeyForm", "tailscaleResult", "/api/tailscale/key", () => ({
   auth_key: $("tailscaleKey").value
 }), ["tailscaleKey"], "Запрос Tailscale принят. Состояние обновляется независимо от локального доступа.");
-$("tailscaleLogin").onclick = async () => {
+const tailscaleLogin = async (retry = false) => {
   if (!normalSession() || (!onboardingComplete && setupState?.step !== "tailscale")) return;
   const epoch = authEpoch;
   const button = $("tailscaleLogin"), link = $("tailscaleUrl"), out = $("tailscaleResult");
@@ -412,7 +502,7 @@ $("tailscaleLogin").onclick = async () => {
   button.disabled = true; link.hidden = true; link.removeAttribute("href");
   out.textContent = "Ожидание ссылки Tailscale…";
   try {
-    const data = await post("/api/tailscale/login", {});
+    const data = await post("/api/tailscale/login", retry ? {retry:true} : {});
     if (epoch !== authEpoch) return;
     const url = new URL(data.url);
     if (url.protocol !== "https:" || url.hostname !== "login.tailscale.com" || url.username || url.password || url.port) {
@@ -427,6 +517,8 @@ $("tailscaleLogin").onclick = async () => {
     if (epoch === authEpoch) button.disabled = false;
   }
 };
+$("tailscaleLogin").onclick = () => tailscaleLogin();
+$("tailscaleRetry").onclick = () => { if (!$("tailscaleRetry").hidden) return tailscaleLogin(true); };
 $("videoForm").onsubmit = async event => {
   event.preventDefault();
   const epoch = authEpoch;

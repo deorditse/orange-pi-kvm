@@ -1,0 +1,19 @@
+{
+  "scope":"New provider/SDP source tests; no API/runtime/installation acceptance",
+  "native_parent_command":"TMPDIR=/home/orangepi/.cache/opikvm-dev/test-tmp PYTHONPATH=src:tests .venv/bin/python -B -W error::ResourceWarning -m unittest -q test_media_provider test_media_sdp test_video_worker test_video test_media_feed test_media_policy",
+  "native_parent_result":{"tests":61,"failed":0,"errors":0,"skipped":0,"seconds":6.574},
+  "source_hashes":{
+    "src/opikvm/media_provider.py":"fd48210fef9dab00747e3880ced5be5432b616dc3bf67bc1c7e2e595eea38f32",
+    "tests/test_media_provider.py":"78546d2e9e9a88752be97e1867e682bca6050ebd6f523e59c9f93eadbf811437",
+    "src/opikvm/media_sdp.py":"37a9c69eb6ae9973d9885cc45f2863c29711b497f366625a633740acd0529366",
+    "tests/test_media_sdp.py":"21977c12fae8aaba2d24b4c037edf88e9283c1d23b00463c30cd12f0ebefda88"
+  },
+  "actual_saved_wire_records":{"validated_with_real_adapter_session_parser":4,"local":"host/udp/100.88.127.40/18189","remote":"prflx/udp/100.119.81.83/62385","actual_saved_successful_kick_body":{"status":"ok"}},
+  "api":"MediaMTXProvider.offer/patch/delete/get/list/kick with opaque owned Location; validate_offer/validate_ice_fragment with server-held IceBinding",
+  "limits":"Numeric loopback fixed origins; bounded time/bytes/concurrency; no redirects/proxy environment. SDP single constrained H264 only, untrusted DNS/private candidates stripped or refused, no authorization inferred.",
+  "pending_reviews":["deleg_2983a414 lifecycle worker","deleg_35ab2e4f six adapter/SDP/prflx source/test files"],
+  "actual_browser_interop_pending":"deleg_e9cf7c8f, cache-only fixture, no source mutations",
+  "full_suite_attempt":{"run":"/home/orangepi/.cache/opikvm-dev/low-latency-verification/da813b49ec2c-20261214T155335Z","result":"Incomplete: foreground SSH call hit300seconds. Parent identified and terminated only owned runner197279 via exact owned-log FD binding. This is not a full pass or a proven product hang.","last_reported_case":"test_provisioning.TransactionTests.test_two_first_login_claimants_have_exactly_one_atomic_winner","isolated_case_result":"Passed1testin3.945seconds with12second faulthandler deadline; no source fix inferred from the timeout"},
+  "full_suite_followup":{"process_session":"proc_38a21254e067","type":"Tracked background, notify on completion, per-case duration and30second non-exiting stack diagnostic, full source manifest before/after","result":"pending"},
+  "no_commit_push_deploy_claim":true
+}

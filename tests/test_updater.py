@@ -72,6 +72,12 @@ def engine(a):
     from opikvm.updater import Config, Updater
 
     class FixtureUpdater(Updater):
+        def setup_epoch(self):
+            return 'fixture-boot-network'
+
+        def setup_service_active(self):
+            return False
+
         def command(self, args, timeout=None):
             if str(args[0]).endswith('/.venv/bin/python'):
                 from test_rollback_previous_credentials import fixture_migration_command

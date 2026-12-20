@@ -1,0 +1,120 @@
+{
+  "passed": false,
+  "owned_all_pids": [
+    186173,
+    186175,
+    186177,
+    186179,
+    186193,
+    186195,
+    186197,
+    186199,
+    186206
+  ],
+  "owned_unix_listeners_after_cleanup": [],
+  "python": "3.9.2 (default, May 14 2026, 03:00:00) \n[GCC 10.2.1 20210110]",
+  "before": {
+    "src/opikvm/video_worker.py": "c17924d0c4017f1629b97b7b8b5a2d64ce5fd2ee5caa0539849f5b8dd5e4035b",
+    "tests/test_video_worker.py": "b914ac5afbb67a7501afa31492e7c0de4a66f60012912fcfe084e5c75e1c6a9a"
+  },
+  "after": {
+    "src/opikvm/video_worker.py": "c17924d0c4017f1629b97b7b8b5a2d64ce5fd2ee5caa0539849f5b8dd5e4035b",
+    "tests/test_video_worker.py": "b914ac5afbb67a7501afa31492e7c0de4a66f60012912fcfe084e5c75e1c6a9a"
+  },
+  "results": [
+    {
+      "name": "repeated_cancellation_during_spawn",
+      "passed": false,
+      "error": "AssertionError: two cancellations while create_subprocess_exec return is delayed leave owned process alive: pid=186173"
+    },
+    {
+      "name": "late_accepted_callback_after_shutdown",
+      "passed": false,
+      "error": "AssertionError: accepted callback delivered after run shutdown admits 1 consumer with no producer and no shutdown owner"
+    },
+    {
+      "name": "run_shutdown_single_cancellation_during_spawn",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "run_shutdown_repeated_cancellation_during_spawn",
+      "passed": false,
+      "error": "AssertionError: run double cancellation interrupts cleanup: {\"child_alive\": true, \"clients\": 1, \"socket_exists\": true}"
+    },
+    {
+      "name": "eof_backoff",
+      "passed": true,
+      "detail": {
+        "capture_processes_created": 1
+      }
+    },
+    {
+      "name": "halfclose",
+      "passed": true,
+      "detail": {
+        "capture_processes_created": 1
+      }
+    },
+    {
+      "name": "slow",
+      "passed": true,
+      "detail": {
+        "capture_processes_created": 1
+      }
+    },
+    {
+      "name": "rapid",
+      "passed": true,
+      "detail": {
+        "capture_processes_created": 1
+      }
+    },
+    {
+      "name": "socket_symlink",
+      "passed": true,
+      "detail": {
+        "refused": "RuntimeError"
+      }
+    },
+    {
+      "name": "lock_symlink",
+      "passed": true,
+      "detail": {
+        "refused": "OSError"
+      }
+    },
+    {
+      "name": "unexpected_socket_file",
+      "passed": true,
+      "detail": {
+        "refused": "RuntimeError"
+      }
+    },
+    {
+      "name": "lock_directory",
+      "passed": true,
+      "detail": {
+        "refused": "IsADirectoryError"
+      }
+    },
+    {
+      "name": "stale_socket",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "active_socket_without_lock",
+      "passed": false,
+      "error": "AssertionError: existing live Unix listener without cooperative lock is unlinked and replaced"
+    },
+    {
+      "name": "leader_exits_before_resistant_child",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "owned_live_pids_after_cleanup": [],
+  "source_modified": false,
+  "scope": "Video-worker lifecycle only; disposable Python capture replacements and private Unix sockets; no devices/services/network/credentials/provider inspection"
+}

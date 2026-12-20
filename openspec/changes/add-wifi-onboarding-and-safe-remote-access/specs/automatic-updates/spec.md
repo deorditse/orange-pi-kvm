@@ -53,3 +53,24 @@ The authenticated settings page SHALL report installed and available revision, l
 #### Scenario: Operator checks settings
 - **WHEN** an authenticated operator opens the software section
 - **THEN** actual persisted updater state is shown and an offline check is distinguished from a successful no-update check
+
+### Requirement: Visible and resumable initial update stage
+After usable Wi-Fi the initial wizard SHALL resolve the application-update stage before proceeding to Tailscale. It SHALL observe or enqueue the existing root-controlled updater, coalesce duplicate requests and display actual checking, preparation, activation, success, failure and rollback states. It SHALL NOT manufacture percentages or label an offline/failed check as an up-to-date result. No OS image flashing, SD-card reformat, OS package upgrade or routine reboot is included.
+
+#### Scenario: New compatible revision during initial setup
+- **WHEN** a compatible newer trusted main revision is available after Wi-Fi enrollment
+- **THEN** it is staged and activated automatically, the page explains that software is being updated and may temporarily reconnect, and only authoritative successful activation advances the update result
+- **AND** credentials, Wi-Fi, Tailscale identity and TLS keys are preserved
+
+#### Scenario: Resume after application restart
+- **WHEN** update activation restarts the web process or a browser reloads
+- **THEN** the wizard retrieves persisted progress/result for the same update operation and installed revision, resumes without password/Wi-Fi resubmission, and does not reinstall the same revision in a loop
+
+#### Scenario: Check unavailable or healthy rollback
+- **WHEN** the bounded update attempt has failed, is offline, rejects an incompatible candidate, or has restored a verified healthy previous release
+- **THEN** the page shows the real result and offers retry or explicit continuation on the current version without claiming it is latest
+- **AND** the server binds any continuation acknowledgement to that completed operation and installed revision; an active install, pending recovery journal or failed rollback cannot be bypassed by acknowledgement or client flags
+
+#### Scenario: Updated state belongs to another operation
+- **WHEN** a client sends an old success/acknowledgement or reads stale progress after a network/setup generation changed
+- **THEN** it cannot resolve the current update stage; fresh authoritative operation state is required and an unchanged revision never causes a redundant restart

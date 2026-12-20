@@ -15,11 +15,23 @@ command=${1:-}
 # Enforce the credential state in the privileged boundary as well as HTTP.
 # provision/complete-state perform their own locked current-proof checks.
 case "$command" in
-  restart|reboot|hostname|transaction-status|transaction-latest|wifi-connect|setup-mode|tailscale-key|tailscale-login|tailscale-interactive|tailscale-login-url|video)
+  restart|reboot|hostname|transaction-status|transaction-latest|wifi-connect|setup-mode|tailscale-key|tailscale-login|tailscale-login-retry|tailscale-interactive|tailscale-login-url|setup-update-status|setup-update-check|setup-update-continue|video)
     env PYTHONPATH=/opt/orange-pi-kvm/src KVM_STATE_PATH=/etc/opikvm/state.json /opt/orange-pi-kvm/.venv/bin/python -m opikvm.state_cli require-configured
     ;;
 esac
 case "$command" in
+  setup-update-status)
+    [[ $# -eq 1 ]] || fail 'Unexpected arguments'
+    exec /usr/local/sbin/opikvm-update --setup-status
+    ;;
+  setup-update-check)
+    [[ $# -eq 1 ]] || fail 'Unexpected arguments'
+    exec /usr/local/sbin/opikvm-update --setup-check
+    ;;
+  setup-update-continue)
+    [[ $# -eq 2 && ${2:-} =~ ^[0-9a-f]{32}$ ]] || fail 'Invalid update operation identity'
+    exec /usr/local/sbin/opikvm-update --setup-continue "$2"
+    ;;
   restart)
     service=${2:-}
     case "$service" in opikvm|opikvm-video|opikvm-network|opikvm-tailscale|opikvm-gadget) ;; *) fail 'Service is not allowed' ;; esac
@@ -68,24 +80,19 @@ case "$command" in
     rm -f "$keyfile"; trap - EXIT
     ;;
   tailscale-login)
-    rm -f /etc/opikvm/tailscale-login-url
-    set +e
-    output=$(timeout 10 tailscale up --accept-dns=true 2>&1)
-    set -e
-    url=$(printf '%s\n' "$output" | sed -nE 's#.*(https://login\.tailscale\.com/[^[:space:]]+).*#\1#p' | head -n1)
-    [[ -n $url ]] || fail 'Tailscale did not provide an authorization URL'
-    urlfile=$(mktemp /etc/opikvm/.tsurl.XXXXXX)
-    printf '%s\n' "$url" >"$urlfile"
-    chown root:opikvm "$urlfile"; chmod 0640 "$urlfile"
-    mv "$urlfile" /etc/opikvm/tailscale-login-url
-    printf '%s\n' "$url"
+    [[ $# -eq 1 ]] || fail 'Unexpected arguments'
+    exec /usr/bin/python3 -I /opt/orange-pi-kvm/src/opikvm/tailscale_enrollment.py login
+    ;;
+  tailscale-login-retry)
+    [[ $# -eq 1 ]] || fail 'Unexpected arguments'
+    exec /usr/bin/python3 -I /opt/orange-pi-kvm/src/opikvm/tailscale_enrollment.py retry
     ;;
   tailscale-interactive)
     fail 'Radio-switching enrollment retired; use tailscale-login on the active network'
     ;;
   tailscale-login-url)
-    [[ -r /etc/opikvm/tailscale-login-url ]] || fail 'Authorization URL is not ready'
-    cat /etc/opikvm/tailscale-login-url
+    [[ $# -eq 1 ]] || fail 'Unexpected arguments'
+    exec /usr/bin/python3 -I /opt/orange-pi-kvm/src/opikvm/tailscale_enrollment.py url
     ;;
   video)
     size=${2:-}; fps=${3:-}; quality=${4:-}

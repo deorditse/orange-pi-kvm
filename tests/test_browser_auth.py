@@ -6,7 +6,8 @@ from unittest.mock import patch, Mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 import test_app
 basic = test_app.basic
-from opikvm import app as api
+from opikvm import app as composition
+from opikvm.api import runtime, access, common, control
 from opikvm.sessions import SessionStore, LoginLimiter, COOKIE_NAME
 
 
@@ -14,8 +15,8 @@ class BrowserAuthTests(unittest.TestCase):
     make_client = test_app.AppAuthenticationTests.make_client
 
     def setUp(self):
-        api.verified_generation = None
-        self.addCleanup(setattr, api, 'verified_generation', None)
+        runtime.verified_generation = None
+        self.addCleanup(setattr, runtime, 'verified_generation', None)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         from opikvm.state import ApplianceStateStore
@@ -23,11 +24,11 @@ class BrowserAuthTests(unittest.TestCase):
         self.store.ensure()
         for name, value in [('state_store', self.store), ('sessions', SessionStore()),
                             ('login_limiter', LoginLimiter())]:
-            patcher = patch.object(api, name, value, create=True)
+            patcher = patch.object(runtime, name, value, create=True)
             patcher.start()
             self.addCleanup(patcher.stop)
         self.client = self.make_client('192.168.0.20', 'https://testserver')
-        self.scope_patch = patch.object(api, '_transport_scope', return_value='https', create=True)
+        self.scope_patch = patch.object(access, '_transport_scope', return_value='https', create=True)
         self.scope_patch.start()
         self.addCleanup(self.scope_patch.stop)
 
@@ -36,11 +37,11 @@ class BrowserAuthTests(unittest.TestCase):
                                            json={'username': 'admin', 'password': '12345678'})
 
     def assert_connection_setup_required(self):
-        self.assertIsNone(api.verified_generation)
+        self.assertIsNone(runtime.verified_generation)
         self.assertEqual(self.client.get('/api/settings').status_code, 403)
-        with patch.object(api.network, 'status', return_value={'mode': 'setup'}), \
-                patch.object(api.network, 'lan_ready', return_value=False), \
-                patch.object(api.tailscale, 'status', return_value={'connected': False}):
+        with patch.object(runtime.network, 'status', return_value={'mode': 'setup'}), \
+                patch.object(runtime.network, 'lan_ready', return_value=False), \
+                patch.object(runtime.tailscale, 'status', return_value={'connected': False}):
             response = self.client.get('/api/setup/status')
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.json()['setup']['complete'])
@@ -62,7 +63,7 @@ class BrowserAuthTests(unittest.TestCase):
     def test_explicit_basic_uses_same_state_and_cookie_never_falls_back(self):
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
         # Verify only the initial generation; rotations below must invalidate it.
-        api.verified_generation = api._generation(self.store.load())
+        runtime.verified_generation = access._generation(self.store.load())
         headers = {'Authorization': basic('admin', 'normal-test-password')}
         self.assertEqual(self.client.get('/api/settings', headers=headers).status_code, 200)
         self.client.cookies.set(COOKIE_NAME, 'invalid-test-cookie')
@@ -78,7 +79,7 @@ class BrowserAuthTests(unittest.TestCase):
         from starlette.requests import Request
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
         # Verify only the initial generation; rotations below must invalidate it.
-        api.verified_generation = api._generation(self.store.load())
+        runtime.verified_generation = access._generation(self.store.load())
         self.client.post('/api/auth/login', headers={'Origin': 'https://testserver'},
                          json={'username': 'admin', 'password': 'normal-test-password'})
         token = self.client.cookies.get(COOKIE_NAME)
@@ -89,10 +90,10 @@ class BrowserAuthTests(unittest.TestCase):
             yield b'first'
             yield b'second'
         async def check():
-            with patch.object(api.video, 'frames', frames):
-                response = await api.stream(request)
+            with patch.object(runtime.video, 'frames', frames):
+                response = await control.stream(request)
                 self.assertEqual(await response.body_iterator.__anext__(), b'first')
-                api.sessions.revoke_all()
+                runtime.sessions.revoke_all()
                 with self.assertRaises(StopAsyncIteration):
                     await response.body_iterator.__anext__()
         asyncio.run(check())
@@ -104,17 +105,17 @@ class BrowserAuthTests(unittest.TestCase):
             with self.subTest(cookie_mode=cookie_mode):
                 self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
                 # Verify only the initial generation; rotations below must invalidate it.
-                api.verified_generation = api._generation(self.store.load())
+                runtime.verified_generation = access._generation(self.store.load())
                 headers = [(b'host', b'testserver')]
                 if cookie_mode:
-                    token, _ = api.sessions.create('admin', api._generation(self.store.load()), False, 'https')
+                    token, _ = runtime.sessions.create('admin', access._generation(self.store.load()), False, 'https')
                     headers.append((b'cookie', (COOKIE_NAME + '=' + token).encode()))
                 else:
                     headers.append((b'authorization', basic('admin', 'normal-test-password').encode()))
                 request = Request({'type': 'http', 'method': 'GET', 'scheme': 'https', 'path': '/stream.mjpeg',
                                    'query_string': b'', 'headers': headers,
                                    'client': ('192.168.0.20', 12345), 'server': ('testserver', 443)})
-                original_require = api.require
+                original_require = access.require
                 def rotate_after_authentication(request, **kwargs):
                     admitted = original_require(request, **kwargs)
                     self.store.complete_onboarding('admin', 'other-test-password', 'kvm-one')
@@ -122,8 +123,8 @@ class BrowserAuthTests(unittest.TestCase):
                 async def frames():
                     yield b'forbidden-frame'
                 async def check():
-                    with patch.object(api, 'require', side_effect=rotate_after_authentication), patch.object(api.video, 'frames', frames):
-                        response = await api.stream(request)
+                    with patch.object(access, 'require', side_effect=rotate_after_authentication), patch.object(runtime.video, 'frames', frames):
+                        response = await control.stream(request)
                         self.assertEqual([frame async for frame in response.body_iterator], [])
                 asyncio.run(check())
 
@@ -131,13 +132,13 @@ class BrowserAuthTests(unittest.TestCase):
         from starlette.websockets import WebSocketDisconnect
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
         # Verify only the initial generation; rotations below must invalidate it.
-        api.verified_generation = api._generation(self.store.load())
-        original_require = api.auth.require_websocket
+        runtime.verified_generation = access._generation(self.store.load())
+        original_require = runtime.auth.require_websocket
         async def rotate_after_authentication(websocket):
             admitted = await original_require(websocket)
             self.store.complete_onboarding('admin', 'other-test-password', 'kvm-one')
             return admitted
-        with patch.object(api.auth, 'require_websocket', side_effect=rotate_after_authentication), patch.object(api, 'hid') as hid:
+        with patch.object(runtime.auth, 'require_websocket', side_effect=rotate_after_authentication), patch.object(runtime, 'hid') as hid:
             with self.client.websocket_connect('wss://testserver/ws/input', headers={
                     'Origin': 'https://testserver', 'Authorization': basic('admin', 'normal-test-password')}) as ws:
                 ws.send_json({'type': 'cad'})
@@ -152,7 +153,7 @@ class BrowserAuthTests(unittest.TestCase):
         with patch.object(self.store, 'authenticate', side_effect=concurrent_rotation):
             response = self.login()
         self.assertEqual(response.status_code, 409)
-        self.assertEqual(len(api.sessions.entries), 0)
+        self.assertEqual(len(runtime.sessions.entries), 0)
 
     def test_password_save_does_not_mint_session_for_an_unrelated_later_replacement(self):
         from opikvm.provisioning import Provisioner
@@ -162,27 +163,27 @@ class BrowserAuthTests(unittest.TestCase):
             result = service.submit(payload)
             self.store.complete_onboarding('admin', 'other-test-password', 'orangepi-kvm')
             return result
-        with patch.object(api.helper, 'provision', side_effect=concurrent_rotation):
+        with patch.object(runtime.helper, 'provision', side_effect=concurrent_rotation):
             response = self.client.post('/api/auth/password', headers={'Origin': 'https://testserver', 'X-CSRF-Token': csrf},
                 json={'password': 'replacement-test-password', 'password_confirmation': 'replacement-test-password', 'current_password': '12345678'})
         self.assertEqual(response.status_code, 409)
-        self.assertEqual(len(api.sessions.entries), 0)
+        self.assertEqual(len(runtime.sessions.entries), 0)
 
     def test_cookie_settings_uses_principal_and_replacement_revokes_sessions(self):
         from opikvm.provisioning import Provisioner
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
         # Verify only the initial generation; rotations below must invalidate it.
-        api.verified_generation = api._generation(self.store.load())
+        runtime.verified_generation = access._generation(self.store.load())
         response = self.client.post('/api/auth/login', headers={'Origin': 'https://testserver'},
                                     json={'username': 'admin', 'password': 'normal-test-password'})
         csrf = response.json()['csrf_token']
         service = Provisioner(self.store, runner=lambda *a, **k: self.fail('No hostname change'))
-        with patch.object(api.helper, 'provision', side_effect=service.submit) as helper, patch.object(api, 'hid') as hid:
+        with patch.object(runtime.helper, 'provision', side_effect=service.submit) as helper, patch.object(runtime, 'hid') as hid:
             response = self.client.post('/api/settings', headers={'Origin': 'https://testserver', 'X-CSRF-Token': csrf},
                 json={'username': 'renamed', 'password': 'renamed-test-password', 'current_password': 'normal-test-password'})
             self.assertEqual(response.status_code, 200)
             self.assertEqual(helper.call_args.args[0]['current_username'], 'admin')
-            self.assertEqual(len(api.sessions.entries), 0)
+            self.assertEqual(len(runtime.sessions.entries), 0)
             hid.release_all.assert_called()
         self.assertTrue(self.store.authenticate('renamed', 'renamed-test-password'))
 
@@ -200,8 +201,8 @@ class BrowserAuthTests(unittest.TestCase):
         self.login()
         allowed = {'/api/auth/session', '/api/auth/login', '/api/auth/password', '/api/auth/logout',
                    '/api/bootstrap/status', '/api/bootstrap/complete', '/api/setup/bootstrap', '/', '/app.js', '/style.css'}
-        with patch.object(api, 'helper') as helper, patch.object(api, 'video') as video, patch.object(api, 'hid') as hid:
-            for route in api.app.routes:
+        with patch.object(runtime, 'helper') as helper, patch.object(runtime, 'video') as video, patch.object(runtime, 'hid') as hid:
+            for route in composition.app.routes:
                 if not hasattr(route, 'methods') or route.path in allowed:
                     continue
                 path = route.path.replace('{transaction}', 'a' * 32)
@@ -218,11 +219,11 @@ class BrowserAuthTests(unittest.TestCase):
         from starlette.websockets import WebSocketDisconnect
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
         # Verify only the initial generation; rotations below must invalidate it.
-        api.verified_generation = api._generation(self.store.load())
+        runtime.verified_generation = access._generation(self.store.load())
         response = self.client.post('/api/auth/login', headers={'Origin': 'https://testserver'},
                                     json={'username': 'admin', 'password': 'normal-test-password'})
         csrf = response.json()['csrf_token']
-        with patch.object(api, 'hid') as hid:
+        with patch.object(runtime, 'hid') as hid:
             with self.client.websocket_connect('wss://testserver/ws/input', headers={'Origin': 'https://testserver'}) as ws:
                 ws.send_json({'type': 'key', 'code': 'KeyA', 'down': True})
                 self.assertEqual(ws.receive_json(), {'ok': True})
@@ -235,9 +236,9 @@ class BrowserAuthTests(unittest.TestCase):
             hid.release_all.assert_called()
         self.client.post('/api/auth/login', headers={'Origin': 'https://testserver'},
                          json={'username': 'admin', 'password': 'normal-test-password'})
-        with patch.object(api, 'hid') as hid:
+        with patch.object(runtime, 'hid') as hid:
             with self.client.websocket_connect('wss://testserver/ws/input', headers={'Origin': 'https://testserver'}) as ws:
-                api.sessions.clock = lambda: float('inf')
+                runtime.sessions.clock = lambda: float('inf')
                 ws.send_json({'type': 'cad'})
                 with self.assertRaises(WebSocketDisconnect):
                     ws.receive_json()
@@ -252,21 +253,21 @@ class BrowserAuthTests(unittest.TestCase):
                                         (None, '8.8.8.8', 'https://testserver', 403),
                                         ('lan:wlan0', '192.168.0.20', 'http://testserver', 403),
                                         ('ap:wlan0', '192.168.4.20', 'http://testserver', 200)]:
-            with self.subTest(path=path, peer=peer, url=url), patch.object(api.network, 'login_path', return_value=path):
+            with self.subTest(path=path, peer=peer, url=url), patch.object(runtime.network, 'login_path', return_value=path):
                 client = self.make_client(peer, url)
                 response = client.post('/api/auth/login', headers={'Origin': url}, json={'username': 'admin', 'password': '12345678'})
                 self.assertEqual(response.status_code, expected)
                 if expected == 200 and url.startswith('http:'):
                     self.assertNotIn('Secure', response.headers['set-cookie'])
                     # Even a normal AP cookie must not become a LAN session.
-                    with patch.object(api.network, 'login_path', return_value='lan:wlan0'):
+                    with patch.object(runtime.network, 'login_path', return_value='lan:wlan0'):
                         self.assertFalse(client.get('/api/auth/session').json()['authenticated'])
-        with patch.object(api.network, 'login_path', return_value=None):
+        with patch.object(runtime.network, 'login_path', return_value=None):
             remote = self.make_client('100.90.1.2', 'http://testserver')
             response = remote.post('/api/auth/login', headers={'Origin': 'https://testserver',
                 'X-Real-IP': '192.168.0.20', 'X-Forwarded-Proto': 'https'}, json={'username': 'admin', 'password': '12345678'})
             self.assertEqual(response.status_code, 403)
-        with patch.object(api.network, 'login_path', return_value='lan:wlan0') as observed:
+        with patch.object(runtime.network, 'login_path', return_value='lan:wlan0') as observed:
             proxy = self.make_client('127.0.0.1', 'http://testserver')
             response = proxy.post('/api/auth/login', headers={'Origin': 'https://testserver',
                 'X-Real-IP': '192.168.0.20', 'X-Forwarded-Proto': 'https'}, json={'username': 'admin', 'password': '12345678'})
@@ -280,7 +281,7 @@ class BrowserAuthTests(unittest.TestCase):
         first = self.login().json()
         other = self.make_client('192.168.0.20', 'https://testserver')
         self.login(other)
-        with patch.object(api.helper, 'provision', side_effect=service.submit) as provision, patch.object(api, 'hid'):
+        with patch.object(runtime.helper, 'provision', side_effect=service.submit) as provision, patch.object(runtime, 'hid'):
             response = self.client.post('/api/auth/password',
                 headers={'Origin': 'https://testserver', 'X-CSRF-Token': first['csrf_token']},
                 json={'username': ' owner ', 'password': 'replacement-test-password',
@@ -305,7 +306,7 @@ class BrowserAuthTests(unittest.TestCase):
         payload = {'password': 'replacement-test-password', 'password_confirmation': 'replacement-test-password',
                    'current_password': '12345678'}
         headers = {'Origin': 'https://testserver', 'X-CSRF-Token': first['csrf_token']}
-        with patch.object(api.helper, 'provision', side_effect=service.submit) as provision, patch.object(api, 'hid') as hid:
+        with patch.object(runtime.helper, 'provision', side_effect=service.submit) as provision, patch.object(runtime, 'hid') as hid:
             self.assertEqual(self.client.post('/api/auth/password', headers=headers,
                                              json={**payload, 'password_confirmation': 'different'}).status_code, 400)
             provision.assert_not_called()
@@ -331,11 +332,11 @@ class BrowserAuthTests(unittest.TestCase):
     def test_cookie_mutations_need_origin_csrf_and_never_fall_back_to_basic(self):
         self.store.complete_onboarding('admin', 'normal-test-password', 'kvm-one')
         # Verify only the initial generation; rotations below must invalidate it.
-        api.verified_generation = api._generation(self.store.load())
+        runtime.verified_generation = access._generation(self.store.load())
         response = self.client.post('/api/auth/login', headers={'Origin': 'https://testserver'},
                                     json={'username': 'admin', 'password': 'normal-test-password'})
         csrf = response.json()['csrf_token']
-        with patch.object(api, 'helper') as helper:
+        with patch.object(runtime, 'helper') as helper:
             for headers in [{}, {'Origin': 'https://testserver'}, {'X-CSRF-Token': csrf},
                             {'Origin': 'https://evil.invalid', 'X-CSRF-Token': csrf},
                             {'Origin': 'https://testserver', 'X-CSRF-Token': 'wrong',

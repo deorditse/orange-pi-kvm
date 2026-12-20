@@ -1,0 +1,390 @@
+{
+  "README.md": {
+    "sha256": "e5fd95a479fff2925223489c25b664494ad4a633e7b435a041068c41eaac31d8",
+    "mode": "0o644"
+  },
+  "requirements.txt": {
+    "sha256": "1e2251bdac0e7bebdf6cbd13673553126992bee63dba53e74dcf2509001ce1ad",
+    "mode": "0o644"
+  },
+  "scripts/90-opikvm-update": {
+    "sha256": "57816e18d5b7a83d9cd94525d801b51581a17e1486f432fa5e6b9c7bd23ac287",
+    "mode": "0o755"
+  },
+  "scripts/diagnose.sh": {
+    "sha256": "789d126798512ad89e5184e803692376012b538eace84988c6f970391f14dc99",
+    "mode": "0o755"
+  },
+  "scripts/find_capture.sh": {
+    "sha256": "764c628c675f4cb85c686378f046e9debbab5fae19d06c828bebd45962f68819",
+    "mode": "0o755"
+  },
+  "scripts/install.sh": {
+    "sha256": "b5569c43b60a38eecbe1e4f71ce3ee7e2c04c9fd426308b22f7aef37a57cea8e",
+    "mode": "0o755"
+  },
+  "scripts/install_runtime.py": {
+    "sha256": "18bd742584adfdf1832a2f4c3114b215c610da11f0a4a319af190aa6818f3ec2",
+    "mode": "0o644"
+  },
+  "scripts/opikvm-helper.sh": {
+    "sha256": "c9b2e6ae0d2c24a9d7b8a4dd3234bb8d9d2aa7344ba5852c9dd9bc3ce8725d9e",
+    "mode": "0o755"
+  },
+  "scripts/opikvm-tls": {
+    "sha256": "2b24ec91dcc22dc9256a3cbb1bec0e4439f7ae102068488e972d8d7efb94b416",
+    "mode": "0o755"
+  },
+  "scripts/opikvm-update": {
+    "sha256": "7cfacb976226577296ce531a3a16192b29dbe74f183f902c746969a2704859c0",
+    "mode": "0o755"
+  },
+  "scripts/reset_setup.sh": {
+    "sha256": "1c120bf2e8f7100c19c47997b22f9d12558b96920854954d9d3ad8eab3906fde",
+    "mode": "0o755"
+  },
+  "scripts/setup_hid_gadget.sh": {
+    "sha256": "bebbe24c601dd7cf6b1154cfa88329cce3c0a99bf1a36e9a5bc9c2d02f2841e6",
+    "mode": "0o755"
+  },
+  "scripts/tailscale_monitor.sh": {
+    "sha256": "58adab8d8d79a41212bcf3958e0ebdd74201e6ef9ff3300750a2b08e61508cc5",
+    "mode": "0o755"
+  },
+  "scripts/uninstall.sh": {
+    "sha256": "00633ae6c4cdfe23b6b766e885362dfed145d27c808b76540bd2c1d4006cf194",
+    "mode": "0o755"
+  },
+  "scripts/update-policy.json": {
+    "sha256": "e6ef9aadab38f61aed4f6c2fcb573f1990353d5b4c7e2dbc874d8820b5421552",
+    "mode": "0o644"
+  },
+  "scripts/update.sh": {
+    "sha256": "e050f1ea96e8ad1bd15196b1608d336f63af787bbe26f92269bc23038f6a80d5",
+    "mode": "0o755"
+  },
+  "src/opikvm/__init__.py": {
+    "sha256": "aba55404a1a331d6d683cba715ed3ebed4dd6ace11997b384c1684f9bd5b0aa1",
+    "mode": "0o644"
+  },
+  "src/opikvm/__main__.py": {
+    "sha256": "53be1c3e292c63a0b97b818a89e020b6aa25c4cd9698c7f217135b5cc5efce41",
+    "mode": "0o644"
+  },
+  "src/opikvm/api/__init__.py": {
+    "sha256": "880d804b338c9f3f71cbfbe19424ede7c0e29f80f1bc1ed3c5e9216415b54b9a",
+    "mode": "0o644"
+  },
+  "src/opikvm/api/access.py": {
+    "sha256": "91483f3416f5e4712256fe2fc9478041f814895bf793e4dd4dc317b944daa015",
+    "mode": "0o644"
+  },
+  "src/opikvm/api/common.py": {
+    "sha256": "3157e557bee4ca7b5b64631574146a2217303f4c06607e58e0de285feb04e0c1",
+    "mode": "0o644"
+  },
+  "src/opikvm/api/control.py": {
+    "sha256": "2eea9a8111d69064a344dbd6fda07ffc947eeb1c7f02675d17f9fe9b2dc319fc",
+    "mode": "0o644"
+  },
+  "src/opikvm/api/onboarding.py": {
+    "sha256": "a3bf13afe0e592683c4cc18e09bf4088e485124e43178822dc44247d7533a184",
+    "mode": "0o644"
+  },
+  "src/opikvm/api/runtime.py": {
+    "sha256": "c5ba54f61166007c19871a7e80f7a59cc3c04a232a44e7e179b7dc9b4001166b",
+    "mode": "0o644"
+  },
+  "src/opikvm/app.py": {
+    "sha256": "8fec0a0099c8ccb4b3ff8c82ced00e61d507994585678b6fd90351f5fd9ffd9e",
+    "mode": "0o644"
+  },
+  "src/opikvm/auth.py": {
+    "sha256": "7342b848909ae8e8e0871442f441928c988f2137528a0ba6e17bb25997f8a634",
+    "mode": "0o644"
+  },
+  "src/opikvm/config.py": {
+    "sha256": "111ccc84b85df4307ec8fca367eaae61ecb9a50febe233ddd1af8e809d0911a4",
+    "mode": "0o644"
+  },
+  "src/opikvm/hardware.py": {
+    "sha256": "ec2e51f8bb69122bebbe7a7c3954564f8f67822a642f0ad4657bd342f840bdcd",
+    "mode": "0o644"
+  },
+  "src/opikvm/hid.py": {
+    "sha256": "ea52623b22354f9db690b88030c46a2f5a5540b9e13471d958d15af2ae40b62e",
+    "mode": "0o644"
+  },
+  "src/opikvm/network.py": {
+    "sha256": "eaabd7f82fa69ef9cb066e58e627bb308c7816cbb70051cf58971c018608ef85",
+    "mode": "0o644"
+  },
+  "src/opikvm/network_service.py": {
+    "sha256": "4b0033041424ab167b482e2ffe35147b476dd2a156ea697528d136bd0c2e4637",
+    "mode": "0o644"
+  },
+  "src/opikvm/provisioning.py": {
+    "sha256": "c3bc60eba357ce5ecf49b7da5d58d6869f9da401c37f97d432fe48b7ecb57c52",
+    "mode": "0o644"
+  },
+  "src/opikvm/sessions.py": {
+    "sha256": "fa87800479aa7b38b740ec90b65b93a0f78ac18d38ccfddf8390e59b33b23da9",
+    "mode": "0o644"
+  },
+  "src/opikvm/state.py": {
+    "sha256": "47c8ced3712e4f8beae1211ad974078ac34176b5668c9ce7f40b2bb1e1d9b3b7",
+    "mode": "0o644"
+  },
+  "src/opikvm/state_cli.py": {
+    "sha256": "7d5ad693dd56e2f758d18e69ce07993e535992f5155434c82c0c72de760ab948",
+    "mode": "0o644"
+  },
+  "src/opikvm/system.py": {
+    "sha256": "4ce76a491d5b52f144c4f9fb4bd26fef8e6ce1454d2c4724728e3168662981ae",
+    "mode": "0o644"
+  },
+  "src/opikvm/tailscale.py": {
+    "sha256": "aa27e8b5509fd050807ba5d5490af83e105428e6aebfa98429ac4dbd7a5c46c6",
+    "mode": "0o644"
+  },
+  "src/opikvm/tailscale_enrollment.py": {
+    "sha256": "883125eae9805aef40d88bc5527a9ef40791e5fd55c2f50524d9169c25868f33",
+    "mode": "0o644"
+  },
+  "src/opikvm/tls_lifecycle.py": {
+    "sha256": "702c1f5f894c64e2e5200d1ba88c9abf30e380b354089dcb4687f8f7bd59400f",
+    "mode": "0o644"
+  },
+  "src/opikvm/tls_status.py": {
+    "sha256": "9cacc9f038894c48469e17021e5daa7166ed1f93e23f95fb994d72807c722f73",
+    "mode": "0o644"
+  },
+  "src/opikvm/updater.py": {
+    "sha256": "472d3b36fc19faa508dd5b4e9bd6b152bbb99e680ba0d7f3bf0c28cd2169fca7",
+    "mode": "0o644"
+  },
+  "src/opikvm/video.py": {
+    "sha256": "4f2558a8587c7285ab72ef96a0933df9f1695d2b0d05b0dab919d981c669dd06",
+    "mode": "0o644"
+  },
+  "src/opikvm/video_worker.py": {
+    "sha256": "bf77f8eb7394175a4908f67996a1b4a2c2f52c2a9823f8b5bd54b17fee83e209",
+    "mode": "0o644"
+  },
+  "systemd/opikvm-gadget.service": {
+    "sha256": "67f6f2223006305989eae4ba40309b9c3a10d1f6d4528a01c9f6672d551bc381",
+    "mode": "0o644"
+  },
+  "systemd/opikvm-network.service": {
+    "sha256": "07fbe91b950fa6e41da86f1ba00aa2e543c1523e04cdc451fdd7507e310324b1",
+    "mode": "0o644"
+  },
+  "systemd/opikvm-nginx.conf": {
+    "sha256": "687a49102af2df1244a307492017a41fa290a0299334663c6598f7909eef7ce9",
+    "mode": "0o644"
+  },
+  "systemd/opikvm-tailscale.service": {
+    "sha256": "7f91bd30417e12743f6bf1399f23660a07308769e72d8ebc606c6059a1d35f58",
+    "mode": "0o644"
+  },
+  "systemd/opikvm-tls.service": {
+    "sha256": "bcfebd0c54ab216ababfcc143de8942fb4a30de9be33a231504d55dc0f005588",
+    "mode": "0o644"
+  },
+  "systemd/opikvm-tls.timer": {
+    "sha256": "eae7ad885ba08e40f4994c38a15225313c19a5ebb348c6a8f307f30c0a80f6a0",
+    "mode": "0o644"
+  },
+  "systemd/opikvm-update-recover.service": {
+    "sha256": "b9ff7f39f6e356f82639b437596f0b1cc9c0fc9103f838ec2603d63a8bc852df",
+    "mode": "0o644"
+  },
+  "systemd/opikvm-update-recovery.conf": {
+    "sha256": "676fc25a9466293da63142b3772b7a538ee40e04412725a8794a0810d632b473",
+    "mode": "0o644"
+  },
+  "systemd/opikvm-update.service": {
+    "sha256": "e11b9b2e0061c5837a74a56d945e87930e47deaea8cc601aec9bd2e62f0da8d5",
+    "mode": "0o644"
+  },
+  "systemd/opikvm-video.service": {
+    "sha256": "966fc0f94d4a62213191a051efaf9b70e166b138c52e2309abd05aca440ea921",
+    "mode": "0o644"
+  },
+  "systemd/opikvm.service": {
+    "sha256": "c05824d8c7760be4212bf746cf11a771f469eaf7e919fa03000bff5f9c89b1a1",
+    "mode": "0o644"
+  },
+  "tests/frontend.test.cjs": {
+    "sha256": "18a5b2c16b9d1b59572c2351ffa1b3531c2fccaaadac92193b36cf2b201256f6",
+    "mode": "0o644"
+  },
+  "tests/frontend_tls.test.cjs": {
+    "sha256": "a36b2bf4cd4b66f7e1632ba3765ad8b12cb1e72cc64c68d73e70ad1bcbe6fddc",
+    "mode": "0o644"
+  },
+  "tests/test_app.py": {
+    "sha256": "f0519fe5f2af881a1a4e480fd15e17f6556cd0a0bd5c04682f8fe76d8c314348",
+    "mode": "0o644"
+  },
+  "tests/test_browser_auth.py": {
+    "sha256": "032e72b2e7e067afc618f468d1c31f37ed05f6c68b142c9f7dc25107e7c9784b",
+    "mode": "0o644"
+  },
+  "tests/test_config.py": {
+    "sha256": "40bfd9d959f719f78fe016d68fb331a7f85eba191357079330c62a787c7b9c01",
+    "mode": "0o644"
+  },
+  "tests/test_connection_setup.py": {
+    "sha256": "c152444563d9df5dc59827aee7acf9a0f812dd557efb723f9232f60f4b741a17",
+    "mode": "0o644"
+  },
+  "tests/test_discovery_installation.py": {
+    "sha256": "604ee417eb97c313796a41faa233a5655d9dde6c9ad3760513fbda74ea42500e",
+    "mode": "0o644"
+  },
+  "tests/test_first_stage_watchdog.py": {
+    "sha256": "6bba743a0926cf8d441790b108503ee9952b7041980f4b541a99798f84150bdc",
+    "mode": "0o644"
+  },
+  "tests/test_hardware.py": {
+    "sha256": "50e2da2768e628d6348c03747a9200df6d72bdf8a0083be1989096707ac2eb23",
+    "mode": "0o644"
+  },
+  "tests/test_hid.py": {
+    "sha256": "f5adda6b102153bb355b2d88d17fad45bc4e7f5235508071fc13800080fb94a2",
+    "mode": "0o644"
+  },
+  "tests/test_install_runtime.py": {
+    "sha256": "21d8c5e791096b0bc110a71f0a81454761828619032ed922053ad68e2ace0f27",
+    "mode": "0o644"
+  },
+  "tests/test_install_runtime_credentials.py": {
+    "sha256": "716c12d5d9f58a87f4b5c94d79c4889a95bde23ddd9baf8fed5baac603fe2be3",
+    "mode": "0o644"
+  },
+  "tests/test_local_discovery.py": {
+    "sha256": "e21cb77443d7363c4781ede7a7280af4bc2d5baa9a9d9bac3d5427a58bca398b",
+    "mode": "0o644"
+  },
+  "tests/test_network.py": {
+    "sha256": "c1e135f16c445f472dd59b2a6e7b2c2a4024f55e51adde843e5f2f8d708ff253",
+    "mode": "0o644"
+  },
+  "tests/test_network_watchdog.py": {
+    "sha256": "e8c476af9c87f2f093d90584d3a382fc9ea39d2ed1b0445d5d4a50664e86e28d",
+    "mode": "0o644"
+  },
+  "tests/test_platform_cleanup.py": {
+    "sha256": "3d7348ecc40956036ba9acf3df76385271538da598b3a5f138ace26f6bcfc192",
+    "mode": "0o644"
+  },
+  "tests/test_provisioning.py": {
+    "sha256": "ad2e0f5fd06635cbe4727e7d85f37ce0ad28d2d2b152865f869115d91d048c17",
+    "mode": "0o644"
+  },
+  "tests/test_provisioning_boundary.py": {
+    "sha256": "f4e06813fde9ed73cd5f974ee29dab5999f3067233c9d1f956560c8808175f54",
+    "mode": "0o644"
+  },
+  "tests/test_rollback_previous_credentials.py": {
+    "sha256": "e673e37b321daf79c5cf7bdb1fc9c1b21f5ddeb89daa03f19d6f2c0f6749105e",
+    "mode": "0o644"
+  },
+  "tests/test_route_architecture.py": {
+    "sha256": "7a0f8f4f43c4e9402c1cdf473a5f2051d3284bfe7d795f0dad72a0b7444d2de5",
+    "mode": "0o644"
+  },
+  "tests/test_route_boundaries.py": {
+    "sha256": "7ecef345311dac079f5220038dc4a3c9876b3d7faafba3879d3c38dc4113b489",
+    "mode": "0o644"
+  },
+  "tests/test_scripts.py": {
+    "sha256": "3172e3be08482e1613aa463da5fb5cbe4355f95a91b212a6c137ff67e6c3d5aa",
+    "mode": "0o644"
+  },
+  "tests/test_sessions.py": {
+    "sha256": "205f80c1d20b4cfef9a40ea3ba5769dec47c54a109fc4f36ea1a788fe7fe1faf",
+    "mode": "0o644"
+  },
+  "tests/test_setup_update_api.py": {
+    "sha256": "f4dc73eef69aab7eae90ce322067acb168efec90d4d50ac7e9712a6dcbe04dcb",
+    "mode": "0o644"
+  },
+  "tests/test_setup_update_jobs.py": {
+    "sha256": "e4d72c9dc70033f9865535fdb4cc6d914a633ab5ddd69f1bfb34f6ffc003eaf4",
+    "mode": "0o644"
+  },
+  "tests/test_state.py": {
+    "sha256": "a4293e9da011e7f0125532ad766b85f173f549a9680e7b625b089ca03e1dcff5",
+    "mode": "0o644"
+  },
+  "tests/test_system.py": {
+    "sha256": "5658d140ef34208527e60e9f1fab76ee31d29c898c278f6f1e43e0a1053fc0f1",
+    "mode": "0o644"
+  },
+  "tests/test_tailscale.py": {
+    "sha256": "cbf3b6643a14847edb0d3231fa607db4ab4582e81bc82bd20ba4f30f7ceeaed5",
+    "mode": "0o644"
+  },
+  "tests/test_tailscale_enrollment.py": {
+    "sha256": "efd43ee16f9556dbec4aca61f0dcdb714f49f2d488547fed236734146d1f6809",
+    "mode": "0o644"
+  },
+  "tests/test_tls_installation.py": {
+    "sha256": "5a9cf05e259f5b0f2bdc143b1fd0b6d30d69406468033d6d8bac5d47c58510bd",
+    "mode": "0o644"
+  },
+  "tests/test_tls_lifecycle.py": {
+    "sha256": "0c4056143dad3436d6380460654c8993db5d53f19752e56d94772340c9caeb66",
+    "mode": "0o644"
+  },
+  "tests/test_tls_setup.py": {
+    "sha256": "1c51778452b4579e5ef7ab2c6d5b08c052c0dc4ea2403a392f2efc680f5b9e24",
+    "mode": "0o644"
+  },
+  "tests/test_tls_status.py": {
+    "sha256": "47e2c9f10539d9cee04e2b3c878331e93c3381756128af2547e2cfa11248944c",
+    "mode": "0o644"
+  },
+  "tests/test_update_sandbox.py": {
+    "sha256": "1f4ce7741ba1d8107eccb9eb52b72df416b1f739b2dd0f90fdad949abcfc87fe",
+    "mode": "0o644"
+  },
+  "tests/test_updater.py": {
+    "sha256": "b0c03c35e9f33c1b6e09099f0f9a8179a186d3aa3dc661ee0f0782640437a6cc",
+    "mode": "0o644"
+  },
+  "tests/test_updater_credentials.py": {
+    "sha256": "b55d55ca08cfa3815b6618d0e601b191e01b7b669bbfa80fec370eb098512533",
+    "mode": "0o644"
+  },
+  "tests/test_updater_observer_admission.py": {
+    "sha256": "2f79da729c70c16d82a513afc2c8f79b92c666003af534218805fd2bd8b68968",
+    "mode": "0o644"
+  },
+  "tests/test_updater_platform.py": {
+    "sha256": "5588604bea26b7b9832cad83baea92901daa611efaad40807411091864b0522e",
+    "mode": "0o644"
+  },
+  "tests/test_video.py": {
+    "sha256": "60c710a5640f96971a8336416a1ad08ff5a97049cf359f49d395bdb0bc99904e",
+    "mode": "0o644"
+  },
+  "tests/test_video_worker.py": {
+    "sha256": "a66330d88e75bc9da23d6d622c7520ef09845453142f2a5f4b79afe5552c855a",
+    "mode": "0o644"
+  },
+  "web/app.js": {
+    "sha256": "280eabb8b582d89121c334ca0c6083e60e00212270dc9fb08e1d24d389c44a91",
+    "mode": "0o644"
+  },
+  "web/index.html": {
+    "sha256": "0cae6170ccda3ee3a707f9882b7df89d7348b873db379659506aef98065f33ba",
+    "mode": "0o644"
+  },
+  "web/style.css": {
+    "sha256": "6bb1e1727e459cf7280576f0630a50fce5ab537c18a7bdfb6adc18e5eefd8c14",
+    "mode": "0o644"
+  }
+}

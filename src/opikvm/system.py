@@ -31,10 +31,10 @@ class HelperClient:
         self.helper_path = helper_path
         self.runner = runner
 
-    def _run(self, *args: str, stdin: str | None = None) -> str:
+    def _run(self, *args: str, stdin: str | None = None, timeout: int = 90) -> str:
         command = ["sudo", "-n", self.helper_path, *args]
         try:
-            result = self.runner(command, check=True, capture_output=True, text=True, timeout=90, input=stdin)
+            result = self.runner(command, check=True, capture_output=True, text=True, timeout=timeout, input=stdin)
         except (OSError, subprocess.SubprocessError) as exc:
             raise SystemActionError("Privileged action failed") from exc
         return result.stdout.strip()
@@ -67,6 +67,49 @@ class HelperClient:
 
     def latest_transaction(self) -> dict:
         return self._json_result(self._run('transaction-latest'))
+
+    @classmethod
+    def _update_result(cls, output: str) -> dict:
+        value = cls._json_result(output)
+        fields = {'job_id', 'phase', 'installed_sha', 'available_sha', 'resolved',
+                  'can_continue', 'acknowledged', 'error'}
+        active = {'queued', 'checking', 'preparing', 'activating', 'recovering'}
+        failures = {'offline', 'rejected', 'failed', 'rolled_back'}
+        valid = (set(value) == fields and isinstance(value.get('phase'), str)
+                 and value['phase'] in active | failures | {'idle', 'unchanged', 'updated', 'rollback_failed'})
+        for field, length in [('job_id', 32), ('installed_sha', 40), ('available_sha', 40)]:
+            item = value.get(field)
+            valid = valid and (item is None or isinstance(item, str) and re.fullmatch('[a-f0-9]{' + str(length) + '}', item))
+        valid = valid and all(type(value.get(field)) is bool for field in ['resolved', 'can_continue', 'acknowledged'])
+        valid = valid and value.get('error') in (None, 'Update did not complete successfully')
+        if valid:
+            phase = value['phase']
+            if value['resolved'] or value['can_continue'] or value['acknowledged']:
+                valid = bool(value['job_id'] and value['installed_sha'])
+            if value['resolved']:
+                valid = valid and (phase in {'unchanged', 'updated'} or phase in failures and value['acknowledged'])
+            if value['can_continue'] or value['acknowledged']:
+                valid = valid and phase in failures
+            if phase in {'unchanged', 'updated'}:
+                valid = valid and bool(value['job_id'] and value['installed_sha'])
+                valid = valid and value['available_sha'] == value['installed_sha']
+                valid = valid and not value['acknowledged'] and not value['can_continue']
+            if value['acknowledged']:
+                valid = valid and value['resolved'] and value['can_continue']
+        if not valid:
+            raise SystemActionError('Invalid update operation response')
+        return value
+
+    def setup_update_status(self) -> dict:
+        return self._update_result(self._run('setup-update-status', timeout=12))
+
+    def setup_update_check(self) -> dict:
+        return self._update_result(self._run('setup-update-check', timeout=12))
+
+    def setup_update_continue(self, job_id: str) -> dict:
+        if not isinstance(job_id, str) or not re.fullmatch('[a-f0-9]{32}', job_id):
+            raise SystemActionError('Invalid update operation identity')
+        return self._update_result(self._run('setup-update-continue', job_id, timeout=12))
 
     def set_hostname(self, hostname: str) -> str:
         if not HOSTNAME_RE.fullmatch(hostname):
@@ -104,6 +147,9 @@ class HelperClient:
 
     def tailscale_login_url(self) -> str:
         return self._run("tailscale-login-url")
+
+    def tailscale_login_retry(self) -> str:
+        return self._run('tailscale-login-retry')
 
     def apply_video(self, size: str, fps: int, quality: int) -> str:
         if size not in ALLOWED_SIZES or fps not in ALLOWED_FPS or not 2 <= quality <= 31:

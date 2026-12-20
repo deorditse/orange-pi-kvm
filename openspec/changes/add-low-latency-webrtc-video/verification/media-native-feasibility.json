@@ -1,0 +1,22 @@
+{
+  "scope":"Disposable native provider and MJPEG-file decode/H264/WebRTC/browser feasibility only",
+  "version":"v1.22.1",
+  "archive_sha256":"8e87db9faa4f875a1edbae708cfc817ded30ea24a0a249a7f30ae46015d53bf7",
+  "binary_sha256":"f02bca188f6faef3e226fa2dcbe9bc0a472b00d479d4172a600b1c590ba89c4b",
+  "license":{"type":"MIT","sha256":"ecae73b0a23185a35a1222edc0aae5245bb9739420bad0125b0c42e935301a80"},
+  "native_cache":"/home/orangepi/.cache/opikvm-dev/low-latency-feasibility",
+  "actual_run":"run-20261214T134138Z",
+  "runtime_config":"Private loopback control/publish/signalling; media UDP bound only100.88.127.40:18189, TCP disabled, no ICE servers, no public listener. Synthetic signalling traversed SSH localhost fixture; media did not traverse the SSH forward.",
+  "input":"Independent generated MJPEG file,854x48015fps,testsrc2withdrawtextframeID/time; no second /dev/video1 producer",
+  "encoder":"libx264 baseline,zerolatency,ultrafast,yuv420p,1thread,500kbps,zeroBframes,GOP15; this is a feasibility setting not final weak-network tuning",
+  "browser":{"engine":"HeadlessChrome158 onmacOS","unique_saved_stats_samples":92,"first_frames_decoded":8,"maximum_frames_decoded":1590,"frames_dropped_last":1,"freeze_count_last":4,"total_freezes_seconds_last":0.952,"codec":"video/H264 profile-level-id42e01f","width":854,"height":480,"errors":[]},
+  "trusted_server_observation":{"peerConnectionEstablished":true,"localCandidate":"host/udp/100.88.127.40/18189","remoteCandidate":"prflx/udp/100.119.81.83/62385","state":"read","bytesSent_observed":[5274821,5410929,5417343]},
+  "transport_limitations":"Observed ICE UDP tailnet endpoints do not by themselves prove contemporaneous Tailscale no-DERP routing or absence of GlobalProtect underlay. No full strict-direct acceptance claim.",
+  "resources":{"samples_per_process":449,"duration_seconds":897.6245546340942,"mediamtx_average_cpu_percent":1.2889576093109854,"encoder_average_cpu_percent":51.16281608263353,"mediamtx_rss_peak_kib":51728,"encoder_rss_peak_kib":49836,"max_temperature_millicelsius":52712},
+  "api_semantics":{"WHEP_POST":201,"controlID":"Header ID UUID distinct from opaque Location capability","valid_PATCH":204,"malformed_PATCH":400,"Location_DELETE_without_extra_auth":200,"repeat_DELETE":404,"wrong_controlID_as_Location":404,"absent_or_wrong_admin_kick":401,"admin_kick":200,"get_after_kick":404,"kick_to_absent_ms":7.120793998183217},
+  "cleanup":{"harness_cleanup_record_exists":true,"owned_process_exit_codes":[0,0,255],"all_temporary_listeners_absent_in_parent_readback":true,"legacy_ffmpeg_pid1432_unchanged":true},
+  "recovery":"Model provider HTTP403 interrupted the subagent after useful measurements. Parent independently read actual stored stats/resources/API records and rehashed archive/binary/license, checked version and verified recorded cleanup/listener absence. Failed subagent status was not mistaken for all-zero evidence or full success.",
+  "incompatibility_found":"Old host-only transport primitive rejected the actual trusted peer-reflexive endpoint. A permanent RED/GREEN regression now permits exact authorized remoteprflx UDP only with all existing trusted confirmations; relay/srflx/TCP/foreign peers remain rejected. New policy requires independent re-review.",
+  "remaining":["Production auth/Origin/CSRF/generation/session binding","Actual idle peer and API-failure revocation","Fresh direct-tailnet route observations","Timestamped latest feed and codec/controller lifecycle","Literal impairment matrix/stall/soak","Physical HDMI/HID and actual application browser acceptance","Least-privilege installation/rollback/published/installed proof"],
+  "no_production_acceptance_claim":true
+}

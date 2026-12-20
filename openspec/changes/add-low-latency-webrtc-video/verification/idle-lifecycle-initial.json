@@ -1,0 +1,38 @@
+{
+  "scope":"Source-only idle lifecycle and hidden-video cleanup; no production installation",
+  "approval":"../idle-resource-clarification.json",
+  "worker_tdd":[
+    {"red":"video-idle-red1.log","reason":"Idle listener starts a real disposable capture process","green":"video-idle-green1.log"},
+    {"red":"video-idle-red2.log","reason":"Last viewer leaves but blocked capture continues","green":"video-idle-green2.log"},
+    {"red":"video-idle-red3.log","reason":"Killing capture leader leaks TERM-resistant child","green":"video-idle-green3a.log"},
+    {"red":"video-idle-red4.log","reason":"Cancellation during subprocess startup abandons child","green":"video-idle-green4.log"},
+    {"red":"video-idle-red5.log","reason":"Stopped worker retains open consumer socket","green":"video-idle-green5.log"},
+    {"red":"video-idle-red6.log","reason":"Second worker steals active socket path","green":"video-idle-green6.log"},
+    {"red":"video-idle-red7.log","reason":"Unexpected regular file is unlinked at listener path","green":"video-idle-green7.log"}
+  ],
+  "fixture_correction":"PID marker existence was not publication completion; tests now wait for nonempty PID data. The intermediate green3 run had two fixture errors and is NOT accepted.",
+  "frontend_tdd":[
+    {"red":"frontend-settings-idle-red.log","reason":"Settings retain hidden MJPEG connection; polling reopens it","green":"frontend-settings-idle-green-full.log"},
+    {"red":"frontend-hidden-idle-red.log","reason":"Hidden document retains video and control","green":"frontend-hidden-idle-green-full.log"}
+  ],
+  "native_suite":{"modules":["test_video_worker","test_video","test_media_feed","test_media_policy"],"tests":25,"passed":25,"skipped":0,"log":"video-idle-with-prflx-green.log"},
+  "frontend_suite":{"tests":136,"passed":136,"skipped":0,"log":"frontend-hidden-idle-green-full.log"},
+  "source_hashes":{
+    "src/opikvm/video_worker.py":"c17924d0c4017f1629b97b7b8b5a2d64ce5fd2ee5caa0539849f5b8dd5e4035b",
+    "tests/test_video_worker.py":"b914ac5afbb67a7501afa31492e7c0de4a66f60012912fcfe084e5c75e1c6a9a",
+    "web/app.js":"0422c9c5a6924034a68cd57e836f903b38889a5452ce7e07d995ff87926c9165",
+    "tests/frontend.test.cjs":"5edc59167d180392478bef5cc5fc1fb38222fa7343d918e1ad6b2d3f2425b15b",
+    "src/opikvm/media_policy.py":"b50d8ef17a398e54d2731f392ff271b43e8df99bd91e7452d4f37958817c8601",
+    "tests/test_media_policy.py":"914a0a5ead80dce8b7f73f8405a6a321735305d94053432efb12e991b4a742f9",
+    "src/opikvm/media_feed.py":"4f7e97f86e21ac8bf27108993cd102123c149e1bf93ba10da316dee02db6acc5",
+    "tests/test_media_feed.py":"d5689f8c9405f45c74412bc4721fd2ff8738765d6dc40adf970a5bf622f51dc7"
+  },
+  "process_tests":"Actual disposable Python processes and Unix connections, never the active UVC device; this proves process lifecycle, not video decoding/performance",
+  "worker_changes":"Lazy demand; last-subscriber cancellation; fresh reconnect; own process group TERM then KILL; shield spawn handoff; subscriber/handler cleanup; owned socket unlink; stable flock inode; refuse non-socket paths",
+  "browser_changes":"Leaving screen for settings or hiding the document removes video src; status polling cannot reopen hidden video; returning resumes viewing but never HID; stale mouse timer remains discarded",
+  "log_root":"/home/orangepi/.cache/opikvm-dev",
+  "review_pending":"deleg_2983a414 reviews the two worker files only; frontend and new peer-reflexive policy need independent acceptance",
+  "remaining":["Full source-bound suites after concurrent module work","Latest timestamped raw feed and bounded encoder/IPC integration","Protected MediaMTX session runtime and browser integration","Native sandbox/installer rollback","Literal weak-network and hardware acceptance","Commit/push/exact immutable delivery"],
+  "existing_live_capture_not_restarted":true,
+  "no_commit_push_deploy_claim":true
+}

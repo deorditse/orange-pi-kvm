@@ -1,0 +1,41 @@
+{
+  "passed": false,
+  "bindingdigest": "7da7ddc99c44b752e4e7dcd5a3ecf567b86288f181d30ff36323f5684d6d5320",
+  "delegation_id": "deleg_9537b433",
+  "security_concerns": [],
+  "logic_errors": [
+    {
+      "file": "tests/test_route_architecture.py",
+      "issue": "Qualified imports and onboarding-to-control imports bypass dependency-direction checks.",
+      "reproductions": [
+        "api/access.py: import opikvm.api.control",
+        "api/runtime.py: import opikvm.app",
+        "api/runtime.py: import opikvm.api.control as controls",
+        "api/onboarding.py: from . import control"
+      ]
+    },
+    {
+      "file": "tests/test_route_architecture.py",
+      "issue": "Alternate runtime-reference copy expressions bypass mutable-state ownership checks.",
+      "reproductions": [
+        "cached = runtime.hid or None",
+        "cached = {'hid': runtime.hid}['hid']",
+        "cached = getattr(runtime, 'hid')",
+        "import opikvm.api.runtime; cached = opikvm.api.runtime.hid"
+      ]
+    },
+    {
+      "file": "tests/test_route_architecture.py",
+      "issue": "Inline or aliased supported route registrations bypass source AST inventory checks.",
+      "reproductions": [
+        "router.get('/extra')(get_settings)",
+        "register = router.get; @register('/extra') followed by an extra handler"
+      ]
+    }
+  ],
+  "suggestions": [
+    "Recognize keyword path='/api/settings' as equivalent to the positional literal declaration.",
+    "Add permanent negative fixtures for the complete reproduced import, alias, runtime-copy and registration classes."
+  ],
+  "summary": "Blocked by architecture-checker gaps, not an identified application security regression. Reviewer verified all 78 source hashes/modes before and after read-only review, exact 33-route inventory, normalized equivalence of original application functions/classes and preservation of legacy assertion sequences (57, 108, 43). All disposable copies were finally-cleaned. No source or live appliance state was changed."
+}

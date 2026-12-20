@@ -1,0 +1,20 @@
+{
+  "change": "add-trusted-tailnet-https",
+  "status": "approved-after-four-artifact-delivery",
+  "literal_response": "Одобряю HTTPS-план, выпуск сертификата и доставку; commit/push разрешены, Gitea не используем",
+  "approved_fqdn": "orangepizero2w.taila06ad9.ts.net",
+  "certificate_transparency_disclosure_approved": true,
+  "implementation_tests_commit_push_staged_delivery": true,
+  "archive_only_after_all_change_criteria": true,
+  "gitea_publication": false,
+  "client_routes_vpn_dns_mutations": false,
+  "artifact_sha256": {
+    "proposal.md": "6a85868a2f29f8e7e560dcf54cf240adcccb8f86b7b618434d35d95838935cd1",
+    "design.md": "95ed6958e7869a6a1e90babe0d5ec51b37ea985a32e3a800762c6213d2a4ae6c",
+    "tasks.md": "984220f9ab41837be2cc9e67ada3968ef6a8c0c1d4e0f126a49fbd4dd9c5c927",
+    "specs/trusted-management-https/spec.md": "bf46b73f9c490c83c51fcd7e45cfcb30fc4906ee60f38d232fea2011b61c8b59"
+  },
+  "prior_accepted_source": "50fc6730e1e4",
+  "prior_source_files": 87,
+  "last_verified_active_sha": "6779f833369e487e8c4f00e2f1bde714122e5795"
+}

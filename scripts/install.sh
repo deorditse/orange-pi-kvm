@@ -43,7 +43,7 @@ if command -v nmcli >/dev/null 2>&1; then
 fi
 
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get --no-upgrade install -y python3 python3-venv ffmpeg v4l-utils network-manager nginx curl ca-certificates sudo openssl git openssh-server
+DEBIAN_FRONTEND=noninteractive apt-get --no-upgrade install -y python3 python3-venv ffmpeg v4l-utils network-manager nginx curl ca-certificates sudo openssl git openssh-server avahi-daemon
 if ! command -v tailscale >/dev/null 2>&1; then
   if [[ -n ${TAILSCALE_DEB:-} && -r ${TAILSCALE_DEB} ]]; then
     dpkg -i "$TAILSCALE_DEB" || apt-get --no-upgrade install -f -y
@@ -51,7 +51,7 @@ if ! command -v tailscale >/dev/null 2>&1; then
     curl -fsSL --connect-timeout 15 --max-time 90 https://tailscale.com/install.sh | sh
   fi
 fi
-systemctl enable --now NetworkManager.service tailscaled.service nginx.service
+systemctl enable --now NetworkManager.service tailscaled.service nginx.service avahi-daemon.service
 systemctl enable --now ssh
 nmcli -t -f DEVICE,TYPE device status | grep -q ':wifi$' || { echo 'NetworkManager does not own a Wi-Fi device.' >&2; exit 1; }
 

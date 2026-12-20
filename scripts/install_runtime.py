@@ -111,8 +111,9 @@ def sync_dir(path):
 
 
 RUNTIME_UNITS = ('opikvm-gadget', 'opikvm-network', 'opikvm-video', 'opikvm', 'opikvm-tailscale')
+TLS_UNITS = ('opikvm-tls.service', 'opikvm-tls.timer')
 ALL_UNITS = tuple(x + '.service' for x in RUNTIME_UNITS) + (
-    'opikvm-update-recover.service', 'opikvm-update.service')
+    'opikvm-update-recover.service', 'opikvm-update.service') + TLS_UNITS
 
 
 def sudoers():
@@ -121,9 +122,33 @@ def sudoers():
     operations = ['restart ' + x for x in RUNTIME_UNITS]
     operations += ['reboot', 'hostname *', 'complete-state', 'provision',
                    'transaction-status *', 'transaction-latest', 'wifi-connect *',
-                   'setup-mode', 'tailscale-key', 'tailscale-login', 'tailscale-login-url', 'video *']
+                   'setup-mode', 'tailscale-key', 'tailscale-login', 'tailscale-login-url',
+                   'tailscale-login-retry', 'setup-update-status', 'setup-update-check',
+                   'setup-update-continue *', 'video *']
     return ''.join('opikvm ALL=(root) NOPASSWD: /usr/local/sbin/opikvm-helper ' + op + '\n'
                    for op in operations).encode()
+
+
+def discovery_command(args):
+    result = subprocess.run(args, check=True, capture_output=True, text=True, cwd='/', timeout=240,
+                            env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': '/',
+                                 'LANG': 'C.UTF-8', 'DEBIAN_FRONTEND': 'noninteractive'})
+    return result.stdout.strip()
+
+
+def ensure_local_discovery(run=None):
+    """Explicit platform prerequisite, never called by the routine updater."""
+    run = run or discovery_command
+    try:
+        installed = run(['/usr/bin/dpkg-query', '-W', '-f=${Status}', 'avahi-daemon'])
+    except subprocess.CalledProcessError:
+        installed = ''
+    if installed.strip() != 'install ok installed':
+        options = ['-o', 'Acquire::http::Timeout=15', '-o', 'Acquire::https::Timeout=15',
+                   '-o', 'Acquire::Retries=0', '-o', 'DPkg::Lock::Timeout=30']
+        run(['/usr/bin/apt-get', *options, 'update'])
+        run(['/usr/bin/apt-get', *options, '--no-upgrade', 'install', '-y', 'avahi-daemon'])
+    run(['/usr/bin/systemctl', 'enable', '--now', 'avahi-daemon.service'])
 
 
 class PlatformInstall:
@@ -236,6 +261,8 @@ class PlatformInstall:
         files = {
             '/usr/local/lib/opikvm-updater/updater.py': (release / 'src/opikvm/updater.py', 0o644),
             '/usr/local/sbin/opikvm-update': (release / 'scripts/opikvm-update', 0o755),
+            '/usr/local/lib/opikvm-tls/tls_lifecycle.py': (release / 'src/opikvm/tls_lifecycle.py', 0o644),
+            '/usr/local/sbin/opikvm-tls': (release / 'scripts/opikvm-tls', 0o755),
             '/usr/local/sbin/opikvm-helper': (release / 'scripts/opikvm-helper.sh', 0o750),
             '/etc/nginx/sites-available/opikvm': (release / 'systemd/opikvm-nginx.conf', 0o644),
         }
@@ -266,7 +293,22 @@ class PlatformInstall:
     def persist(self, transaction):
         atomic_file(self.journal, (json.dumps(transaction, sort_keys=True) + '\n').encode(), 0o600)
 
+    def retire_journal(self, transaction):
+        # Completion is durable before deletion. A leftover terminal record must
+        # never cause offline recovery to undo a completed activation/rollback.
+        self.persist(dict(transaction, finalized=True))
+        self.cleanup_journal()
+
+    def cleanup_journal(self):
+        self.journal.unlink(missing_ok=True)
+        sync_dir(self.state)
+
     def rollback(self, transaction):
+        # Stop a possibly accepted timer start before restoring/deleting its
+        # unit file. Preserve an already-running pre-install timer.
+        if (transaction['active'].get('opikvm-tls.timer') != 'active'
+                and 'opikvm-tls.timer' in transaction['started']):
+            self.run(['systemctl', '--job-mode=ignore-dependencies', 'stop', 'opikvm-tls.timer'])
         old = transaction['old']
         if old.get('legacy'):
             backup = Path(old['legacy'])
@@ -299,8 +341,7 @@ class PlatformInstall:
         for unit in ('opikvm-video.service', 'opikvm.service'):
             if transaction['active'].get(unit) == 'active':
                 self.run(['systemctl', '--job-mode=ignore-dependencies', 'restart', unit])
-        self.journal.unlink(missing_ok=True)
-        sync_dir(self.state)
+        self.retire_journal(transaction)
 
     def recover(self):
         if self.journal.is_symlink():
@@ -308,9 +349,20 @@ class PlatformInstall:
         fd = os.open(str(self.state / 'update.lock'), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, 'a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            self.rollback(json.loads(self.journal.read_text()))
+            if not self.journal.exists():
+                return
+            transaction = json.loads(self.journal.read_text())
+            if transaction.get('finalized') is True:
+                self.cleanup_journal()
+            else:
+                self.rollback(transaction)
 
-    def activate(self, release):
+    def activate(self, release, approved_tls_domain=None):
+        if approved_tls_domain is not None:
+            label = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
+            if (not isinstance(approved_tls_domain, str) or len(approved_tls_domain) > 253
+                    or not re.fullmatch(r'(?:' + label + r'\.){2,}ts\.net', approved_tls_domain)):
+                raise ValueError('explicit TLS approval requires an exact full own Tailscale domain')
         self.directory('/var/lib/opikvm-update', 0o750, group=True)
         lock_path = self.state / 'update.lock'
         fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
@@ -319,9 +371,9 @@ class PlatformInstall:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise RuntimeError('automatic update is busy; retry installation after it finishes') from None
-            self._activate(Path(release), lock)
+            self._activate(Path(release), lock, approved_tls_domain)
 
-    def _activate(self, release, lock):
+    def _activate(self, release, lock, approved_tls_domain=None):
         if self.journal.exists():
             raise RuntimeError('unfinished installer transaction; run install_runtime.py recover first')
         if (self.state / 'transaction.json').exists():
@@ -331,6 +383,12 @@ class PlatformInstall:
             raise RuntimeError('automatic updater is masked; explicit administrator unmask is required')
         active = {unit: self.run(['systemctl', 'is-active', unit]).strip() for unit in ALL_UNITS}
         resources = self.resources(release)
+        if approved_tls_domain is not None:
+            config = '/etc/opikvm/tailnet-tls/config.json'
+            if self.path(config).is_symlink():
+                raise RuntimeError('TLS consent configuration must not be a symlink')
+            resources[config] = (json.dumps({'version': 1, 'domain': approved_tls_domain,
+                                           'consent': True}).encode() + b'\n', 0o600)
         dispatcher = '/etc/NetworkManager/dispatcher.d/90-opikvm-update'
         targets = set(resources) | {dispatcher, '/etc/nginx/sites-enabled/default',
             '/etc/nginx/sites-enabled/opikvm', '/var/lib/opikvm-update/last-good.json',
@@ -338,6 +396,7 @@ class PlatformInstall:
             '/etc/opikvm-update.json'}
         for base in ('/etc/systemd/system', '/run/systemd/system'):
             targets.update(base + '/multi-user.target.wants/' + unit for unit in ALL_UNITS)
+            targets.add(base + '/timers.target.wants/opikvm-tls.timer')
         old = {}
         if self.live.is_symlink():
             old['link'] = os.readlink(self.live)
@@ -348,6 +407,7 @@ class PlatformInstall:
         transaction = {'old': old, 'platform': {name: self.snapshot(self.path(name)) for name in sorted(targets)},
                        'enabled': enabled, 'active': active, 'started': []}
         self.persist(transaction)
+        terminal_publication_started = False
         try:
             # Keep the old helper inode alive for already-running bash readers,
             # but deny every new entry at the stable sudo-authorized path.
@@ -366,10 +426,15 @@ class PlatformInstall:
             self.run(['systemctl', 'stop', 'opikvm-update.service'])
             if (self.state / 'transaction.json').exists():
                 raise RuntimeError('automatic update interrupted; recover it before installation')
-            for name in ('/usr/local/lib/opikvm-updater', '/usr/local/sbin', '/etc/sudoers.d',
+            for name in ('/usr/local/lib/opikvm-updater', '/usr/local/lib/opikvm-tls', '/usr/local/sbin', '/etc/sudoers.d',
                          '/etc/udev/rules.d', '/etc/tmpfiles.d', '/etc/NetworkManager/dispatcher.d'):
                 self.directory(name)
             self.directory('/etc/opikvm', 0o750, group=True)
+            # Namespace allowlisted parents must exist before systemd starts
+            # even when no issuance consent has been configured yet.
+            for name in ('/etc/opikvm/tailnet-tls', '/etc/opikvm/tailnet-tls/enabled',
+                         '/var/lib/opikvm-tls'):
+                self.directory(name)
             self.migrate_environment()
             self.directory('/etc/opikvm/transactions', 0o700)
             for name in ('provisioning.lock', 'bootstrap.lock'):
@@ -436,10 +501,20 @@ class PlatformInstall:
             data, mode = resources[update_unit]
             atomic_file(self.path(update_unit), data, mode)
             self.run(['systemctl', 'daemon-reload'])
-            self.run(['systemctl', 'enable', *ALL_UNITS])
-            self.journal.unlink()
-            sync_dir(self.state)
-        except BaseException:
+            self.run(['systemctl', 'enable', *(unit for unit in ALL_UNITS if unit != 'opikvm-tls.service')])
+            # Start only the timer. Its worker acquires update.lock separately;
+            # synchronously starting that worker here would deadlock this TTY.
+            transaction['started'].append('opikvm-tls.timer')
+            self.persist(transaction)
+            self.run(['systemctl', 'start', 'opikvm-tls.timer'])
+            # persist() can fail after os.replace but before directory fsync.
+            # From this boundary onward only offline recovery may interpret the
+            # observed pending/finalized record; do not begin another rollback.
+            terminal_publication_started = True
+            self.retire_journal(transaction)
+        except BaseException as error:
+            if terminal_publication_started:
+                raise RuntimeError('installer finalization uncertain; inspect health and run explicit recovery') from error
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 self.rollback(transaction)
@@ -453,8 +528,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description='Explicit root installer support')
     sub = parser.add_subparsers(dest='action', required=True)
     for action in ('revision', 'stage', 'activate'):
-        sub.add_parser(action).add_argument('path', type=Path)
+        action_parser = sub.add_parser(action)
+        action_parser.add_argument('path', type=Path)
+        if action == 'activate':
+            action_parser.add_argument('--approved-tls-domain', default=None,
+                                       help='exact own domain explicitly approved for public certificate issuance')
     sub.add_parser('recover')
+    sub.add_parser('discovery')
     args = parser.parse_args(argv)
     try:
         if args.action == 'revision':
@@ -464,13 +544,17 @@ def main(argv=None):
             raise RuntimeError('installer operation requires local root authorization')
         if args.action == 'stage':
             print(stage_release(args.path, Path('/opt/opikvm-releases')))
+        elif args.action == 'discovery':
+            source_revision(Path(__file__).resolve().parents[1])
+            ensure_local_discovery()
+            print('Local discovery prerequisite ready')
         else:
             installer = PlatformInstall(gid=grp.getgrnam('opikvm').gr_gid)
             if args.action == 'activate':
                 release = args.path.resolve(strict=True)
                 if release.parent != Path('/opt/opikvm-releases') or not re.fullmatch('[0-9a-f]{40}', release.name):
                     raise RuntimeError('installer activation requires the final SHA-addressed release')
-                installer.activate(release)
+                installer.activate(release, approved_tls_domain=args.approved_tls_domain)
             else:
                 installer.recover()
         return 0

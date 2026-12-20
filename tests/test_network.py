@@ -31,7 +31,8 @@ class NetworkManagerTests(unittest.TestCase):
         self.assertEqual(status['connection'], 'resume-wifi')
         self.assertEqual(status['mode'], 'other')
         self.assertEqual(status.get('wifi_mode'), 'infrastructure')
-        self.assertEqual(len(runner.calls), 3)
+        self.assertEqual(len(runner.calls), 4)
+        self.assertEqual(sum(args[0] == 'nmcli' for args, _ in runner.calls), 3)
         self.assertTrue(all(call[1]['timeout'] <= 1 for call in runner.calls[1:]))
         self.assertFalse(any('list' in args or 'up' in args for args, _ in runner.calls))
 
@@ -46,7 +47,7 @@ class NetworkManagerTests(unittest.TestCase):
                 self.assertEqual(status['wifi_mode'], 'infrastructure')
                 self.assertEqual(status['ssid'], ssid or None)
                 self.assertTrue(network.lan_ready(status))
-                self.assertEqual(len(runner.calls), 3)
+                self.assertEqual(len(runner.calls), 4)
                 self.assertTrue(all(call[1]['timeout'] <= 1 for call in runner.calls[1:]))
                 self.assertFalse(any('list' in args or 'up' in args for args, _ in runner.calls))
 
@@ -59,7 +60,7 @@ class NetworkManagerTests(unittest.TestCase):
                                      '192.168.0.162/24'])
                 network = NetworkManager(runner=runner)
                 self.assertFalse(network.lan_ready(network.status()))
-                self.assertEqual(len(runner.calls), 3)
+                self.assertEqual(len(runner.calls), 4)
 
     def test_ssid_preserves_actual_spaces_and_backslashes(self):
         runner = FakeRunner(['wlan0:wifi:connected:resume-wifi', '  Cafe\\Guest  \ninfrastructure\n', '192.168.0.162/24'])
@@ -178,12 +179,13 @@ class NetworkManagerTests(unittest.TestCase):
         network = NetworkManager(runner=runner)
         status = network.status()
         self.assertTrue(network.lan_ready(status))
-        self.assertEqual(len(runner.calls), 3)
+        self.assertEqual(len(runner.calls), 4)
+        self.assertEqual(sum(args[0] == 'nmcli' for args, _ in runner.calls), 3)
         for mode, addresses in [('ap', ['192.168.4.1/24']), (None, ['192.168.0.2/24']),
                                 ('infrastructure', []), ('infrastructure', None)]:
             with self.subTest(mode=mode, addresses=addresses):
                 self.assertFalse(network.lan_ready({**status, 'wifi_mode': mode, 'addresses': addresses}))
-        self.assertEqual(len(runner.calls), 3)
+        self.assertEqual(len(runner.calls), 4)
 
     def test_saved_clients_exclude_ap_and_use_uuid(self):
         runner = FakeRunner(['uuid1:802-11-wireless:resume-wifi\nuuid2:802-11-wireless:opikvm-setup\nuuid3:802-3-ethernet:wired', 'infrastructure'])

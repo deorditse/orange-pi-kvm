@@ -86,7 +86,7 @@ The existing hashed, rate-limited, 10-minute single-use console bootstrap may re
 
 #### Tailscale is a separate settings action
 
-After password replacement, the connection wizard requires usable Wi-Fi, Tailscale authorization and explicit server verification before operational KVM/settings access. Failed enrollment preserves local wizard access and working Wi-Fi. Once verified for the current credential generation, temporary Tailscale loss does not revoke local KVM. Credential replacement remains independent of network enrollment.
+After password replacement, the connection wizard requires usable Wi-Fi, a resolved visible application-update stage, Tailscale authorization and explicit server verification before operational KVM/settings access; the current first-stage contract and acceptance are defined in Decision 9. Failed enrollment preserves local wizard access and working Wi-Fi. Once verified for the current credential generation, temporary Tailscale loss does not revoke local KVM. Credential replacement remains independent of network enrollment.
 
 The approved wizard shows a visible Wi-Fi selection list and password first, browser-first Tailscale authorization second, and a connection-check action third. Current usable infrastructure Wi-Fi may be retained and already valid Tailscale enrollment reused; do not force AP mode or ask for saved secrets again. Auth keys remain advanced. The owner authorizes the board on the official Tailscale site; the browser client also needs the permitted tailnet for external access.
 
@@ -130,17 +130,61 @@ Reuse the existing authenticated single-flight refresh lifecycle. Render names w
 
 Verify native backend/frontend regressions and desktop/phone fixtures before staged deployment. Header observation itself never mutates networking. The user approved the combined wizard/header implementation and delivery with «выполняй», renewed by «продолжай»; no repeated phase approval is needed. Real AP/client and external-browser acceptance remain separate from fixture evidence and still gate archive.
 
-### 9. Required connection wizard and generation-bound verification
+### 9. Первый законченный этап: загрузка, сеть, обновление и Tailscale
 
-User approval: after delivery of the header artifact set the user specified Wi-Fi selection/password on AP → Tailscale → connection check, then «выполняй», renewed by «продолжай». Implement the literal combined wizard/header revision without another phase approval.
+Это новая ревизия контракта от 2026-12-07; apply ожидает единый approve после доставки обновлённых файлов. Предыдущий мастер Wi-Fi → Tailscale → verify является установленным baseline, а не доказательством нового сценария. Рабочие результаты/код из отдельного route-refactor change сохраняются, но его незавершённый checker не становится главным результатом этой итерации и не считается принятым.
 
-Keep persistent onboarding_complete as password enrollment; do not change its schema. Use one process-local verified credential-generation latch for this single-account appliance, initially empty. A normal account may reach only the setup method/path allowlist before verification. GET /api/status and /api/setup/status expose network, tailscale, hostname, onboarding_complete and setup:{complete,step,wifi_ready,tailscale_ready}; step is wifi, tailscale, verify or ready. Before completion avoid hardware/diagnostic access. POST /api/setup/verify uses normal authentication and browser Origin/CSRF, ignores client success assertions, observes current Wi-Fi/LAN and Running own Tailscale address, and rechecks the credential generation before marking that same generation verified. Invalid/missing readiness returns 409. No privileged state write or enrollment occurs in verification.
+#### Участники и порядок
 
-Extend the existing authenticated gate with an exact setup endpoint allowlist, not the historically unused allow_setup_default flag. Deny stream, non-setup settings/admin APIs and WebSocket input before operational admission; WebSocket does not traverse HTTP middleware. Preserve loopback installer health and restricted password-change authority. Reset verification on web restart and invalidate naturally on credential rotation; do not clear a verified generation solely on logout or temporary network/Tailscale failure. Rechecking an already verified device must not revoke its established local operation on a transient failure.
+Управляемый компьютер даёт питание и позже USB/HDMI; сетевой узел — Orange Pi. Настройку и последующий вход делает личный ноутбук/телефон пользователя. Для этого этапа устанавливать Tailscale на управляемый компьютер не требуется.
 
-Reuse NetworkManager.lan_ready and safe own-address validation; require connected infrastructure, not AP or link-local/multicast-only addressing. Tailscale verification accepts only actual own daemon addresses, never Peer, a DNS string alone or a connected flag alone. Expose bounded nullable ssid and tailnet_name metadata for the header. The user-facing check confirms appliance network/Tailscale state, not reachability from another computer.
+0. ОС и systemd загружаются, watchdog проверяет наблюдаемую пригодность LAN. Обычный первый вход/обязательная смена заводского пароля остаются предпосылкой, существующий пароль не сбрасывается.
+1. **Wi-Fi:** использовать уже рабочую сохранённую сеть либо поднять AP, показать список SSID и принять пароль выбранной сети. Перед single-radio switch показать, что AP временно исчезнет, как переподключиться и куда открыть панель. Сохранить результат до смены сети.
+2. **Обновление ПО:** root-controlled updater проверяет trusted main, автоматически применяет совместимый новый release и показывает реальные стадии. Это обновление приложения/служб, не перепрошивка SD/ОС и не apt upgrade. Неизменившийся SHA не перезапускает службы.
+3. **Tailscale:** повторно использовать рабочую identity; иначе создать одну авторизацию и дать официальную ссылку. Pending attempt, повторный клик и polling не запускают новый interactive login. После owner authorization дождаться Running и собственного адреса, не browser-success alone.
+4. **Инструкция и проверка:** установить Tailscale на личный клиент, войти в тот же permitted tailnet, показать собственный HTTPS-адрес Orange Pi с копированием. Явная server verification проверяет предпосылки. Отдельно открыть адрес с личного клиента из другой сети. Переход на страницу управления не захватывает input и не означает приёмку физического видео/HID.
 
-Present one step at a time, with a visible Wi-Fi selection list (manual hidden SSID secondary), password, browser Tailscale action, and a final check button. Keep already working LAN and saved Tailscale authorization; never switch an existing maintenance network just to show AP. One radio still requires reconnection and may require login on the new origin. No video, HID, ordinary Settings link or advanced administration is visible until verification. Header status remains visible during the authenticated wizard. Existing account credentials and physical/external acceptance are preserved.
+#### Reachability matrix
+
+| Состояние | Адрес и клиент | Authority / доступные действия |
+| --- | --- | --- |
+| Boot без usable saved Wi-Fi / recovery | Клиент подключается к `OrangePi-KVM-Setup`; ручной гарантированный URL `http://192.168.4.1/` | Существующий panel login; factory — только разрешённый local first claim/password change; обычная session — setup/retry/logout |
+| Сохранённая рабочая LAN | Текущий HTTPS IP либо фактически объявленное локальное mDNS-имя | Не отключать LAN ради AP. После normal login — setup до проверки, затем ordinary management |
+| AP→client transition | Один радиомодуль; клиент переподключается к выбранной сети и открывает заранее показанный local management URL | Durable transaction; на новом origin может требоваться повторный вход. Cookie/пароли автоматически между origins не переносить |
+| LAN без Интернета/GitHub | Та же локальная HTTPS-панель | Показать offline, retry или допустимое продолжение текущей версии; не форсировать AP только из-за Internet failure |
+| Обновление / restart web | Та же локальная панель, короткое переподключение | Наблюдать сохранённый root update job/result, не открывать control и не запускать повторную установку |
+| Tailnet после authorization | Только HTTPS own-IP/own-DNS Orange Pi; личный клиент состоит в разрешённой tailnet | Обычный panel login. Factory claim через tailnet запрещён; ссылки Peer/произвольные URL запрещены |
+| Wi-Fi исчез после работы | Ограниченный reconnect, затем прежняя AP/`192.168.4.1` | Прежний panel account; смена сети без сброса паролей/identity. AP стабильна до явного Connect или boot retry |
+
+**Локальный адрес после handoff:** в проверенном baseline нет активного Avahi. Чтобы не требовать SSH/поиска DHCP-адреса на роутере, добавить локальное mDNS discovery (Avahi) в explicit installer, использовать реально объявленное имя существующего hostname и показывать observed IP как fallback. Не выдумывать, что `<hostname>.local` уже разрешается; проверить на реальном Mac и после reboot, учитывать конфликт имён. mDNS не заменяет проверку разрешённой private network и не публикует KVM в Интернет. Для сетей с client isolation, captive portal или неподдержанной enterprise-аутентификацией не обещать этот consumer-Wi-Fi flow без отдельной поддержки.
+
+#### Update lifecycle и restart/resume
+
+Переиспользовать существующий immutable root updater, lock/coalescing, health/rollback и root-owned status. Новый код не исполняет mutable SSH checkout от root. Добавить коррелируемый job/result ID и boot/network/installed-revision evidence в public-safe persisted update progress; не хранить пароли в этом статусе. API мастера получает только allowlisted phase/outcome/revisions/error/retryability, без journal/credentials/config contents.
+
+Предлагаемые setup-only endpoints: `GET /api/setup/update/status`, `POST /api/setup/update/check`, `POST /api/setup/update/continue`. Существующий ordinary `/api/updates/status` не становится публичным. Поле `setup.step` расширяется стадией update и инструкцией готовности; точные route inventory/role tests обновляются вместе с кодом. Все три новых действия требуют normal post-password authority; mutations сохраняют Origin/CSRF. Root helper умеет только фиксированное enqueue/reconcile/acknowledge operation, без пользовательских shell commands/URLs/revisions.
+
+Root systemd job остаётся ограниченным существующим 10-минутным deadline с cleanup/recovery; браузерный timeout не означает успех/завершение root job. UI показывает фактические фазы, а не придуманный процент. Перезапуск web не сбрасывает panel credentials/Wi-Fi и не повторяет тот же update. После возврата показывается результат того же job и продолжается незавершённый шаг.
+
+При `unchanged`/verified `updated` шаг принят. При завершённом offline/rejected/failed либо успешном healthy rollback разрешено явное «Продолжить на текущей версии», привязанное сервером к реальному terminal job и текущему installed SHA. Нельзя подтвердить клиентским флагом активную установку, pending recovery journal или rollback_failed. Это сознательный trade-off: временный GitHub outage не блокирует всю настройку; UI не утверждает, что версия последняя. После перехода снова проверить все prerequisites, не доверять старому ответу или acknowledge другой операции.
+
+#### Security и Tailscale
+
+Сохранить process-local verification latch, связанный с authenticated credential generation. `POST /api/setup/verify` требует авторитетно разрешённый update stage, свежий usable infrastructure LAN и Running с валидным own Tailscale address, затем повторно проверяет generation. Игнорировать supplied success flags, Peer identity и URL как замену daemon evidence. До verification нет operational settings/admin/stream/WS или hardware diagnostics. HTTP boundary остаётся до payload parsing, WS имеет отдельный gate до accept/lock/HID.
+
+Restricted factory session не получает networking/update/Tailscale authority. Optional console bootstrap остаётся отдельной capability. Повторный запуск страницы/password/login не меняет Wi-Fi и не удаляет Tailscale identity. Logout или transient TS outage после принятой generation не выключают рабочую LAN; restart/rotation требуют reverify, но не credential reset.
+
+При Tailscale pending helper/UI coalesce-ят попытку, сохраняют действительный official URL только в разрешённом secret-safe месте и открывают его повторно без regen node key. Новый login только при явном retry действительно expired/failed attempt. Причина прежнего отсутствия первой netmap не доказана: сначала воспроизвести без reset и собрать bounded public status evidence, не делать гипотетическую DNS/410/account-reset «починку».
+
+Для финальной HTTPS-ссылки брать только own valid IP/DNS. Отдельно объяснить доверие к сертификату, если текущий локальный сертификат не доверен; не выдавать curl -k за browser acceptance и не включать Tailscale HTTPS/tailnet admin settings без владельца. Сначала проверить настоящую локальную страницу; свежий read-only preflight уже дал LAN HTTPS 200 с отключённой проверкой TLS, что не подтверждает доверие браузера.
+
+#### Recovery и критерий готовности
+
+Рабочая LAN определяется адресацией/режимом, не Internet probe. Если saved network не восстановилась, AP должна быть connectable, выдать DHCP и открыть страницу в пределах 90 секунд от соответствующего boot/loss; сохраняются профиль и аккаунт. На ошибочном первоначальном handoff вернуться в AP; при смене рабочей LAN сначала восстановить предыдущую сеть, затем AP. Не флапать AP фоновыми попытками, пока пользователь редактирует настройки.
+
+Тесты с реальным radio loss разрешены только после независимой проверки timed rollback на устройстве и сохранения резервного maintenance пути. Если Mac теряет и Интернет для агента, заранее нужен отдельный management/Internet канал; не отключать его вслепую. Power-cycle, client association и owner authorization отделять от mocks и выполнять с минимальными неизбежными действиями пользователя. Не сбрасывать существующий аккаунт ради factory-test; настоящий clean-first-boot тест требует отдельной согласованной тестовой карты/среды.
+
+Первый этап завершён только после native/browser regression plus real boot/saved-network/AP association/DHCP/successful and failed handoff/recovery/update or unchanged/error+rollback+resume/Tailscale Running/own address/client instructions and actual other-network browser login. Если часть проверена только disposable fixtures (например, power interruption в середине установки), явно указать это и не выдать за физическую приёмку. Видео/host-received HID в этот список не входят; общий archive широкого change остаётся закрыт до его остальных требований.
 
 ## Risks / Trade-offs
 

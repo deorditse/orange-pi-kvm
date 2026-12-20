@@ -14,6 +14,31 @@ from pathlib import Path
 from functools import lru_cache
 
 
+def _process_exited(entry: Path) -> bool:
+    # Linux may deny fd symlink access during task teardown before /proc/PID
+    # disappears. Only independently observed terminal state permits omission.
+    try:
+        with (entry / 'stat').open('rb') as stream:
+            record = stream.read(4097)
+        if len(record) > 4096:
+            return False
+        identity, separator, remainder = record.partition(b' (')
+        _, end, status = remainder.rpartition(b') ')
+        fields = status.split()
+        return (separator == b' (' and identity == entry.name.encode('ascii')
+                and end == b') ' and bool(fields) and fields[0] in {b'Z', b'X'})
+    except FileNotFoundError:
+        try:
+            entry.stat()
+        except FileNotFoundError:
+            return True
+        except OSError:
+            pass
+        return False
+    except (OSError, UnicodeError):
+        return False
+
+
 def drain_credential_writers(helper, *, expected_uid=0, proc=Path('/proc'), timeout: float = 10):
     """Drain old bash helpers AFTER atomic DENY replacement, before migration.
 
@@ -43,6 +68,9 @@ def drain_credential_writers(helper, *, expected_uid=0, proc=Path('/proc'), time
                             pass
                 except FileNotFoundError:
                     pass  # Exited helpers cannot subsequently write credentials.
+                except PermissionError:
+                    if not _process_exited(entry):
+                        raise
         except OSError as exc:
             raise StateError('Cannot safely inspect credential writers') from exc
         if not busy:

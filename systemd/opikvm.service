@@ -21,7 +21,7 @@ ProtectControlGroups=true
 # syscall hardening (including ProtectKernel* and RestrictSUIDSGID) implicitly
 # enables NoNewPrivileges, even when systemctl show reports the configured "no".
 NoNewPrivileges=false
-ReadWritePaths=/etc/opikvm /etc/NetworkManager/system-connections /run/opikvm /run/opikvm-network.lock
+ReadWritePaths=/etc/opikvm /etc/NetworkManager/system-connections /run/opikvm /run/opikvm-network.lock /var/lib/opikvm-update
 
 
 [Install]

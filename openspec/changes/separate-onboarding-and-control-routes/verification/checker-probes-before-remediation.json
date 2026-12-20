@@ -1,0 +1,26 @@
+{
+  "fixtures": [
+    {
+      "fixture": "qualified_backimport",
+      "unexpectedly_accepted": true,
+      "errors": []
+    },
+    {
+      "fixture": "qualified_sibling_backimport",
+      "unexpectedly_accepted": true,
+      "errors": []
+    },
+    {
+      "fixture": "aliased_model_owner",
+      "unexpectedly_accepted": true,
+      "errors": []
+    },
+    {
+      "fixture": "indirect_runtime_copy",
+      "unexpectedly_accepted": true,
+      "errors": []
+    }
+  ],
+  "cleanup_verified": true,
+  "clean_tree_passes": true
+}

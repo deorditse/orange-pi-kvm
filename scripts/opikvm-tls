@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+if [ "$#" -ne 0 ]; then
+    printf '%s\n' 'TLS lifecycle takes no arguments.' >&2
+    exit 2
+fi
+if [ "$(id -u)" != 0 ]; then
+    printf '%s\n' 'TLS lifecycle requires root.' >&2
+    exit 1
+fi
+# Stable root-owned standalone runner; no checkout, release or venv imports.
+exec /usr/bin/python3 -I /usr/local/lib/opikvm-tls/tls_lifecycle.py

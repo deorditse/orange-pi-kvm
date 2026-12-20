@@ -1,0 +1,50 @@
+{
+  "extraction_evidence": {
+    "python": "3.9.2",
+    "syntax_files": 12,
+    "equivalent_extracted_functions_and_models": 62,
+    "preserved_test_methods": {
+      "tests/test_app.py": 22,
+      "tests/test_browser_auth.py": 17,
+      "tests/test_connection_setup.py": 11
+    },
+    "sha256": {
+      "src/opikvm/app.py": "8fec0a0099c8ccb4b3ff8c82ced00e61d507994585678b6fd90351f5fd9ffd9e",
+      "src/opikvm/api/__init__.py": "880d804b338c9f3f71cbfbe19424ede7c0e29f80f1bc1ed3c5e9216415b54b9a",
+      "src/opikvm/api/runtime.py": "c5ba54f61166007c19871a7e80f7a59cc3c04a232a44e7e179b7dc9b4001166b",
+      "src/opikvm/api/access.py": "1df91d234fde8f0b91ca479c5791b4d900ae3f56d7f5fa69c6e12cce7e992b6b",
+      "src/opikvm/api/onboarding.py": "fd48d6c001e989cf4c45785e2f2868d98375eee1b5ce81e3046e3bad6a5c23aa",
+      "src/opikvm/api/control.py": "2eea9a8111d69064a344dbd6fda07ffc947eeb1c7f02675d17f9fe9b2dc319fc",
+      "src/opikvm/api/common.py": "3157e557bee4ca7b5b64631574146a2217303f4c06607e58e0de285feb04e0c1",
+      "tests/test_app.py": "d79ab916ce7097cb7b58c3eb4ebe638fcfdaa3c0ab0c69082aca0bfda1be03ea",
+      "tests/test_browser_auth.py": "032e72b2e7e067afc618f468d1c31f37ed05f6c68b142c9f7dc25107e7c9784b",
+      "tests/test_connection_setup.py": "70732f0fb46ed7e8ae857e2b59a37857d6b82d5a3985e3acaab7e8de47004f3f",
+      "tests/test_route_architecture.py": "a7d50fa9c2607c60d9db750c7604b04adcc400784b91a9a7813918e471b82b0e",
+      "tests/test_route_boundaries.py": "7ecef345311dac079f5220038dc4a3c9876b3d7faafba3879d3c38dc4113b489"
+    }
+  },
+  "logs": {
+    "route-partition-red.log": {
+      "sha256": "589f0ada3b91664f13ccecfbb5784e7c6b6e67586d4ba99a407dcf431c96f1aa",
+      "tests": 3,
+      "unittest_result": "FAILED (failures=3)"
+    },
+    "route-partition-hardening-red.log": {
+      "sha256": "9193b344544332f149aeb486f578fbe183fe58e7cdfe72b6726d486b9c440ef7",
+      "tests": 4,
+      "unittest_result": "FAILED (failures=22)"
+    },
+    "route-partition-green-final.log": {
+      "sha256": "1a9b69b6c081f43f63f540e9c69912b24a70c384251c70ae97b86a784d053ddb",
+      "tests": 59,
+      "unittest_result": "OK"
+    },
+    "route-partition-checker-green.log": {
+      "sha256": "7da902fccbd53e1db7fd06b0010a5a9ea66b3440c95096488d989b8e21bd2c21",
+      "tests": 3,
+      "unittest_result": "OK"
+    }
+  },
+  "composition_lines": 21,
+  "readme_changed": false
+}

@@ -1,0 +1,716 @@
+[
+  {
+    "width": 320,
+    "documentWidth": 320,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Wifi"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "wifi"
+  },
+  {
+    "width": 360,
+    "documentWidth": 360,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Wifi"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "wifi"
+  },
+  {
+    "width": 430,
+    "documentWidth": 430,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Wifi"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "wifi"
+  },
+  {
+    "width": 639,
+    "documentWidth": 639,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Wifi"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "wifi"
+  },
+  {
+    "width": 640,
+    "documentWidth": 640,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Wifi"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "wifi"
+  },
+  {
+    "width": 641,
+    "documentWidth": 641,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Wifi"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "wifi"
+  },
+  {
+    "width": 1280,
+    "documentWidth": 1280,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Wifi"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "wifi"
+  },
+  {
+    "width": 320,
+    "documentWidth": 320,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "update_checking"
+  },
+  {
+    "width": 360,
+    "documentWidth": 360,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "update_checking"
+  },
+  {
+    "width": 430,
+    "documentWidth": 430,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "update_checking"
+  },
+  {
+    "width": 639,
+    "documentWidth": 639,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "update_checking"
+  },
+  {
+    "width": 640,
+    "documentWidth": 640,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "update_checking"
+  },
+  {
+    "width": 641,
+    "documentWidth": 641,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "update_checking"
+  },
+  {
+    "width": 1280,
+    "documentWidth": 1280,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "update_checking"
+  },
+  {
+    "width": 320,
+    "documentWidth": 320,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": true,
+    "overflow": [],
+    "scenario": "update_offline"
+  },
+  {
+    "width": 360,
+    "documentWidth": 360,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": true,
+    "overflow": [],
+    "scenario": "update_offline"
+  },
+  {
+    "width": 430,
+    "documentWidth": 430,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": true,
+    "overflow": [],
+    "scenario": "update_offline"
+  },
+  {
+    "width": 639,
+    "documentWidth": 639,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": true,
+    "overflow": [],
+    "scenario": "update_offline"
+  },
+  {
+    "width": 640,
+    "documentWidth": 640,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": true,
+    "overflow": [],
+    "scenario": "update_offline"
+  },
+  {
+    "width": 641,
+    "documentWidth": 641,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": true,
+    "overflow": [],
+    "scenario": "update_offline"
+  },
+  {
+    "width": 1280,
+    "documentWidth": 1280,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": true,
+    "overflow": [],
+    "scenario": "update_offline"
+  },
+  {
+    "width": 320,
+    "documentWidth": 320,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "rollback_failed"
+  },
+  {
+    "width": 360,
+    "documentWidth": 360,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "rollback_failed"
+  },
+  {
+    "width": 430,
+    "documentWidth": 430,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "rollback_failed"
+  },
+  {
+    "width": 639,
+    "documentWidth": 639,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "rollback_failed"
+  },
+  {
+    "width": 640,
+    "documentWidth": 640,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "rollback_failed"
+  },
+  {
+    "width": 641,
+    "documentWidth": 641,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "rollback_failed"
+  },
+  {
+    "width": 1280,
+    "documentWidth": 1280,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Update"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "rollback_failed"
+  },
+  {
+    "width": 320,
+    "documentWidth": 320,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Tailscale"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "tailscale"
+  },
+  {
+    "width": 360,
+    "documentWidth": 360,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Tailscale"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "tailscale"
+  },
+  {
+    "width": 430,
+    "documentWidth": 430,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Tailscale"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "tailscale"
+  },
+  {
+    "width": 639,
+    "documentWidth": 639,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Tailscale"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "tailscale"
+  },
+  {
+    "width": 640,
+    "documentWidth": 640,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Tailscale"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "tailscale"
+  },
+  {
+    "width": 641,
+    "documentWidth": 641,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Tailscale"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "tailscale"
+  },
+  {
+    "width": 1280,
+    "documentWidth": 1280,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Tailscale"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "tailscale"
+  },
+  {
+    "width": 320,
+    "documentWidth": 320,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Verify"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "verify"
+  },
+  {
+    "width": 360,
+    "documentWidth": 360,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Verify"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "verify"
+  },
+  {
+    "width": 430,
+    "documentWidth": 430,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Verify"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "verify"
+  },
+  {
+    "width": 639,
+    "documentWidth": 639,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Verify"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "verify"
+  },
+  {
+    "width": 640,
+    "documentWidth": 640,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Verify"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "verify"
+  },
+  {
+    "width": 641,
+    "documentWidth": 641,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Verify"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "verify"
+  },
+  {
+    "width": 1280,
+    "documentWidth": 1280,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [
+      "Verify"
+    ],
+    "capture": false,
+    "settings": false,
+    "continue": false,
+    "overflow": [],
+    "scenario": "verify"
+  },
+  {
+    "width": 320,
+    "documentWidth": 320,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [],
+    "capture": true,
+    "settings": true,
+    "overflow": [],
+    "scenario": "ready"
+  },
+  {
+    "width": 360,
+    "documentWidth": 360,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [],
+    "capture": true,
+    "settings": true,
+    "overflow": [],
+    "scenario": "ready"
+  },
+  {
+    "width": 430,
+    "documentWidth": 430,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [],
+    "capture": true,
+    "settings": true,
+    "overflow": [],
+    "scenario": "ready"
+  },
+  {
+    "width": 639,
+    "documentWidth": 639,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [],
+    "capture": true,
+    "settings": true,
+    "overflow": [],
+    "scenario": "ready"
+  },
+  {
+    "width": 640,
+    "documentWidth": 640,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [],
+    "capture": true,
+    "settings": true,
+    "overflow": [],
+    "scenario": "ready"
+  },
+  {
+    "width": 641,
+    "documentWidth": 641,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [],
+    "capture": true,
+    "settings": true,
+    "overflow": [],
+    "scenario": "ready"
+  },
+  {
+    "width": 1280,
+    "documentWidth": 1280,
+    "errors": [],
+    "sockets": [],
+    "hook": true,
+    "steps": [],
+    "capture": true,
+    "settings": true,
+    "overflow": [],
+    "scenario": "ready"
+  }
+]

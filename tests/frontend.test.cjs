@@ -5,7 +5,8 @@ const vm = require('node:vm');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 // Existing operational fixtures explicitly model a server-verified generation.
-const verifiedSetup = {complete:true,step:'ready',wifi_ready:true,tailscale_ready:true};
+const resolvedUpdate = {job_id:'a'.repeat(32),phase:'unchanged',installed_sha:'b'.repeat(40),available_sha:'b'.repeat(40),resolved:true,can_continue:false,acknowledged:false,error:null};
+const verifiedSetup = {complete:true,step:'ready',wifi_ready:true,tailscale_ready:true,update:resolvedUpdate};
 
 test('wizard keeps radio recovery in the Wi-Fi step and authorization before the long guide', () => {
   const html = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
@@ -64,7 +65,7 @@ function page(status = {onboarding_complete: false, setup:verifiedSetup}, protoc
     setTimeout: fn => {timeouts.push(fn); return timeouts.length;}, clearTimeout() {}, setInterval: fn => intervals.push(fn), clearInterval() {},
     fetch: async (url, options = {}) => {
       calls.push({url, ...options, body: options.body ? JSON.parse(options.body) : undefined});
-      const data = await (routes[url] ?? (url === '/api/auth/session' ? {authenticated:Boolean(status.onboarding_complete), password_change_required:false, factory_login_available:false, username:'admin', csrf_token:'csrf-fixture'} : url === '/api/status' ? status : url === '/api/network/scan' ? {networks: []} : response));
+      const data = await (routes[url] ?? (url === '/api/auth/session' ? {authenticated:Boolean(status.onboarding_complete), password_change_required:false, factory_login_available:false, username:'admin', csrf_token:'csrf-fixture'} : url === '/api/status' ? status : url === '/api/setup/update/status' ? status.setup?.update : url === '/api/network/scan' ? {networks: []} : response));
       if (data instanceof Error) throw data;
       return {ok: !data?.detail, status: data?.httpStatus || (data?.detail ? 400 : 200), json: async () => data};
     }};
@@ -117,6 +118,47 @@ test('connect toggles to disconnect, navigation releases and returning never rec
   assert.equal(p.sockets.length, 2);
   assert.equal(p.elements.capture.hidden, false);
   assert.equal(p.elements.capture.textContent, 'Подключиться');
+});
+
+test('high-frequency mouse movement coalesces without losing relative displacement', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); p.sockets[0].onopen();
+  for (let i=0;i<20;i++) p.document.onmousemove({movementX:3,movementY:-1});
+  assert.equal(p.sockets[0].sent.length, 0, 'Motion should occupy one pending slot, not flood the socket');
+  const flush = p.timeouts.at(-1);
+  assert.equal(typeof flush, 'function');
+  flush();
+  assert.deepEqual(p.sockets[0].sent, [{type:'mouse',dx:20*3,dy:-20,wheel:0,buttons:0}]);
+});
+
+test('pending motion reaches its old button state before a click boundary', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); p.sockets[0].onopen();
+  p.document.onmousemove({movementX:12,movementY:-4});
+  p.document.onmousedown({button:0,preventDefault(){}});
+  assert.deepEqual(p.sockets[0].sent, [
+    {type:'mouse',dx:12,dy:-4,wheel:0,buttons:0},
+    {type:'mouse',dx:0,dy:0,wheel:0,buttons:1},
+  ]);
+  p.timeouts.at(-1)();
+  assert.equal(p.sockets[0].sent.length, 2, 'A stale timer cannot repeat a flushed displacement');
+});
+
+test('release discards pending motion before a fresh controller epoch', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); p.sockets[0].onopen();
+  p.document.onmousemove({movementX:70,movementY:8});
+  const stale = p.timeouts.at(-1);
+  p.window.onblur();
+  assert.deepEqual(p.sockets[0].sent, [{type:'release'}]);
+  p.elements.capture.click(); p.sockets[1].onopen();
+  p.document.onmousemove({movementX:4,movementY:1});
+  const fresh = p.timeouts.at(-1);
+  assert.notEqual(fresh, stale, 'New control must own a new pending motion slot');
+  stale();
+  assert.deepEqual(p.sockets[1].sent, []);
+  fresh();
+  assert.deepEqual(p.sockets[1].sent, [{type:'mouse',dx:4,dy:1,wheel:0,buttons:0}]);
 });
 
 test('manually connected LAN is displayed ready without a project profile name', async () => {
@@ -226,6 +268,37 @@ test('release button exits pointer lock and input is released on fullscreen exit
   p.document.querySelector('[data-panel="setupPanel"]').click();
   assert.equal(p.document.pointerLockElement, null);
   assert.equal(p.sockets[0].sent.at(-1).type, 'release');
+});
+
+test('a hidden document releases input and pauses video without hidden polling reconnect', async () => {
+  const p=page({onboarding_complete:true,setup:verifiedSetup,video:true,video_service:true}); await p.settle();
+  p.elements.capture.click(); p.sockets[0].onopen();
+  p.document.onmousemove({movementX:3,movementY:2});
+  const staleMotion=p.timeouts.at(-1);
+  p.document.hidden=true; p.document.onvisibilitychange?.();
+  assert.equal(p.elements.video.src,undefined,'An invisible document must release its video connection');
+  assert.equal(p.document.pointerLockElement,null);
+  assert.equal(p.sockets[0].readyState,3);
+  assert.deepEqual(p.sockets[0].sent,[{type:'release'}]);
+  await p.intervals[0]();
+  assert.equal(p.elements.video.src,undefined);
+  p.document.hidden=false; p.document.onvisibilitychange?.();
+  assert.equal(p.elements.video.src,'/stream.mjpeg');
+  staleMotion();
+  assert.deepEqual(p.sockets[0].sent,[{type:'release'}]);
+  assert.equal(p.sockets.length,1,'Visible again must not reacquire input');
+});
+
+test('settings close the video connection until the screen is visible again', async () => {
+  const p=page({onboarding_complete:true,setup:verifiedSetup,video:true,video_service:true}); await p.settle();
+  assert.equal(p.elements.video.src,'/stream.mjpeg');
+  p.document.querySelector('[data-panel="setupPanel"]').click();
+  assert.equal(p.elements.video.src,undefined,'Hidden settings must not retain an active video viewer');
+  await p.intervals[0]();
+  assert.equal(p.elements.video.src,undefined,'Polling must not reconnect hidden video');
+  p.document.querySelector('[data-panel="kvmPanel"]').click();
+  assert.equal(p.elements.video.src,'/stream.mjpeg');
+  assert.equal(p.sockets.length,0,'Resuming video never reacquires HID');
 });
 
 test('status polling preserves the settings surface and hidden screen toolbar without reacquiring input', async () => {
@@ -628,12 +701,16 @@ test('remote next step opens browser-first settings without claiming HID or chan
     const q = page(status); await q.settle(); assert.equal(q.elements.remoteNext.hidden,true);
   }
 });
+const remoteDomain = 'desk-kvm.example.ts.net';
+const fixtureTLS = (domain = remoteDomain) => ({ready:true, domain,
+  expires_at:Math.floor(Date.now()/1000)+3600, phase:'ready', error:null});
 function remoteStatus(overrides = {}) {
   return {onboarding_complete:true, setup:verifiedSetup, network:{state:'connected'},
     tailscale:{available:true, connected:true, state:'Running', device_name:'desk-kvm',
-      ips:['100.80.1.2'], dns_name:'desk-kvm.example.ts.net', dashboard_url:'https://100.80.1.2/', ...overrides}};
+      ips:['100.80.1.2'], dns_name:remoteDomain, dashboard_url:`https://${remoteDomain}/`,
+      tls:fixtureTLS(), ...overrides}};
 }
-test('real backend Self-only IP fallback remains actionable without trusting peers', async () => {
+test('real backend Self-only IP fallback stays diagnostic rather than an uncertified link', async () => {
   const {spawnSync} = require('node:child_process');
   const result = spawnSync('python3', ['-B', '-c', `
 import json, subprocess
@@ -647,8 +724,11 @@ print(json.dumps(client.status()))
   assert.equal(result.status, 0, result.stderr);
   const tailscale = JSON.parse(result.stdout);
   const p = page({...remoteStatus(), tailscale}); await p.settle();
-  assert.equal(p.elements.remoteDashboardLink.href, 'https://100.127.255.255/');
-  assert.equal(p.elements.copyRemoteAddress.disabled, false);
+  assert.equal(tailscale.dashboard_url, 'https://100.127.255.255/');
+  assert.deepEqual(tailscale.own_ips, ['100.127.255.255']);
+  assert.equal(tailscale.tls.ready, false);
+  assert.equal(p.elements.remoteDashboardLink.href, undefined);
+  assert.equal(p.elements.copyRemoteAddress.disabled, true);
   assert.equal(p.sockets.length, 0);
   p.status.tailscale = {...tailscale, dashboard_url:'https://100.64.0.3/'};
   await p.intervals[0]();
@@ -656,7 +736,8 @@ print(json.dumps(client.status()))
 });
 test('status polling serializes same-session refreshes and resumes after success or failure', async () => {
   const outcomes = [remoteStatus({state:'Stopped',connected:false,dashboard_url:null}),
-    new Error('offline'), remoteStatus({ips:['100.80.1.4'],dashboard_url:'https://100.80.1.4/'})];
+    new Error('offline'), remoteStatus({ips:['100.80.1.4'],dns_name:'next-kvm.example.ts.net',
+      dashboard_url:'https://next-kvm.example.ts.net/',tls:fixtureTLS('next-kvm.example.ts.net')})];
   for (const outcome of outcomes) {
     const routes = {}, p = page(remoteStatus(), 'https:', routes); await p.settle();
     const old = deferred(); routes['/api/status'] = old.promise;
@@ -673,16 +754,16 @@ test('status polling serializes same-session refreshes and resumes after success
       outcome instanceof Error ? undefined : outcome.tailscale.dashboard_url || undefined);
     routes['/api/status'] = remoteStatus();
     await p.intervals[0]();
-    assert.equal(p.elements.remoteDashboardLink.href, 'https://100.80.1.2/');
+    assert.equal(p.elements.remoteDashboardLink.href, `https://${remoteDomain}/`);
   }
 });
 test('connected remote access links only to this appliance and never opens a popup or HID socket', async () => {
   const p = page(remoteStatus()); await p.settle();
   assert.ok(p.elements.remoteDashboardLink, 'Own appliance dashboard link');
   assert.equal(p.elements.remoteConnection.hidden, false);
-  assert.equal(p.elements.remoteAddress.value, 'https://100.80.1.2/');
+  assert.equal(p.elements.remoteAddress.value, `https://${remoteDomain}/`);
   assert.equal(p.elements.remoteDevice.textContent, 'desk-kvm');
-  assert.equal(p.elements.remoteDashboardLink.href, 'https://100.80.1.2/');
+  assert.equal(p.elements.remoteDashboardLink.href, `https://${remoteDomain}/`);
   assert.equal(p.elements.remoteDashboardLink.target, '_blank');
   assert.equal(p.elements.remoteDashboardLink.rel, 'noopener noreferrer');
   assert.equal(p.sockets.length, 0);
@@ -694,7 +775,11 @@ test('remote navigation removes previously valid links for malformed, foreign or
     'https://100.63.1.2/', 'https://100.128.1.2/', 'https://100.80.1.2:443/',
     'https://100.80.1.2:8443/', 'https://user@100.80.1.2/', 'https://100.80.1.2/?secret=x',
     'https://100.80.1.2/#fragment', 'https://100.80.1.2/../', ' https://100.80.1.2/',
-    'https://other.example.ts.net/', 'javascript:alert(1)', null, 42, {}];
+    'https://other.example.ts.net/', `https://${remoteDomain}:443/`,
+    `https://${remoteDomain}:8443/`, `https://user@${remoteDomain}/`,
+    `https://${remoteDomain}/?x=1`, `https://${remoteDomain}/#fragment`,
+    `https://${remoteDomain}/../`, ` https://${remoteDomain}/`,
+    'javascript:alert(1)', null, 42, {}];
   for (const dashboard_url of invalid) {
     p.status.tailscale = remoteStatus({dashboard_url}).tailscale;
     await p.intervals[0]();
@@ -721,12 +806,12 @@ test('remote copy uses the current address and provides manual fallback without 
   const copied = [];
   p.window.navigator = {clipboard:{writeText:async text => copied.push(text)}};
   await p.elements.copyRemoteAddress.click();
-  assert.deepEqual(copied, ['https://100.80.1.2/']);
+  assert.deepEqual(copied, [`https://${remoteDomain}/`]);
   assert.match(p.elements.remoteCopyResult.textContent, /скопирован/i);
   delete p.window.navigator;
   await p.elements.copyRemoteAddress.click();
   assert.match(p.elements.remoteCopyResult.textContent, /вручную/i);
-  assert.equal(p.elements.remoteAddress.value, 'https://100.80.1.2/');
+  assert.equal(p.elements.remoteAddress.value, `https://${remoteDomain}/`);
   p.window.navigator = {clipboard:{writeText:async () => {throw Error('Permission denied');}}};
   await p.elements.copyRemoteAddress.click();
   assert.match(p.elements.remoteCopyResult.textContent, /вручную/i);
@@ -742,7 +827,8 @@ test('a late clipboard result cannot update a replacement session or changed app
   assert.equal(p.elements.remoteCopyResult.textContent, 'New session');
   const next = deferred(); p.window.navigator.clipboard.writeText = () => next.promise;
   const other = p.elements.copyRemoteAddress.click(); await p.settle();
-  p.status.tailscale = remoteStatus({ips:['100.80.1.4'],dashboard_url:'https://100.80.1.4/'}).tailscale;
+  p.status.tailscale = remoteStatus({ips:['100.80.1.4'],dns_name:'next-kvm.example.ts.net',
+    dashboard_url:'https://next-kvm.example.ts.net/',tls:fixtureTLS('next-kvm.example.ts.net')}).tailscale;
   await p.intervals.at(-1)(); p.elements.remoteCopyResult.textContent = 'New address';
   next.reject(Error('Old permission failure')); await other;
   assert.equal(p.elements.remoteCopyResult.textContent, 'New address');
@@ -913,7 +999,86 @@ test('a status response arriving after logout cannot restore video or protected 
   const n = p.calls.length; await p.intervals[0](); assert.equal(p.calls.length,n);
 });
 
-const wifiSetup = {complete:false,step:'wifi',wifi_ready:false,tailscale_ready:false};
+const wifiSetup = {complete:false,step:'wifi',wifi_ready:false,tailscale_ready:false,update:{...resolvedUpdate,phase:'idle',job_id:null,resolved:false}};
+test('Wi-Fi ready update idle enqueues once and poll/reload observes persisted work without input', async () => {
+  const setup={...wifiSetup,step:'update',wifi_ready:true};
+  const p=page({onboarding_complete:true,setup},'https:',{'/api/setup/update/check':{...resolvedUpdate,phase:'queued',resolved:false}}); await p.settle();
+  assert.equal(p.calls.filter(c=>c.url==='/api/setup/update/check').length,1);
+  assert.equal(p.elements.wizardUpdate.hidden,false);
+  assert.equal(p.elements.updateContinue.hidden,true);
+  await p.intervals[0](); await p.intervals[0]();
+  assert.equal(p.calls.filter(c=>c.url==='/api/setup/update/check').length,1);
+  assert.equal(p.calls.find(c=>c.url==='/api/setup/update/check').headers['X-CSRF-Token'],'csrf-fixture');
+  const q=page({onboarding_complete:true,setup:{...setup,update:{...resolvedUpdate,phase:'activating',resolved:false}}}); await q.settle();
+  assert.equal(q.calls.some(c=>c.url==='/api/setup/update/check'),false);
+  assert.equal(q.sockets.length,0);
+});
+test('update outcomes expose only terminal continuation bound to a freshly observed job', async () => {
+  for (const phase of ['queued','checking','preparing','activating','recovering','unchanged','updated','offline','rejected','failed','rolled_back','rollback_failed']) {
+    const can_continue=['offline','rejected','failed','rolled_back'].includes(phase);
+    const update={...resolvedUpdate,phase,resolved:['unchanged','updated'].includes(phase),can_continue};
+    const routes={'/api/setup/update/status':update};
+    const p=page({onboarding_complete:true,setup:{...wifiSetup,step:'update',wifi_ready:true,update}},'https:',routes); await p.settle();
+    assert.equal(p.elements.updateContinue.hidden,!can_continue,phase);
+    assert.ok(p.elements.setupUpdateStatus.textContent.length,phase);
+    assert.doesNotMatch(p.elements.setupUpdateStatus.textContent,/\d+%/);
+    if (can_continue) {
+      p.setResponse({detail:'Old operation',httpStatus:409});
+      await p.elements.updateContinue.click();
+      const call=p.calls.find(c=>c.url==='/api/setup/update/continue');
+      assert.deepEqual(call.body,{job_id:update.job_id});
+      assert.equal(p.elements.wizardUpdate.hidden,false);
+      assert.equal(p.elements.video.src,undefined);
+      routes['/api/setup/update/status']={...update,job_id:'c'.repeat(32)};
+      await p.elements.updateContinue.click();
+      assert.equal(p.calls.filter(c=>c.url==='/api/setup/update/continue').length,1,'Cannot acknowledge a different freshly observed operation');
+    }
+  }
+  const p=page({onboarding_complete:true,setup:{...verifiedSetup,update:undefined},video:true,video_service:true}); await p.settle();
+  assert.equal(p.elements.kvmPanel.hidden,true,'Missing update contract fails closed');
+});
+test('final instructions expose own address, real discovery and explicit failed Tailscale retry only', async () => {
+  const html=fs.readFileSync(path.join(root,'web/index.html'),'utf8');
+  assert.match(html,/href="https:\/\/tailscale.com\/download"/);
+  assert.match(html,/управляемый компьютер/i);
+  assert.match(html,/доверен/i);
+  const p=page({onboarding_complete:true,setup:verifySetup,network:{management_url:'https://actual.local/',mdns_name:'actual.local'},tailscale:remoteStatus({ips:['100.64.1.2'],own_ips:['100.64.1.2']}).tailscale}); await p.settle();
+  assert.ok(p.elements.wizardVerify.children.includes(p.elements.clientInstructions));
+  assert.ok(p.elements.clientInstructions.children.includes(p.elements.remoteConnection));
+  assert.match(p.elements.wifiReconnect.textContent,/https:\/\/actual.local\//);
+  assert.match(p.elements.wifiReconnect.textContent,/actual.local/);
+  assert.equal(p.elements.remoteAddress.value,`https://${remoteDomain}/`);
+  const q=page({onboarding_complete:true,setup:{...verifySetup,step:'tailscale',tailscale_ready:false},tailscale:{connected:false,state:'NeedsLogin',login_state:'expired'}}); await q.settle();
+  assert.equal(q.elements.tailscaleRetry.hidden,false);
+  q.setResponse({url:'https://login.tailscale.com/a/retry'}); await q.elements.tailscaleRetry.click();
+  assert.deepEqual(q.calls.find(c=>c.url==='/api/tailscale/login').body,{retry:true});
+  q.status.tailscale.login_state='pending'; await q.intervals[0]();
+  assert.equal(q.elements.tailscaleRetry.hidden,true);
+  assert.equal(q.sockets.length,0);
+});
+test('update reads are single-flight and stale cross-session completion cannot repaint; failed enqueue never loops', async () => {
+  const setup={...wifiSetup,step:'update',wifi_ready:true};
+  const routes={'/api/setup/update/check':new Error('offline')};
+  const p=page({onboarding_complete:true,setup},'https:',routes); await p.settle();
+  assert.equal(p.calls.filter(c=>c.url==='/api/setup/update/check').length,1);
+  await p.intervals[0](); await p.intervals[0]();
+  assert.equal(p.calls.filter(c=>c.url==='/api/setup/update/check').length,1);
+  const old=deferred(); routes['/api/setup/update/status']=old.promise;
+  const poll=p.intervals[0](); await p.settle();
+  assert.equal(p.calls.at(-1).url,'/api/setup/update/status');
+  const count=p.calls.length; const overlap=p.intervals[0](); await p.settle();
+  assert.equal(p.calls.length,count);
+  await p.elements.logout.click(); delete routes['/api/setup/update/status']; await loginAs(p); await p.settle();
+  const before=protectedUI(p);
+  old.resolve({...resolvedUpdate,phase:'failed',resolved:false,can_continue:true,error:'OBSOLETE'}); await poll; await overlap;
+  assert.deepEqual(protectedUI(p),before);
+});
+test('Tailscale wizard never describes peer-only or unknown SSO success as connected', async () => {
+  const p=page({onboarding_complete:true,setup:{...verifySetup,step:'tailscale'},tailscale:{connected:true,state:'Running',dashboard_url:'https://100.64.1.9/',own_ips:['100.64.1.2']}}); await p.settle();
+  assert.doesNotMatch(p.elements.tailscaleSummary.textContent,/^Подключён$/);
+  assert.equal(p.elements.remoteConnection.hidden,true);
+  assert.equal(p.sockets.length,0);
+});
 test('unverified or malformed setup fails closed before video, input and ordinary settings', async () => {
   for (const setup of [wifiSetup, undefined, null, {}, {complete:'true'}, {complete:true}]) {
     const p = page({onboarding_complete:true, setup, video:true,video_service:true}); await p.settle();
@@ -949,7 +1114,7 @@ test('AP wizard scans into a visible select and submits only an explicit chosen 
   assert.equal(request.headers['X-CSRF-Token'],'csrf-fixture');
   assert.equal(p.elements.settingsWifiPassword.value,'');
   assert.equal(p.elements.wizardWifi.hidden,false,'Only fresh server readiness advances the step');
-  p.status.setup={complete:false,step:'tailscale',wifi_ready:true,tailscale_ready:false};
+  p.status.setup={complete:false,step:'tailscale',wifi_ready:true,tailscale_ready:false,update:resolvedUpdate};
   await p.intervals[0]();
   assert.equal(p.elements.wizardWifi.hidden,true);
   assert.equal(p.elements.wizardTailscale.hidden,false);
@@ -957,7 +1122,7 @@ test('AP wizard scans into a visible select and submits only an explicit chosen 
 });
 
 test('working Wi-Fi is retained and the Tailscale wizard reuses browser authorization without HID', async () => {
-  const p = page({onboarding_complete:true,setup:{complete:false,step:'tailscale',wifi_ready:true,tailscale_ready:false},
+  const p = page({onboarding_complete:true,setup:{complete:false,step:'tailscale',wifi_ready:true,tailscale_ready:false,update:resolvedUpdate},
     network:{state:'connected',mode:'other',ssid:'Existing office',addresses:['192.168.0.162']},
     tailscale:{state:'NeedsLogin',connected:false}}); await p.settle();
   assert.equal(p.elements.wizardWifi.hidden,true);
@@ -970,7 +1135,7 @@ test('working Wi-Fi is retained and the Tailscale wizard reuses browser authoriz
   assert.equal(p.elements.tailscaleUrl.href,'https://login.tailscale.com/a/setup');
   assert.equal(p.calls.some(c=>c.url==='/api/network/connect'),false);
   assert.equal(p.sockets.length,0);
-  p.status.setup={complete:false,step:'verify',wifi_ready:true,tailscale_ready:true};
+  p.status.setup={complete:false,step:'verify',wifi_ready:true,tailscale_ready:true,update:resolvedUpdate};
   p.status.tailscale={connected:true,state:'Running'};
   await p.intervals[0]();
   assert.equal(p.elements.wizardTailscale.hidden,true);
@@ -980,7 +1145,7 @@ test('working Wi-Fi is retained and the Tailscale wizard reuses browser authoriz
   assert.equal(p.elements.video.src,undefined);
 });
 
-const verifySetup = {complete:false,step:'verify',wifi_ready:true,tailscale_ready:true};
+const verifySetup = {complete:false,step:'verify',wifi_ready:true,tailscale_ready:true,update:resolvedUpdate};
 test('explicit verification refreshes server status before unlocking the screen, never input', async () => {
   const p = page({onboarding_complete:true,setup:verifySetup,video:true,video_service:true}); await p.settle();
   assert.ok(p.elements.verifyConnection,'An explicit final verification button');

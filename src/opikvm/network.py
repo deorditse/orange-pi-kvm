@@ -3,6 +3,7 @@ from __future__ import annotations
 import ipaddress
 import os
 import re
+import shlex
 import subprocess
 from collections.abc import Callable
 
@@ -90,6 +91,28 @@ class NetworkManager:
 
         return sorted(networks.values(), key=signal_value, reverse=True)
 
+    def local_discovery(self) -> dict[str, object]:
+        result: dict[str, object] = {'mdns_name': None, 'management_url': None}
+        try:
+            observed = shlex.split(self._run([
+                'busctl', '--system', '--timeout=1s', 'call', 'org.freedesktop.Avahi', '/',
+                'org.freedesktop.Avahi.Server', 'GetHostNameFqdn'], timeout=1))
+            if len(observed) != 2 or observed[0] != 's':
+                return result
+            name = observed[1]
+            if name.endswith('.'):
+                name = name[:-1]
+            labels = name.split('.')
+            if (len(name) > 253 or len(labels) < 2 or labels[-1].lower() != 'local'
+                    or not all(re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?',
+                                            label) for label in labels)):
+                return result
+            result.update(mdns_name=name, management_url='https://' + name + '/')
+        except (NetworkError, ValueError):
+            # Discovery is metadata, not evidence that a working LAN has failed.
+            pass
+        return result
+
     def status(self) -> dict[str, object]:
         output = self._run(["nmcli", "-t", "--escape", "yes", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"])
         for line in output.splitlines():
@@ -99,6 +122,7 @@ class NetworkManager:
                 ssid = None
                 wifi_mode = None
                 addresses: list[str] = []
+                discovery: dict[str, object] = {'mdns_name': None, 'management_url': None}
                 if fields[2] == 'connected':
                     try:
                         details = self._run(['nmcli', '--escape', 'no', '-g',
@@ -127,7 +151,9 @@ class NetworkManager:
                                 addresses.append(address)
                     except NetworkError:
                         pass
+                    discovery = self.local_discovery()
                 return {
+                    **discovery,
                     "ssid": ssid, "addresses": addresses, "wifi_mode": wifi_mode,
                     "interface": fields[0],
                     "state": fields[2],
@@ -135,7 +161,8 @@ class NetworkManager:
                     "mode": "setup" if connection == self.setup_profile else "client" if re.fullmatch(r'opikvm-client(?:-[a-f0-9]{32})?', connection) and fields[2] == "connected" else "other" if fields[2] == "connected" else "disconnected",
                 }
         return {"interface": self.interface or None, "state": "unavailable", "connection": None,
-                "mode": "unavailable", "ssid": None, "addresses": [], "wifi_mode": None}
+                "mode": "unavailable", "ssid": None, "addresses": [], "wifi_mode": None,
+                "mdns_name": None, "management_url": None}
 
     def login_path(self, peer: str):
         """Read-only first-claim reachability, independent of watchdog budgets.

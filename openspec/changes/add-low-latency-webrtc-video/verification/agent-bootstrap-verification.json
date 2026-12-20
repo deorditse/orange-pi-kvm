@@ -1,0 +1,10 @@
+{
+  "scope":"Canonical AGENTS.md documentation acceptance only",
+  "AGENTS_sha256":"340ad84c089dccb60af8257fe5a68de12ab9e1b4f8c92249de7d26980b15f8c6",
+  "lines":333,
+  "parent_native_verification":{"local_links":28,"missing_links":0,"bash_blocks":9,"bash_syntax_failures":0,"python39_ast_files":3,"installer_help":"verified","activate_approved_tls_domain_help":"verified","updater_recover_help":"verified"},
+  "source":"Child wrote only AGENTS.md; parent read the complete document, independently rehashed the actual Pi file and repeated native link/syntax/AST/non-mutating CLI-help checks",
+  "scope_preserved":["Authoritative Pi versus untouched dirty Mac","No implicit permission to install or alter network","Owner-only real-TTY sudo and enrollment","Native test paths/Node toolchain","USB Host capture versus USB0 HID","Immutable SHA stage/activation/recovery","Separate source/remote/installed proof","Strict-direct versus managed VPN underlay and explicit legacy mode"],
+  "limitations":["A clean-machine bootstrap was not executed","Existing reference Node profile is optional; a new machine needs a trusted official compatible archive/checksum or an independently verified equivalent toolchain","No installation or delivery acceptance","Latency implementation explicitly remains pending"],
+  "no_commit_push_deploy_claim":true
+}

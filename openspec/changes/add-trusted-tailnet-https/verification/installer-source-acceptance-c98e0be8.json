@@ -1,0 +1,27 @@
+{
+  "review": "deleg_c98e0be8",
+  "verdict": "PASS_SOURCE_ONLY_INSTALLER_NGINX",
+  "parent_readback": "Reviewed installer/nginx/wrapper/unit/test hashes re-read on authoritative Pi and matched after receiving asynchronous result",
+  "accepted_hashes": {
+    "scripts/install_runtime.py":"18bd742584adfdf1832a2f4c3114b215c610da11f0a4a319af190aa6818f3ec2",
+    "systemd/opikvm-nginx.conf":"687a49102af2df1244a307492017a41fa290a0299334663c6598f7909eef7ce9",
+    "tests/test_tls_installation.py":"5a9cf05e259f5b0f2bdc143b1fd0b6d30d69406468033d6d8bac5d47c58510bd",
+    "tests/test_install_runtime.py":"21d8c5e791096b0bc110a71f0a81454761828619032ed922053ad68e2ace0f27",
+    "tests/test_install_runtime_credentials.py":"716c12d5d9f58a87f4b5c94d79c4889a95bde23ddd9baf8fed5baac603fe2be3",
+    "scripts/opikvm-tls":"2b24ec91dcc22dc9256a3cbb1bec0e4439f7ae102068488e972d8d7efb94b416",
+    "systemd/opikvm-tls.service":"bcfebd0c54ab216ababfcc143de8942fb4a30de9be33a231504d55dc0f005588",
+    "systemd/opikvm-tls.timer":"eae7ad885ba08e40f4994c38a15225313c19a5ebb348c6a8f307f30c0a80f6a0"
+  },
+  "core_dependency": {
+    "review_observed":"702c1f5f894c64e2e5200d1ba88c9abf30e380b354089dcb4687f8f7bd59400f",
+    "current":"5cb3e7d740ea0d2d7953250ff0b9d27ee0b8e7fd1219113c3dadad674b7de76b",
+    "reason":"Separate lifecycle blockers remediated after this installer snapshot; full core excluded from installer acceptance and awaiting fresh review deleg_974fb34f"
+  },
+  "latest_test_binding":"ea5a94d5f096",
+  "nonblocking_notes":[
+    "approval.json retains original approved tasks hash; current tasks.md reflects progress and is not byte-identical to approved tasks. Proposal/design/spec remain approval-bound.",
+    "Previously active TLS timer preservation checked by source branch; separate TLS-specific negative fixture absent."
+  ],
+  "not_accepted":["new root namespace","real certificate issuance","immutable deployment","ordinary client DNS/TLS/browser","hardware"],
+  "production_mutated":false
+}

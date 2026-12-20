@@ -1,0 +1,597 @@
+{
+  "passed": false,
+  "python": "3.9.2 (default, May 14 2026, 03:00:00) \n[GCC 10.2.1 20210110]",
+  "hashes_before": {
+    "src/opikvm/media_provider.py": "fd48210fef9dab00747e3880ced5be5432b616dc3bf67bc1c7e2e595eea38f32",
+    "tests/test_media_provider.py": "78546d2e9e9a88752be97e1867e682bca6050ebd6f523e59c9f93eadbf811437",
+    "src/opikvm/media_sdp.py": "37a9c69eb6ae9973d9885cc45f2863c29711b497f366625a633740acd0529366",
+    "tests/test_media_sdp.py": "21977c12fae8aaba2d24b4c037edf88e9283c1d23b00463c30cd12f0ebefda88",
+    "src/opikvm/media_policy.py": "b50d8ef17a398e54d2731f392ff271b43e8df99bd91e7452d4f37958817c8601",
+    "tests/test_media_policy.py": "914a0a5ead80dce8b7f73f8405a6a321735305d94053432efb12e991b4a742f9"
+  },
+  "hashes_after": {
+    "src/opikvm/media_provider.py": "fd48210fef9dab00747e3880ced5be5432b616dc3bf67bc1c7e2e595eea38f32",
+    "tests/test_media_provider.py": "78546d2e9e9a88752be97e1867e682bca6050ebd6f523e59c9f93eadbf811437",
+    "src/opikvm/media_sdp.py": "37a9c69eb6ae9973d9885cc45f2863c29711b497f366625a633740acd0529366",
+    "tests/test_media_sdp.py": "21977c12fae8aaba2d24b4c037edf88e9283c1d23b00463c30cd12f0ebefda88",
+    "src/opikvm/media_policy.py": "b50d8ef17a398e54d2731f392ff271b43e8df99bd91e7452d4f37958817c8601",
+    "tests/test_media_policy.py": "914a0a5ead80dce8b7f73f8405a6a321735305d94053432efb12e991b4a742f9"
+  },
+  "hash_match": true,
+  "case_count": 84,
+  "failed_count": 19,
+  "cases": [
+    {
+      "name": "valid_kick",
+      "passed": true,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_status_32303030204f4b",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_status_3230304f4b",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_status_323030",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_status_323030004f4b",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_status_323030204f4b7f",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_status_323030204f4b01",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_absence_status_34303430204e6f7420466f756e64",
+      "passed": false,
+      "detail": {
+        "accepted": "None",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_absence_status_3430344e6f7420466f756e64",
+      "passed": false,
+      "detail": {
+        "accepted": "None",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_absence_status_34303400204e6f7420466f756e64",
+      "passed": false,
+      "detail": {
+        "accepted": "None",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_header_control_0",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_header_control_1",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_header_control_8",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_header_control_11",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_header_control_12",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_header_control_13",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_header_control_27",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_header_control_31",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_header_control_127",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "cl_vertical_tab",
+      "passed": false,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "duplicate_cl",
+      "passed": true,
+      "detail": {
+        "error": "Malformed HTTP headers",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "te_and_cl",
+      "passed": true,
+      "detail": {
+        "error": "Unsupported HTTP framing",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "cl_negative",
+      "passed": true,
+      "detail": {
+        "error": "Oversize or malformed HTTP body",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "oversize_body",
+      "passed": true,
+      "detail": {
+        "error": "Oversize or malformed HTTP body",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "oversize_header",
+      "passed": true,
+      "detail": {
+        "error": "Media provider transport failure",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "truncated_body",
+      "passed": true,
+      "detail": {
+        "error": "Media provider transport failure",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "bad_chunk",
+      "passed": true,
+      "detail": {
+        "error": "Invalid HTTP chunk",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "huge_chunk",
+      "passed": true,
+      "detail": {
+        "error": "Oversize HTTP body",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "chunk_count",
+      "passed": true,
+      "detail": {
+        "error": "Oversize HTTP body",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "trailers",
+      "passed": true,
+      "detail": {
+        "error": "Unsupported HTTP trailers",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "redirect",
+      "passed": true,
+      "detail": {
+        "error": "Control KICK failed",
+        "status": 307,
+        "requests": 1
+      }
+    },
+    {
+      "name": "duplicate_json",
+      "passed": true,
+      "detail": {
+        "error": "Invalid control response",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "extra_json",
+      "passed": true,
+      "detail": {
+        "error": "Invalid control acknowledgement",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "nan_json",
+      "passed": true,
+      "detail": {
+        "error": "Invalid control response",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "deep_json",
+      "passed": true,
+      "detail": {
+        "error": "Invalid control response",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "huge_integer_json",
+      "passed": true,
+      "detail": {
+        "error": "Invalid control response",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "inconsistent_page",
+      "passed": true,
+      "detail": {
+        "error": "Invalid control page",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "valid_chunked",
+      "passed": true,
+      "detail": {
+        "accepted": "True",
+        "requests": 1
+      }
+    },
+    {
+      "name": "post_timeout_is_uncertain_not_closed",
+      "passed": true,
+      "detail": {
+        "error": "Media provider transport failure",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "post_cancel_actual_socket_eof",
+      "passed": true,
+      "detail": "actual EOF after cancellation"
+    },
+    {
+      "name": "owned_location_//127.0.0.1/x",
+      "passed": true,
+      "detail": {
+        "error": "Invalid WHEP answer",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "owned_location_http://169.254.169.254/x",
+      "passed": true,
+      "detail": {
+        "error": "Invalid WHEP answer",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "owned_location_/video/whep/../22222222-2222-4222-8222-222222222222",
+      "passed": true,
+      "detail": {
+        "error": "Invalid WHEP answer",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "owned_location_/video/whep/%322222222-2222-4222-8222-222222222222",
+      "passed": true,
+      "detail": {
+        "error": "Invalid WHEP answer",
+        "status": null,
+        "requests": 1
+      }
+    },
+    {
+      "name": "candidate_address_0",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "candidate_address_1",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "candidate_address_2",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "candidate_address_3",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "candidate_address_4",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "candidate_address_5",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "candidate_address_6",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "candidate_address_7",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "candidate_address_8",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sdp_grammar_0",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sdp_grammar_1",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sdp_grammar_2",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sdp_grammar_3",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sdp_grammar_4",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sdp_grammar_5",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sdp_grammar_6",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sdp_grammar_7",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sdp_grammar_8",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "sdp_grammar_9",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "strip_no_dns_10.0.0.1",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "strip_no_dns_192.168.0.1",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "strip_no_dns_a1234567-1234-1234-1234-123456789abc.local",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "patch_binding_0",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "patch_binding_1",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "patch_binding_2",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "patch_binding_3",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "patch_binding_4",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "patch_binding_5",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "cumulative_quota",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "repr_no_capabilities",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "trusted_exact_prflx_unknown_underlay",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "prflx_remote_address",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "prflx_protocol",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "prflx_remote_type",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "prflx_local_type",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "prflx_udp_confirmed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "prflx_nominated",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "prflx_tailnet_direct_confirmed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "prflx_remote_port",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "no_vpn_claim",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "scope": "Native loopback/parser primitives only; no Pion/browser/lifecycle/admission acceptance"
+}

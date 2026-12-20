@@ -1,0 +1,22 @@
+{
+  "scope":"Initial source-only input-motion optimization; not deployment or full low-latency acceptance",
+  "approval":"openspec/changes/add-low-latency-webrtc-video/approval.json",
+  "red_green":[
+    {"red":"input-motion-red1.log","failure":"20 immediate events instead of one pending displacement","green":"input-motion-green1.log"},
+    {"red":"input-motion-red2.log","failure":"click overtakes pending movement and its old button state","green":"input-motion-green2.log"},
+    {"red":"input-motion-red3.log","failure":"released pending motion owns the replacement controller slot","green":"input-motion-green3-full-frontend.log"}
+  ],
+  "implemented":"One pending relative displacement, 4ms coalescing, explicit flush before click/wheel/key boundaries, release cancellation and captured channel/auth-epoch ownership for stale timers",
+  "frontend":{"tests":134,"passed":134,"failed":0,"cancelled":0,"skipped":0,"native_node":"v22.23.5-linux-arm64"},
+  "hashes":{"web/app.js":"779b9969fa420dfa11a3e3af427a476a5f6773808974e12ce9a10cc828b7f8d2","tests/frontend.test.cjs":"0f49bf94ed588c84440e2a3423778a0a8372ce684cb23668ba56bc45f8596bdc"},
+  "remaining":["delta/age/transport-backpressure hard bounds","actual browser input lifecycle fixture","independent review","full native suite with all concurrent new files","MediaMTX/session/browser/installer integration","literal weak-network acceptance","verified main publication and installed readback"],
+  "main_readback":"6779f833369e487e8c4f00e2f1bde714122e5795",
+  "github_permission":"ADMIN",
+  "github_main_runs_observed":[],
+  "installed_readback":"6779f833369e487e8c4f00e2f1bde714122e5795",
+  "production_services_observed":{"opikvm":"active","opikvm-video":"active","nginx":"active"},
+  "live_capture_unchanged":"/dev/video1 MJPEG1280x720@30 PID1432",
+  "parallel_batch":"deleg_0ee2a383",
+  "parallel_scopes":["disposable real MediaMTX/native/browser feasibility","AGENTS.md bootstrap","bounded media-policy/latest-frame primitives"],
+  "no_commit_push_deploy_claim":true
+}

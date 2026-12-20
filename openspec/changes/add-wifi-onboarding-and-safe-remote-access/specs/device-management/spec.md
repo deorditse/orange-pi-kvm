@@ -101,11 +101,11 @@ The authenticated top menu SHALL show separate current Wi-Fi and Tailscale conne
 - **THEN** names are displayed as inert text, both labelled indicators remain usable and the page has no horizontal overflow
 
 ### Requirement: Required connection wizard before operation
-After password replacement the application SHALL expose only connection setup and logout until server verification succeeds: a visible selectable Wi-Fi list and its password, Tailscale enrollment, then an explicit connection check. KVM screen, input, video/fullscreen, ordinary credential/hostname settings, technical diagnostics and administrative actions SHALL remain hidden and server-denied, including direct API, Basic-auth, stream and WebSocket requests. Setup status, Wi-Fi scanning/connect/results, Tailscale enrollment/status and recovery SHALL remain available to authenticated non-factory users. Verification SHALL freshly observe usable infrastructure Wi-Fi/LAN and a Running own Tailscale identity with a valid own address; client-supplied success flags SHALL NOT unlock operation. Verification SHALL bind to the authenticated credential generation and reject concurrent credential replacement. Restart or credential replacement SHALL require revalidation without resetting stored passwords or network identities. Once verified, temporary Tailscale loss SHALL NOT disable working LAN KVM. The check SHALL NOT claim external client reachability; that remains a separate physical acceptance step.
+After password replacement the application SHALL expose only connection setup and logout until server verification succeeds: a visible selectable Wi-Fi list and its password, an authoritative application-update stage, Tailscale enrollment, client-side instructions and an explicit connection check. KVM screen, input, video/fullscreen, ordinary credential/hostname settings, technical diagnostics and administrative actions SHALL remain hidden and server-denied, including direct API, Basic-auth, stream and WebSocket requests. Setup status, Wi-Fi scanning/connect/results, narrowly scoped update progress/check/failure-acknowledgement, Tailscale enrollment/status and recovery SHALL remain available to authenticated non-factory users. Verification SHALL freshly observe usable infrastructure Wi-Fi/LAN and a Running own Tailscale identity with a valid own address; client-supplied success flags SHALL NOT unlock operation. Verification SHALL bind to the authenticated credential generation and reject concurrent credential replacement. Restart or credential replacement SHALL require revalidation without resetting stored passwords or network identities. Once verified, temporary Tailscale loss SHALL NOT disable working LAN KVM. The check SHALL NOT claim external client reachability; that remains a separate physical acceptance step.
 
 #### Scenario: Sequential setup from the access point
 - **WHEN** an authenticated user with a replaced panel password reaches the appliance on its setup AP
-- **THEN** only the Wi-Fi selection/password step and recovery/logout are initially available, followed by Tailscale and explicit connection verification
+- **THEN** only the Wi-Fi selection/password step and recovery/logout are initially available, followed by visible application updating, Tailscale, client instructions and explicit connection verification
 - **AND** no input socket, stream or administrative action is started
 
 #### Scenario: Direct bypass before verification
@@ -114,7 +114,7 @@ After password replacement the application SHALL expose only connection setup an
 
 #### Scenario: Check actual connection before unlocking
 - **WHEN** the user requests connection verification
-- **THEN** the server freshly observes usable Wi-Fi/LAN and the board's Running own Tailscale address, rejects missing/peer-only/malformed identities, and unlocks only the same authenticated credential generation after success
+- **THEN** the server requires an authoritative resolved update outcome, freshly observes usable Wi-Fi/LAN and the board's Running own Tailscale address, rejects missing/peer-only/malformed identities, and unlocks only the same authenticated credential generation after success
 
 #### Scenario: Preserve setup and previous verification
 - **WHEN** verification fails before completion, or Tailscale temporarily drops after successful verification
@@ -149,3 +149,14 @@ Browser sessions SHALL be unpredictable, bounded and short-lived for password re
 #### Scenario: Existing explicit API clients
 - **WHEN** a configured API client supplies valid explicit Basic credentials rather than a browser cookie
 - **THEN** it retains authorized API access under the same replacement-required and credential-generation checks; browser cookies cannot use that path to evade CSRF validation
+
+### Requirement: Focused first-stage completion
+The first-stage wizard SHALL show Wi-Fi, application updating, Tailscale and final client instructions/connection verification as separate understandable stages. Existing safe first login remains a prerequisite. It SHALL explain the temporary disconnect during a single-radio handoff and web restart, preserve a recovery path and report completion only from authoritative stage outcomes. Technical diagnostics and physical video/HID acceptance SHALL remain outside this first-stage delivery.
+
+#### Scenario: Setup resumes after interruption
+- **WHEN** a browser reconnects after Wi-Fi handoff or application update
+- **THEN** the current account and observed network/update/Tailscale state determine the next unfinished step without replaying password replacement, Wi-Fi secrets or completed installation
+
+#### Scenario: No remote capture from setup completion
+- **WHEN** first-stage setup succeeds or the user opens the displayed management address
+- **THEN** the page can present the minimal management entry without automatically claiming keyboard/mouse input, starting an input session or pretending missing capture hardware is ready

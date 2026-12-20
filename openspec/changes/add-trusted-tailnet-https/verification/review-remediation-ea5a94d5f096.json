@@ -1,0 +1,41 @@
+{
+  "scope": "Source remediation of deleg_f5f2b0ef; fresh independent acceptance pending",
+  "baseline": "d77b3f531399",
+  "native_run": "ea5a94d5f096",
+  "native": {"expected":327,"executed":327,"modules":38,"skipped":0,"passed":true,"seconds":286.968},
+  "frontend": {"tests":131,"passed":131,"failed":0,"cancelled":0,"skipped":0},
+  "source_files":97,
+  "source_binding_unchanged":true,
+  "affected_suite": {"modules":["test_tls_lifecycle","test_tls_status","test_tls_setup","test_tls_installation"],"tests":40,"passed":true},
+  "closed_by_regression_not_yet_independently_accepted": [
+    {
+      "prior_severity":"high",
+      "issue":"Post-switch finalization exception republished previously validated but no longer served old leaf as ready",
+      "fixture":"test_post_switch_io_failure_never_republishes_unserved_old_pair",
+      "native_red":"tls-finalize-red.log: journal_unlink/state_fsync/retry_commit all reproduced incorrect fingerprint",
+      "fix":"Publish candidate readiness only after durable journal cleanup. Recreate exact recovery journal and publish failed on cleanup uncertainty. Broad failure may retain old readiness only with no journal, unchanged selection and fresh exact-leaf readback.",
+      "green":"Three boundaries assert matching served leaf or unready. Both uncertain cleanup cases retain journal and subsequent offline worker restores old leaf without daemon observation."
+    },
+    {
+      "prior_severity":"medium",
+      "issue":"Four controlled lifecycle failure codes were rejected by public reader",
+      "fixture":"test_actual_lifecycle_failure_records_preserve_controlled_reasons",
+      "native_red":"tls-wire-red.log: all four actual producer records rejected/misprojected",
+      "fix":"Allow only consent_required, daemon_unavailable, state_invalid, rollback_failed in addition to existing controlled vocabulary; no readiness/schema/ownership relaxation",
+      "green":"Actual Lifecycle.publish records pass through real reader preserving phase/domain/reason with ready=false"
+    }
+  ],
+  "hashes": {
+    "src/opikvm/tls_lifecycle.py":"5cb3e7d740ea0d2d7953250ff0b9d27ee0b8e7fd1219113c3dadad674b7de76b",
+    "src/opikvm/tls_status.py":"c445466a7decb4bdfa7aaa6542d13df1a5cdf00cdfe777d0f83cc2c624952f11",
+    "tests/test_tls_lifecycle.py":"aa2cfffe004e8489ad7ab8a207a0e401e379fddbb8549823ba3a020dda84b8b8",
+    "tests/test_tls_status.py":"2dc43d3fb629ce5f80485baa8ce928c5428238b57a3b278eb30439c3674fc6d2"
+  },
+  "fresh_review":"deleg_974fb34f",
+  "installer_review":"deleg_c98e0be8",
+  "production_mutated":false,
+  "committed":false,
+  "certificate_issued":false,
+  "new_namespace_or_client_browser_accepted":false,
+  "client_routes_vpn_dns_unchanged":true
+}

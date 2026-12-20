@@ -69,11 +69,11 @@ The ordinary first-run panel SHALL accept factory login `admin` and password `12
 - **THEN** its custom credentials, hostname and network configuration are preserved; only exact unfinished legacy factory state is converted to the new factory identity, and any stored known factory password remains replacement-required
 
 ### Requirement: Wi-Fi and hostname configuration
-After mandatory password replacement, the authenticated wizard SHALL display detected Wi-Fi networks as a visible selectable list, accept the chosen network password, and verify usable LAN before advancing to Tailscale. Hidden-network SSID entry SHALL remain available as a secondary option. Hostname changes SHALL NOT be required. Existing usable Wi-Fi SHALL be preserved and can satisfy this step without credential resubmission; successful and failed handoff results SHALL remain retrievable after reconnection. Saving a panel password alone SHALL NOT switch the radio or disable the only reachable AP. Credential enrollment SHALL remain separate from completion of connection verification.
+After mandatory password replacement, the authenticated wizard SHALL display detected Wi-Fi networks as a visible selectable list, accept the chosen network password, and verify usable LAN before advancing to the application-update stage and then Tailscale. Hidden-network SSID entry SHALL remain available as a secondary option. Hostname changes SHALL NOT be required. Existing usable Wi-Fi SHALL be preserved and can satisfy this step without credential resubmission; successful and failed handoff results SHALL remain retrievable after reconnection. Saving a panel password alone SHALL NOT switch the radio or disable the only reachable AP. Credential enrollment SHALL remain separate from completion of connection verification.
 
 #### Scenario: Successful network enrollment
 - **WHEN** an authenticated user chooses a listed Wi-Fi network and submits its valid password and connectivity succeeds
-- **THEN** the Wi-Fi configuration is persisted, setup AP is retired only after usable LAN is established, and the wizard advances to Tailscale without requiring a hostname change
+- **THEN** the Wi-Fi configuration is persisted, setup AP is retired only after usable LAN is established, and the wizard advances to the application-update stage, then Tailscale, without requiring a hostname change
 
 #### Scenario: Network enrollment fails
 - **WHEN** submitted Wi-Fi credentials cannot establish connectivity
@@ -81,7 +81,7 @@ After mandatory password replacement, the authenticated wizard SHALL display det
 
 #### Scenario: Local onboarding without Tailscale
 - **WHEN** a valid new password is saved while Tailscale is logged out
-- **THEN** account activation completes and the connection wizard remains available, but stream/input and non-setup settings stay denied until Wi-Fi, Tailscale and server-side connection verification succeed
+- **THEN** account activation completes and the connection wizard remains available, but stream/input and non-setup settings stay denied until Wi-Fi, an authoritative update outcome (or explicit permitted failure acknowledgement), Tailscale and server-side connection verification succeed
 
 ### Requirement: Single-radio recovery behavior
 The system SHALL safely switch one Wi-Fi radio between client and access-point modes without leaving the user permanently unable to recover configuration.
@@ -100,3 +100,29 @@ The system SHALL provide a root-authorized local command that removes saved onbo
 #### Scenario: Administrator requests reset locally
 - **WHEN** the administrator runs the documented reset command on the Orange Pi
 - **THEN** saved client network enrollment is cleared and setup mode is enabled
+
+### Requirement: Portable recovery without factory reset
+Ordinary Wi-Fi loss or relocation SHALL repeat network setup, not account enrollment. Recovery SHALL preserve panel credentials, saved profiles, authorized Tailscale identity and trusted update state. After the bounded recovery attempt it SHALL expose a stable setup AP until explicit user connection or a boot retry, rather than repeatedly dropping a user editing settings. Loss of only Internet, GitHub or Tailscale SHALL NOT be classified as loss of usable infrastructure LAN.
+
+#### Scenario: Power-on with a saved usable network
+- **WHEN** the appliance receives power, boots and can reuse saved infrastructure Wi-Fi
+- **THEN** the LAN is retained, no password is requested again merely because of reboot, and the update/Tailscale setup flow uses observed current connectivity
+
+#### Scenario: Relocation or lost router
+- **WHEN** the current infrastructure Wi-Fi disappears and saved connectivity cannot be restored in the bounded budget
+- **THEN** the same setup AP and manual URL return within the agreed recovery deadline, login uses the existing panel account and a new Wi-Fi selection is possible without a factory reset
+
+#### Scenario: Reconnect after local recovery
+- **WHEN** a user reconnects the appliance to a selected usable network
+- **THEN** durable handoff results remain available, existing credentials and Tailscale enrollment are reused, and the wizard resumes the update/remote-access stage instead of creating another account or identity
+
+### Requirement: Discoverable management after single-radio handoff
+Before an AP-to-client switch the wizard SHALL show a usable local management discovery path and explain client reconnection. Installation SHALL provide actual local mDNS advertisement and the page SHALL use the advertised appliance identity, with observed IP fallback, not an assumed or fabricated .local address. Existing hostnames SHALL be preserved and name conflicts handled without silently linking another appliance.
+
+#### Scenario: Client returns after Wi-Fi enrollment
+- **WHEN** the user's Mac joins the selected infrastructure network after the AP stops
+- **THEN** the announced appliance name resolves to this appliance and the panel can be reopened without SSH or guessing its DHCP address
+
+#### Scenario: Discovery cannot be confirmed
+- **WHEN** the network isolates clients, mDNS is blocked or a name conflict is unresolved
+- **THEN** the page shows an honest recovery/fallback instruction instead of claiming the link works; manual AP access remains the guaranteed local recovery path

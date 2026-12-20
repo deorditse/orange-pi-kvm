@@ -7,7 +7,7 @@ Defines secure remote reachability through a private Tailscale network without a
 ## ADDED Requirements
 
 ### Requirement: Tailscale enrollment methods
-The system SHALL support Tailscale enrollment through a browser authorization URL as the primary wizard action, with auth-key entry advanced, after usable Wi-Fi. Initial operational KVM/settings access SHALL require successful connection verification including Tailscale. Enrollment SHALL NOT change Wi-Fi mode or require Wi-Fi credentials again. Once verification succeeds for the current credential generation, temporary Tailscale loss SHALL NOT disable working LAN KVM.
+The system SHALL support Tailscale enrollment through a browser authorization URL as the primary wizard action, with auth-key entry advanced, after usable Wi-Fi and the resolved application-update stage. Initial operational KVM/settings access SHALL require successful connection verification including Tailscale. Enrollment SHALL NOT change Wi-Fi mode or require Wi-Fi credentials again. Once verification succeeds for the current credential generation, temporary Tailscale loss SHALL NOT disable working LAN KVM.
 
 #### Scenario: Auth-key enrollment
 - **WHEN** an authorized setup user submits a valid Tailscale auth key
@@ -35,7 +35,7 @@ The system SHALL report its Tailscale IP and MagicDNS name when available and SH
 - **AND** missing capture hardware is shown as an actionable error while the settings page remains available
 
 ### Requirement: Guided browser setup and appliance-specific dashboard address
-The authenticated connection wizard SHALL require Wi-Fi, Tailscale and server connection verification in that order before operational functionality. Interactive authorization SHALL be primary and auth keys advanced. It SHALL explain client-side Tailscale, official owner authorization and separate panel credentials. After successful verification, the ordinary dashboard SHALL retain independent network statuses and remote-access settings.
+The authenticated connection wizard SHALL require Wi-Fi, a visible application-update stage, Tailscale and server connection verification in that order before operational functionality. Interactive authorization SHALL be primary and auth keys advanced. It SHALL explain client-side Tailscale, official owner authorization and separate panel credentials. After successful verification, the ordinary dashboard SHALL retain independent network statuses and remote-access settings.
 
 #### Scenario: User enables remote access from the dashboard
 - **WHEN** a configured user chooses remote-access setup
@@ -72,3 +72,27 @@ The Tailscale service SHALL automatically retry after boot and Wi-Fi interruptio
 #### Scenario: Wi-Fi returns
 - **WHEN** Wi-Fi connectivity is restored after an interruption
 - **THEN** Tailscale reconnects automatically and status updates accordingly
+
+### Requirement: One active owner authorization attempt
+While an interactive authorization attempt remains valid, opening its link, repeated setup clicks, page refresh and status polling SHALL reuse that attempt and SHALL NOT silently regenerate a node key or replace its authorization URL. A new attempt SHALL require an explicit retry after an expired/failed attempt, never an automatic poll side effect. Existing Running authorization SHALL be reused.
+
+#### Scenario: Owner follows the current authorization link
+- **WHEN** the owner opens the active official link and authorizes the appliance
+- **THEN** the page continues observing that same attempt until the daemon reports Running with this appliance's own valid address, or shows an actionable pending/failure state
+- **AND** a browser success page alone does not unlock operation
+
+#### Scenario: Duplicate request while waiting
+- **WHEN** a user double-clicks connect, reloads or returns to a still-valid pending attempt
+- **THEN** the existing attempt/link is returned without another interactive-login reset
+
+### Requirement: Client instructions and verified appliance address
+The final setup screen SHALL distinguish the managed computer, the Orange Pi and the user's personal client. It SHALL explain installing Tailscale on the personal laptop/phone, joining the same permitted tailnet and using the appliance's displayed own HTTPS management address with separate panel credentials. It SHALL preserve a readable/copyable link across reloads while that identity is valid, explain browser trust prerequisites when necessary and never claim external reachability solely from daemon state.
+
+#### Scenario: Personal client joins the private network
+- **WHEN** the appliance is authorized and the personal client has installed Tailscale and joined the permitted tailnet
+- **THEN** the page provides this appliance's valid own address, manual copy and explicit open action; the managed computer does not need its own Tailscale installation for this appliance-mediated path
+
+#### Scenario: User verifies access from another network
+- **WHEN** the personal client leaves the appliance's Wi-Fi LAN and opens the appliance address through its own Tailscale connection
+- **THEN** the actual browser reaches the ordinary panel login/management origin with legitimate certificate trust, without a relay/SSH tunnel or public publication
+- **AND** video/HID functionality is not claimed accepted by this network-only test

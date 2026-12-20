@@ -1,0 +1,317 @@
+{
+  "expected_tests": 287,
+  "executed_tests": 287,
+  "modules": 34,
+  "skipped": 0,
+  "passed": true,
+  "source_binding_unchanged": true,
+  "seconds": 255.773,
+  "results": [
+    {
+      "module": "test_install_runtime",
+      "expected": 20,
+      "actual": 20,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 73.864,
+      "passed": true
+    },
+    {
+      "module": "test_network",
+      "expected": 20,
+      "actual": 20,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.433,
+      "passed": true
+    },
+    {
+      "module": "test_app",
+      "expected": 22,
+      "actual": 22,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 76.988,
+      "passed": true
+    },
+    {
+      "module": "test_tailscale",
+      "expected": 15,
+      "actual": 15,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.447,
+      "passed": true
+    },
+    {
+      "module": "test_state",
+      "expected": 14,
+      "actual": 14,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 26.443,
+      "passed": true
+    },
+    {
+      "module": "test_updater",
+      "expected": 35,
+      "actual": 35,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 130.713,
+      "passed": true
+    },
+    {
+      "module": "test_provisioning",
+      "expected": 13,
+      "actual": 13,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 32.683,
+      "passed": true
+    },
+    {
+      "module": "test_setup_update_jobs",
+      "expected": 11,
+      "actual": 11,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 9.626,
+      "passed": true
+    },
+    {
+      "module": "test_scripts",
+      "expected": 10,
+      "actual": 10,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.261,
+      "passed": true
+    },
+    {
+      "module": "test_browser_auth",
+      "expected": 17,
+      "actual": 17,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 82.172,
+      "passed": true
+    },
+    {
+      "module": "test_provisioning_boundary",
+      "expected": 8,
+      "actual": 8,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 3.6,
+      "passed": true
+    },
+    {
+      "module": "test_connection_setup",
+      "expected": 11,
+      "actual": 11,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 61.326,
+      "passed": true
+    },
+    {
+      "module": "test_install_runtime_credentials",
+      "expected": 8,
+      "actual": 8,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 56.902,
+      "passed": true
+    },
+    {
+      "module": "test_rollback_previous_credentials",
+      "expected": 8,
+      "actual": 8,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 50.827,
+      "passed": true
+    },
+    {
+      "module": "test_route_architecture",
+      "expected": 6,
+      "actual": 6,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 18.946,
+      "passed": true
+    },
+    {
+      "module": "test_updater_credentials",
+      "expected": 8,
+      "actual": 8,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 35.068,
+      "passed": true
+    },
+    {
+      "module": "test_tailscale_enrollment",
+      "expected": 6,
+      "actual": 6,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.534,
+      "passed": true
+    },
+    {
+      "module": "test_hid",
+      "expected": 5,
+      "actual": 5,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.463,
+      "passed": true
+    },
+    {
+      "module": "test_network_watchdog",
+      "expected": 5,
+      "actual": 5,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.324,
+      "passed": true
+    },
+    {
+      "module": "test_discovery_installation",
+      "expected": 4,
+      "actual": 4,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.599,
+      "passed": true
+    },
+    {
+      "module": "test_local_discovery",
+      "expected": 4,
+      "actual": 4,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.337,
+      "passed": true
+    },
+    {
+      "module": "test_system",
+      "expected": 4,
+      "actual": 4,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.321,
+      "passed": true
+    },
+    {
+      "module": "test_config",
+      "expected": 3,
+      "actual": 3,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.47,
+      "passed": true
+    },
+    {
+      "module": "test_first_stage_watchdog",
+      "expected": 3,
+      "actual": 3,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.326,
+      "passed": true
+    },
+    {
+      "module": "test_video",
+      "expected": 3,
+      "actual": 3,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.46,
+      "passed": true
+    },
+    {
+      "module": "test_hardware",
+      "expected": 2,
+      "actual": 2,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.269,
+      "passed": true
+    },
+    {
+      "module": "test_platform_cleanup",
+      "expected": 2,
+      "actual": 2,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.533,
+      "passed": true
+    },
+    {
+      "module": "test_sessions",
+      "expected": 2,
+      "actual": 2,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.355,
+      "passed": true
+    },
+    {
+      "module": "test_updater_platform",
+      "expected": 2,
+      "actual": 2,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.316,
+      "passed": true
+    },
+    {
+      "module": "test_video_worker",
+      "expected": 2,
+      "actual": 2,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.593,
+      "passed": true
+    },
+    {
+      "module": "test_update_sandbox",
+      "expected": 1,
+      "actual": 1,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.512,
+      "passed": true
+    },
+    {
+      "module": "test_updater_observer_admission",
+      "expected": 1,
+      "actual": 1,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 1.443,
+      "passed": true
+    },
+    {
+      "module": "test_setup_update_api",
+      "expected": 6,
+      "actual": 6,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 13.017,
+      "passed": true
+    },
+    {
+      "module": "test_route_boundaries",
+      "expected": 6,
+      "actual": 6,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 44.83,
+      "passed": true
+    }
+  ]
+}

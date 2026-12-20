@@ -1,0 +1,22 @@
+{
+  "native_run": "50fc6730e1e4",
+  "native_summary_file": "first-stage-observer-native-summary-20261211.json",
+  "source_manifest_file": "first-stage-observer-source-manifest-20261211.json",
+  "native_expected": 287,
+  "native_executed": 287,
+  "native_passed": 287,
+  "modules": 34,
+  "skipped": 0,
+  "source_binding_unchanged": true,
+  "seconds": 255.773,
+  "frontend_passed": 124,
+  "regression_fixture": "tests/test_updater_observer_admission.py",
+  "regression_red": "Actual kernel flock blocked worker; real disposable worker returned busy instead of unchanged",
+  "regression_green": "Same queued ID completes unchanged; second worker coalesces immediately",
+  "updater_sha256": "472d3b36fc19faa508dd5b4e9bd6b152bbb99e680ba0d7f3bf0c28cd2169fca7",
+  "fixture_sha256": "2f79da729c70c16d82a513afc2c8f79b92c666003af534218805fd2bd8b68968",
+  "tailscale_review": "deleg_4bb39a4c task2 passed; all reviewed hashes checked again with sha256sum --check",
+  "updater_acceptance_pending": "deleg_f7c55094",
+  "installed_sha": "6779f833369e487e8c4f00e2f1bde714122e5795",
+  "not_accepted": ["actual root systemd namespace atomic-write probe", "new release delivery", "ordinary browser TLS trust", "real external-network browser access", "radio/AP/DHCP/handoff recovery", "physical video/HID"]
+}

@@ -1,0 +1,66 @@
+{
+  "scope": "Independent source review only; not live delivery or physical acceptance",
+  "updater_review": {
+    "delegation": "deleg_f7c55094",
+    "passed": true,
+    "security_concerns": [],
+    "logic_errors": [],
+    "updater_sha256": "472d3b36fc19faa508dd5b4e9bd6b152bbb99e680ba0d7f3bf0c28cd2169fca7",
+    "observer_fixture_sha256": "2f79da729c70c16d82a513afc2c8f79b92c666003af534218805fd2bd8b68968",
+    "parent_hash_readback_matched": true,
+    "limitations": "Targeted updater/installer/sandbox/enrollment review; did not independently rerun native tests or claim SDK coverage beyond the named inspected surface",
+    "nonblocking": "Add deadline-exhaustion and waiting-worker shutdown fixtures when extending coverage"
+  },
+  "tailscale_wizard_review": {
+    "delegation": "deleg_4bb39a4c task2",
+    "passed": true,
+    "security_concerns": [],
+    "logic_errors": [],
+    "all_reviewed_hashes_rechecked": true,
+    "nonblocking": ["authorization response no-store headers", "retry wording should describe failed rather than proven-expired authorization", "additional process/concurrency fixtures"]
+  },
+  "native_run": "50fc6730e1e4",
+  "native_expected_executed_passed": 287,
+  "native_modules": 34,
+  "native_skipped": 0,
+  "frontend_passed": 124,
+  "post_browser_source_binding": {"checked_files": 87, "unchanged": true, "failures": []},
+  "local_ui_fixture": {
+    "report": "ui-fixture-20261211/report.md",
+    "layout_cells": 49,
+    "widths": [320, 360, 430, 639, 640, 641, 1280],
+    "console_error_cells": 0,
+    "horizontal_overflow_cells": 0,
+    "input_websocket_cells": 0,
+    "stateful": ["completed scheduled Settings poll preserves toolbar and no input", "explicit offline continuation", "verification failure remains fenced then explicit retry"],
+    "synthetic_api_session": true,
+    "native_pi_assets": true,
+    "fixture_and_forward_stopped": true,
+    "nonblocking_ux_observation": "Wizard control-channel disconnected badge can be ambiguous beside independent network indicators"
+  },
+  "focused_platform_composition_review": {
+    "delegation": "deleg_98c7e024",
+    "passed": true,
+    "security_concerns": [],
+    "logic_errors": [],
+    "parent_hash_readback_matched": true,
+    "manifest_sha256": "a53b0173aadbbe81021a9a2b876779468ad9f478151bd55fab8fa0d79115f9f8",
+    "verified_entries": 87,
+    "content_or_mode_mismatches": [],
+    "files": {
+      "src/opikvm/network.py": "eaabd7f82fa69ef9cb066e58e627bb308c7816cbb70051cf58971c018608ef85",
+      "scripts/install.sh": "b5569c43b60a38eecbe1e4f71ce3ee7e2c04c9fd426308b22f7aef37a57cea8e",
+      "scripts/install_runtime.py": "5c28fa06b9355c1e67dfc4d868031f66601cdc12483413d4ad53500fb895f84d",
+      "src/opikvm/app.py": "8fec0a0099c8ccb4b3ff8c82ced00e61d507994585678b6fd90351f5fd9ffd9e",
+      "src/opikvm/api/runtime.py": "c5ba54f61166007c19871a7e80f7a59cc3c04a232a44e7e179b7dc9b4001166b",
+      "src/opikvm/api/access.py": "f99077a710cec10f16b48d18e568c5e659b5c3f4139c7b62ada88067b759b0ba",
+      "src/opikvm/api/common.py": "3157e557bee4ca7b5b64631574146a2217303f4c06607e58e0de285feb04e0c1",
+      "src/opikvm/api/control.py": "2eea9a8111d69064a344dbd6fda07ffc947eeb1c7f02675d17f9fe9b2dc319fc"
+    },
+    "nonblocking": ["add CLI-level mocked non-root and dirty-source discovery guard tests", "Avahi daemon-reported name does not prove multicast publication or peer resolution"],
+    "limitations": "Source-only; excludes actual systemd namespace, discovery, radio, TLS, private-network and hardware acceptance"
+  },
+  "root_gate": {"noninteractive_sudo": "password_required", "namespace_probe_executed": false},
+  "not_accepted": ["actual root namespace atomic-write probe", "candidate installation", "real mDNS/AP/DHCP/radio/handoff", "owner browser authorization", "ordinary TLS trust", "actual external-network browser access", "video/HID hardware"],
+  "last_verified_installed_sha": "6779f833369e487e8c4f00e2f1bde714122e5795"
+}

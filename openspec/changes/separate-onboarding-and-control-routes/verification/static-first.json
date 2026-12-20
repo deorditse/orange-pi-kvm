@@ -1,0 +1,40 @@
+{
+  "binding_unchanged": true,
+  "syntax_python_files": 51,
+  "changed_source_paths": [
+    "src/opikvm/app.py",
+    "tests/test_app.py",
+    "tests/test_browser_auth.py",
+    "tests/test_connection_setup.py",
+    "src/opikvm/api/__init__.py",
+    "src/opikvm/api/access.py",
+    "src/opikvm/api/common.py",
+    "src/opikvm/api/control.py",
+    "src/opikvm/api/onboarding.py",
+    "src/opikvm/api/runtime.py",
+    "tests/test_route_architecture.py",
+    "tests/test_route_boundaries.py"
+  ],
+  "static_findings": [
+    {
+      "path": "tests/test_route_boundaries.py",
+      "kind": "literal_secret_candidate",
+      "added_line": 44
+    },
+    {
+      "path": "tests/test_route_boundaries.py",
+      "kind": "literal_secret_candidate",
+      "added_line": 46
+    },
+    {
+      "path": "tests/test_route_boundaries.py",
+      "kind": "literal_secret_candidate",
+      "added_line": 102
+    },
+    {
+      "path": "tests/test_route_boundaries.py",
+      "kind": "literal_secret_candidate",
+      "added_line": 104
+    }
+  ]
+}

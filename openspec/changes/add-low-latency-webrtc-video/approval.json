@@ -1,0 +1,33 @@
+{
+  "change": "add-low-latency-webrtc-video",
+  "status": "approved-after-delivery-with-literal-clarifications",
+  "literal_response": "приступай к оптимизации и максимально ускорению (можно в ущерб качеству изображения - главное скорость отклика) что-то типо UDP надо и строгоо напрямую\n\nеще проверь последние правки запушил в main?(также в AGENTS.md в репо пропиши как с нуля агентам поднять этот проект и что нужно )",
+  "delivered_artifact_sha256": {
+    "proposal.md": "9b444532fca5cd8240c608e7e2d0af7b2ad097c28571fb03f7a3f56b86792493",
+    "design.md": "fb3d250dd0774761dedbe1fc1884aa31e2d7bda887d8ca2d36ac275b242469b6",
+    "tasks.md": "6e9979dbb7d91bd7e570470a1a3c7ee7ad7d62f05ff08421aeff607417b48576",
+    "specs/low-latency-video/spec.md": "6c236dcfdbd29c269dd01d4fa7a45b257b24897f74b2bc8cae05f808c917c6f6"
+  },
+  "clarified_artifact_sha256": {
+    "proposal.md": "0b6d723a61a3b99985ea8bec9ddd4a0ddfa8d0a8ff6a15074eaf8e52f178353a",
+    "design.md": "1116951a58a61ba98d173c9226fa9d6fdb200e6f74386d75d29d339bd4bb6d4e",
+    "tasks.md": "7aa12251c4413055de68a6fa736e6ddcccb88a9842369d5f235303369db1713c",
+    "specs/low-latency-video/spec.md": "e5bca1503a978d0e1ad918770ede7968e2f77ee56171709531820c47fc4b097f"
+  },
+  "authorized": [
+    "implement-and-verify-latency-first-transport",
+    "strict-direct-no-automatic-turn-tcp-mjpeg-fallback",
+    "canonical-AGENTS-bootstrap",
+    "verified-commit-push-main-and-immutable-staged-delivery",
+    "archive-only-after-complete-acceptance"
+  ],
+  "excluded": [
+    "managed-GlobalProtect-policy-bypass-or-client-route-mutations",
+    "public-kvm-or-turn-funnel-portforward",
+    "OS-system-Python-upgrade",
+    "secret-read-or-password-collection",
+    "unrelated-dirty-Mac-checkout-changes"
+  ],
+  "settings_navigation_change": "not-started-by-this-optimization-approval",
+  "source_and_installed_baseline": "6779f833369e487e8c4f00e2f1bde714122e5795"
+}

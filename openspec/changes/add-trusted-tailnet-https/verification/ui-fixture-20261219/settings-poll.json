@@ -1,0 +1,15 @@
+{
+  "fixture_only": true,
+  "polls_before": 38,
+  "after": {
+    "polls": 39,
+    "unexpected": []
+  },
+  "state": {
+    "origin": "http://127.0.0.1:18766",
+    "title": "🐴 Orange Pi KVM",
+    "errors": [],
+    "setupHidden": false,
+    "screenHidden": false
+  }
+}

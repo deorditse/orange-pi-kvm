@@ -1,0 +1,60 @@
+{
+  "scope": "LOCAL UI FIXTURE: actual reviewed Pi assets and synthetic API. Not production/backend integration, credentials, hardware, TLS or external-network acceptance.",
+  "layout_cells": 49,
+  "widths": [
+    320,
+    360,
+    430,
+    639,
+    640,
+    641,
+    1280
+  ],
+  "scenarios": [
+    "ready",
+    "rollback_failed",
+    "tailscale",
+    "update_checking",
+    "update_offline",
+    "verify",
+    "wifi"
+  ],
+  "all_hooks_present": true,
+  "console_error_cells": 0,
+  "overflow_cells": 0,
+  "socket_cells": 0,
+  "scheduled_poll": {
+    "baseline_completed_status": 1,
+    "after": {
+      "settings": true,
+      "captureHidden": true,
+      "fullscreenHidden": true,
+      "sockets": [],
+      "errors": [],
+      "polls": 2
+    }
+  },
+  "flows": {
+    "scope": "LOCAL UI FIXTURE; synthetic API, not hardware/owner/external acceptance",
+    "offline_continuation": {
+      "nextStep": true,
+      "captureHidden": true,
+      "sockets": [],
+      "errors": [],
+      "continued": true
+    },
+    "failed_verification": {
+      "message": "LOCAL UI FIXTURE: verification temporarily unavailable",
+      "protected": true,
+      "retryEnabled": true,
+      "sockets": [],
+      "errors": []
+    },
+    "explicit_retry": {
+      "ready": true,
+      "sockets": [],
+      "errors": []
+    }
+  },
+  "fixture_stopped": true
+}

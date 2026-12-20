@@ -1,0 +1,28 @@
+{
+  "scope": "Source remediation and verification only; not deployment, hardware, integrated WebRTC or weak-network acceptance",
+  "approved_change": "add-low-latency-webrtc-video",
+  "http_blockers": {
+    "original_review": "http-review-c841-rejection.json",
+    "original_source_sha256": "fd48210fef9dab00747e3880ced5be5432b616dc3bf67bc1c7e2e595eea38f32",
+    "original_test_sha256": "78546d2e9e9a88752be97e1867e682bca6050ebd6f523e59c9f93eadbf811437",
+    "status_red": {"expected_failure": "HTTP/1.1 2000 OK was accepted by kick instead of ProviderError", "log": "/home/orangepi/.cache/opikvm-dev/provider-status-parent-red.log", "sha256": "d72871b1cb5911af5cd96f56a3bfcb6975bf81a6bf72d0b8070e93cb0acaf271"},
+    "status_green": {"tests": 22, "failures": 0, "log_sha256": "56852dd0f1d65d1048c812de8e86f04ced1e90ae660b7b22999c471fac1a5905"},
+    "header_red": {"expected_failure": "NUL in ignored header was accepted instead of ProviderError", "log": "/home/orangepi/.cache/opikvm-dev/provider-header-parent-red.log", "sha256": "1e5f01016aec550a55c19d72f0911e521ab64ddad16e81aca34857234b858ec8"},
+    "header_green": {"tests": 51, "failures": 0, "skips": 0, "seconds": 5.977, "modules": ["test_media_provider", "test_media_sdp", "test_media_policy", "test_media_feed"], "log_sha256": "2a9f13abe5c0cc19d7ceced1aa6c2d455463fc1cf9aedb39c1cc816c3f8114c6"},
+    "final_source_sha256": "a9a2315f1a8b4d19297b273069c8bd3a560bc14c5e7cad2a191249d4d58b6919",
+    "final_test_sha256": "9d9f06c8dd4beaf28ed45340d8e7d8a1f7344c771649c0fa47e9543e00c0a25c",
+    "adversarial_rerun": {"case_count": 84, "failed_count": 0, "passed": true, "hash_match_before_after": true, "report": "/home/orangepi/.cache/opikvm-dev/media-review-parent-remediation/results.json", "report_sha256": "1e05e6236721630a5f9bd350d076f7a1452f174ea650beb0a42c179a32a9decb", "fixture_changes": "Only two expected source/test hashes and output directory rebound; original case logic unchanged"},
+    "independent_acceptance": "pending deleg_807bb564 task 0"
+  },
+  "lifecycle_interruption_recovery": {
+    "source_sha256": "c41fd64624ab3b973f2bc7e26695dfd6b25fb19a9548dc91a474b726d0b5dbc0",
+    "test_sha256": "5e59daeafa6933b2df291cfd3c69c61501fda22c5a77c4b4a64777f89d998853",
+    "modules": ["test_video_worker", "test_video"], "tests": 17, "failures": 0, "skips": 0, "seconds": 1.998,
+    "log": "/home/orangepi/.cache/opikvm-dev/lifecycle-parent-recovery.log", "log_sha256": "7780c54109fc935a84f65d1c236b54d53dc612cfa11142d043aee8c260395cff",
+    "original_review": "lifecycle-review-2983-rejection.json", "independent_acceptance": "pending deleg_807bb564 task 1",
+    "note": "Actual changed files and new native tests recovered; stale child summary claiming no writes was not trusted"
+  },
+  "full_source_verification": {"state": "running; no completion claim", "local_process_session": "proc_dac9a7933cdf", "source_frozen": true},
+  "delivery": {"installed_sha_last_read": "6779f833369e487e8c4f00e2f1bde714122e5795", "commit_push": "not performed", "deployment": "not performed", "noninteractive_sudo": "requires owner password", "native_terminal_tty_probe_exit": 0, "tty_probe_id": "83903AA7-3F77-4787-BAB8-06C5F4217D53", "sudo_prompt_ready": false},
+  "open_gates": ["fresh independent acceptance", "completed unchanged full-source suites", "accepted commit and remote SHA readback", "owner sudo in real SSH TTY and immutable staged installation", "postinstall services/assets/browser and hardware checks", "integrated strict UDP and literal weak-network acceptance", "idle-safe updater planning and implementation"]
+}

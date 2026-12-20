@@ -32,9 +32,16 @@
   <p id="wizardNetwork" role="status"></p>
   <section id="wizardWifi"><h3>1 · Wi‑Fi</h3>
     <p>Одна радиокарта: при смене Wi‑Fi связь прервётся. Подключитесь к новой сети и при необходимости войдите снова. При неудаче вернитесь к предыдущей сети или OrangePi-KVM-Setup, 192.168.4.1. Используйте сохранённый пароль панели.</p>
+    <p id="wifiReconnect" class="message"></p>
   </section>
-  <section id="wizardTailscale" hidden><h3>2 · Tailscale</h3></section>
-  <section id="wizardVerify" hidden><h3>3 · Проверка подключения</h3>
+  <section id="wizardUpdate" hidden><h3>2 · Обновление ПО</h3>
+    <p>Обновляем приложение Orange Pi, не ОС и не SD-карту. При установке связь может временно прерваться. Оставьте страницу открытой; после восстановления связи состояние загрузится с устройства. Если потребуется, войдите с прежним паролем панели.</p>
+    <p id="setupUpdateStatus" role="status" aria-live="polite"></p>
+    <button id="updateRetry" type="button" hidden>Повторить проверку</button>
+    <button id="updateContinue" type="button" hidden>Продолжить на текущей версии</button>
+  </section>
+  <section id="wizardTailscale" hidden><h3>3 · Tailscale</h3></section>
+  <section id="wizardVerify" hidden><h3>4 · Инструкция и проверка</h3>
     <p>Проверим Wi‑Fi и собственный адрес Tailscale этой Orange Pi. Это не проверка доступа с другого компьютера.</p>
     <button id="verifyConnection" class="primary" type="button">Проверить подключение</button>
     <p id="verifyResult" class="message" role="status"></p>
@@ -87,13 +94,16 @@
     <p id="tailscaleSummary" role="status">Проверка подключения…</p>
     <button id="tailscaleLogin" class="primary" type="button">Подключить Tailscale</button>
     <a id="tailscaleUrl" hidden target="_blank" rel="noopener noreferrer">Открыть авторизацию Tailscale</a>
+    <button id="tailscaleRetry" type="button" hidden>Повторить истёкшую авторизацию</button>
     <p id="tailscaleResult" class="message" role="status"></p>
+    <div id="clientInstructions">
     <ol class="remote-guide">
       <li>Нажмите «Подключить Tailscale», затем откройте ссылку и добавьте Orange Pi через свой аккаунт на официальной странице Tailscale.</li>
-      <li>Установите и подключите Tailscale также на телефон или компьютер: нужен тот же разрешённый tailnet.</li>
+      <li>Установите <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">официальный клиент Tailscale</a> на личный ноутбук или телефон и войдите в тот же разрешённый tailnet. Управляемый компьютер не требует Tailscale для этого пути: сетевой узел — Orange Pi.</li>
       <li>Откройте адрес панели и используйте сохранённые логин и пароль панели, не заводские и не пароль аккаунта Tailscale. Команды SSH при каждом подключении не нужны.</li>
     </ol>
     <p>Локальная вкладка останется открытой, даже если VPN на вашем устройстве ещё не готов. После проверки LAN KVM работает и при временном отключении Tailscale; Wi‑Fi не переключается.</p>
+    <p id="tlsStatus" class="message" role="status" aria-live="polite"></p>
     <div id="remoteConnection" hidden>
       <p>Эта Orange Pi: <strong id="remoteDevice"></strong></p>
       <label class="remote-address">Адрес управления<input id="remoteAddress" readonly aria-label="Адрес управления этой Orange Pi"></label>
@@ -101,7 +111,8 @@
       <p id="remoteCopyResult" class="message" role="status"></p>
       <p>На другом устройстве включите Tailscale, откройте эту ссылку и войдите с сохранённым логином и паролем панели. Сохраните ссылку в закладки.</p>
     </div>
-    <p>При открытии HTTPS панель может показать предупреждение о локальном сертификате. Прежде чем продолжить, проверьте, что адрес совпадает с адресом вашей платы.</p>
+    <p>Доверенный HTTPS действует только для полного имени Tailscale, не для IP-адреса или локального имени. Если браузер сообщает об ошибке, не отключайте проверку SSL. Новый адрес — отдельная вкладка и обычный вход: сессия и управление автоматически не переносятся. Готовность сертификата не доказывает доступ из вашей сети; включите Tailscale на личном устройстве.</p>
+    </div>
     <details id="tailscaleAdvanced"><summary>Дополнительно: auth key</summary>
     <form id="tailscaleKeyForm" class="inline-form">
       <label>Tailscale auth key<input id="tailscaleKey" required type="password" autocomplete="off" placeholder="tskey-auth-…"></label>

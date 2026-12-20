@@ -52,7 +52,10 @@ class InstallerRuntimeTests(unittest.TestCase):
         executable = release / '.venv/bin/python'
         prefix = subprocess.check_output([str(executable), '-c', 'import sys; print(sys.prefix)'], text=True).strip()
         self.assertEqual(Path(prefix), release / '.venv')
-        self.assertIn(str(release), (release / '.venv/bin/pip').read_text().splitlines()[0])
+        # Long supported temporary paths use pip's /bin/sh trampoline rather
+        # than a direct Python shebang. Exercise the installed entrypoint.
+        pip = subprocess.check_output([str(release / '.venv/bin/pip'), '--version'], text=True)
+        self.assertIn(str(release / '.venv'), pip)
 
     def test_dirty_source_is_rejected_without_staging(self):
         helper = load_helper()
@@ -106,6 +109,7 @@ class InstallerRuntimeTests(unittest.TestCase):
         for folder in ('src/opikvm', 'scripts', 'systemd'):
             (release / folder).mkdir(parents=True, exist_ok=True)
         for path in ('src/opikvm/updater.py', 'scripts/opikvm-update',
+                     'src/opikvm/tls_lifecycle.py', 'scripts/opikvm-tls',
                      'scripts/opikvm-helper.sh', 'scripts/90-opikvm-update'):
             (release / path).write_text('fixture ' + path)
         for path in (ROOT / 'systemd').iterdir():

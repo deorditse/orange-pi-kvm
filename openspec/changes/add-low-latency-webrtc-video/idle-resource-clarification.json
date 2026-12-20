@@ -1,0 +1,10 @@
+{
+  "existing_approval": "approval.json",
+  "requirement_verbatim": "и если соединение не открыто то освобождай ресурсы - нужно чтобы все было оптимизировано и работало быстро",
+  "continuation_verbatim": "продолжай",
+  "interpretation": "Demand-driven capture/encoding: no admitted viewers means no capture/encoder process or pending frame history. Last-viewer departure cancels blocked reads/retry work and cleans process groups, sockets and queues. Lightweight listeners and management stay available; video does not acquire HID.",
+  "scope": "Literal resource-lifecycle clarification of the existing approved low-latency change, not permission for new network/OS/credential actions",
+  "preserved_exclusions": ["No production service restart before staged reviewed delivery", "No managed VPN/route/DNS changes", "No UVC role changes", "No credentials or enrollment changes", "No public relay/listeners"],
+  "prior_spec_sha256": "e5bca1503a978d0e1ad918770ede7968e2f77ee56171709531820c47fc4b097f",
+  "no_implementation_acceptance_claim": true
+}

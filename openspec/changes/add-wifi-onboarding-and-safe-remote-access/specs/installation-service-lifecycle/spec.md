@@ -72,3 +72,14 @@ The first-login revision SHALL initialize `admin / 12345678` only for fresh inst
 #### Scenario: AP verification fails during recovered-board deployment
 - **WHEN** an intentional AP test cannot establish browser-client association
 - **THEN** the armed recovery returns the board to its known-good infrastructure connection without requiring another local-console repair
+
+### Requirement: Local setup discovery service
+The explicit installer SHALL provision Avahi/mDNS advertisement needed by the first-stage Wi-Fi handoff, retaining the current configured hostname and without changing Wi-Fi profiles or creating direct Internet publication. Routine application updates SHALL NOT install arbitrary OS packages; unsupported platform transitions SHALL remain rejected with a clear existing-installer prerequisite.
+
+#### Scenario: Local name after boot
+- **WHEN** the explicitly installed appliance boots into a usable private infrastructure LAN
+- **THEN** its actual announced local hostname is discoverable by the supported Mac client and the manual management address remains documented
+
+#### Scenario: Routine update preserves local discovery
+- **WHEN** a compatible routine application update succeeds or rolls back
+- **THEN** the last working local discovery and panel credentials remain available without a radio restart or hostname reset

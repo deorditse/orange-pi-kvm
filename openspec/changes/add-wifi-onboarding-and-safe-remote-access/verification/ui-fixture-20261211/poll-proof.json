@@ -1,0 +1,11 @@
+{
+  "baseline_completed_status": 1,
+  "after": {
+    "settings": true,
+    "captureHidden": true,
+    "fullscreenHidden": true,
+    "sockets": [],
+    "errors": [],
+    "polls": 2
+  }
+}

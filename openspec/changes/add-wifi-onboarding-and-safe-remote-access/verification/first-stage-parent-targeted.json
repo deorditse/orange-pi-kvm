@@ -1,0 +1,121 @@
+{
+  "unique_targeted_tests": 59,
+  "runs": {
+    "network_discovery_watchdog": {
+      "tests": 29,
+      "passed": true
+    },
+    "explicit_discovery": {
+      "tests": 4,
+      "passed": true
+    },
+    "installer_regression": {
+      "tests": 20,
+      "passed": true
+    },
+    "watchdog_budget": {
+      "tests": 3,
+      "passed": true
+    },
+    "checker_expressions": {
+      "tests": 3,
+      "passed": true
+    }
+  },
+  "test_ids": [
+    "test_discovery_installation.DiscoveryInstallationTests.test_discovery_commands_have_trusted_environment_and_deadline",
+    "test_discovery_installation.DiscoveryInstallationTests.test_existing_package_does_not_run_apt_or_change_hostname",
+    "test_discovery_installation.DiscoveryInstallationTests.test_explicit_bootstrap_installs_only_missing_avahi_without_os_upgrade",
+    "test_discovery_installation.DiscoveryInstallationTests.test_setup_helper_sudoers_are_scoped_not_wildcard_executors",
+    "test_first_stage_watchdog.FirstStageWatchdogTests.test_dhcp_grace_and_ap_activation_fit_the_recovery_budget",
+    "test_first_stage_watchdog.FirstStageWatchdogTests.test_many_failed_profiles_leave_time_for_ap_and_do_not_flap",
+    "test_first_stage_watchdog.FirstStageWatchdogTests.test_working_lan_survives_without_internet_and_loss_starts_recovery",
+    "test_install_runtime.InstallerRuntimeTests.test_activation_preserves_configuration_and_enables_only_after_finalize",
+    "test_install_runtime.InstallerRuntimeTests.test_all_direct_release_service_entrypoints_remain_executable_after_archive",
+    "test_install_runtime.InstallerRuntimeTests.test_dirty_source_is_rejected_without_staging",
+    "test_install_runtime.InstallerRuntimeTests.test_environment_migrates_without_changing_bytes_and_rolls_back_alias",
+    "test_install_runtime.InstallerRuntimeTests.test_exact_sha_stage_builds_real_venv_at_final_path",
+    "test_install_runtime.InstallerRuntimeTests.test_existing_recovery_unit_is_not_restarted_with_network_dependents",
+    "test_install_runtime.InstallerRuntimeTests.test_existing_runtime_environment_is_never_overwritten",
+    "test_install_runtime.InstallerRuntimeTests.test_failed_health_restores_legacy_directory_platform_modes_and_symlinks",
+    "test_install_runtime.InstallerRuntimeTests.test_first_install_starts_stack_but_never_rebinds_an_existing_gadget",
+    "test_install_runtime.InstallerRuntimeTests.test_incomplete_rollback_keeps_private_journal_for_explicit_recovery",
+    "test_install_runtime.InstallerRuntimeTests.test_missing_legacy_backup_fails_closed_instead_of_claiming_rollback",
+    "test_install_runtime.InstallerRuntimeTests.test_network_lock_is_root_only_and_existing_inode_is_preserved",
+    "test_install_runtime.InstallerRuntimeTests.test_partial_enable_failure_restores_last_good_and_enable_links",
+    "test_install_runtime.InstallerRuntimeTests.test_preparation_does_not_import_modules_from_callers_working_directory",
+    "test_install_runtime.InstallerRuntimeTests.test_restrictive_installer_umask_does_not_hide_release_or_venv_from_runtime",
+    "test_install_runtime.InstallerRuntimeTests.test_revision_cli_resolves_exact_commit_and_rejects_dirty_tree",
+    "test_install_runtime.InstallerRuntimeTests.test_shell_delegates_tracked_staging_and_transactional_activation",
+    "test_install_runtime.InstallerRuntimeTests.test_updater_lock_covers_final_enable_and_rollback_window",
+    "test_install_runtime.InstallerRuntimeTests.test_updater_stays_masked_on_disk_until_health_commits",
+    "test_install_runtime.InstallerRuntimeTests.test_upgrade_does_not_start_or_restart_existing_network_or_hid",
+    "test_local_discovery.LocalDiscoveryTests.test_connected_status_exposes_observed_avahi_name",
+    "test_local_discovery.LocalDiscoveryTests.test_disconnected_device_does_not_probe_discovery",
+    "test_local_discovery.LocalDiscoveryTests.test_discovery_timeout_does_not_invalidate_working_lan",
+    "test_local_discovery.LocalDiscoveryTests.test_invalid_announcements_never_create_a_management_link",
+    "test_network.NetworkManagerTests.test_connect_uses_argument_array_and_redacts_password",
+    "test_network.NetworkManagerTests.test_errors_do_not_echo_password",
+    "test_network.NetworkManagerTests.test_lan_ready_requires_connected_infrastructure_and_usable_observed_address",
+    "test_network.NetworkManagerTests.test_lan_ready_reuses_bounded_status_observation_without_more_queries",
+    "test_network.NetworkManagerTests.test_link_local_or_another_ap_is_not_infrastructure_lan",
+    "test_network.NetworkManagerTests.test_login_path_rejects_unobserved_private_tailnet_public_and_failed_observation",
+    "test_network.NetworkManagerTests.test_login_path_uses_observed_connected_interface_cidr_and_route",
+    "test_network.NetworkManagerTests.test_manual_infrastructure_profile_with_lan_is_usable",
+    "test_network.NetworkManagerTests.test_many_saved_access_points_cannot_delay_recovery_unboundedly",
+    "test_network.NetworkManagerTests.test_reset_forgets_generated_project_clients_but_not_manual_networks",
+    "test_network.NetworkManagerTests.test_saved_clients_exclude_ap_and_use_uuid",
+    "test_network.NetworkManagerTests.test_scan_parses_escaped_fields_and_hides_secrets",
+    "test_network.NetworkManagerTests.test_setup_profile_is_idempotent",
+    "test_network.NetworkManagerTests.test_ssid_preserves_actual_spaces_and_backslashes",
+    "test_network.NetworkManagerTests.test_status_metadata_for_setup_disconnected_unavailable_and_failed_queries",
+    "test_network.NetworkManagerTests.test_status_missing_or_malformed_mode_cannot_establish_lan",
+    "test_network.NetworkManagerTests.test_status_observes_ssid_and_addresses_without_scanning_or_profile_alias",
+    "test_network.NetworkManagerTests.test_transaction_created_wifi_is_reported_as_client",
+    "test_network.NetworkManagerTests.test_unrelated_connected_profile_is_not_project_client",
+    "test_network.NetworkManagerTests.test_unusual_ssid_does_not_discard_observed_infrastructure_lan",
+    "test_network_watchdog.WatchdogTests.test_failed_clients_fall_back_once_with_bounded_timeout",
+    "test_network_watchdog.WatchdogTests.test_in_progress_dhcp_gets_grace_then_bounded_ap_recovery",
+    "test_network_watchdog.WatchdogTests.test_preserves_manual_working_wifi_even_without_onboarding",
+    "test_network_watchdog.WatchdogTests.test_recovers_without_profiles_and_keeps_ap_stable",
+    "test_network_watchdog.WatchdogTests.test_working_wifi_loss_starts_new_recovery",
+    "test_route_architecture.RouteArchitectureTests.test_keyword_route_paths_match_positional_declarations",
+    "test_route_architecture.RouteArchitectureTests.test_reference_copy_expression_variants",
+    "test_route_architecture.RouteArchitectureTests.test_registration_representations_fail_closed"
+  ],
+  "mdns_positive_red": {
+    "returncode": 1,
+    "expected_assertion": "missing observed Avahi name"
+  },
+  "mdns_edge_red": {
+    "returncode": 1,
+    "expected_assertion": "missing explicit discovery metadata"
+  },
+  "discovery_install_red": {
+    "returncode": 1,
+    "expected_assertion": "missing explicit bootstrap and narrow helper allowlist"
+  },
+  "reference_copy_red": {
+    "returncode": 1,
+    "failing_subtests": 13
+  },
+  "route_registration_red": {
+    "returncode": 1,
+    "failing_subtests": 8
+  },
+  "integration_checker": {
+    "returncode": 1,
+    "open": "New three setup-update endpoints expected but not yet present at this intermediate run; targeted checker semantics are GREEN."
+  },
+  "owned_files_sha256": {
+    "src/opikvm/network.py": "eaabd7f82fa69ef9cb066e58e627bb308c7816cbb70051cf58971c018608ef85",
+    "scripts/install_runtime.py": "5c28fa06b9355c1e67dfc4d868031f66601cdc12483413d4ad53500fb895f84d",
+    "scripts/install.sh": "b5569c43b60a38eecbe1e4f71ce3ee7e2c04c9fd426308b22f7aef37a57cea8e",
+    "tests/test_network.py": "c1e135f16c445f472dd59b2a6e7b2c2a4024f55e51adde843e5f2f8d708ff253",
+    "tests/test_route_architecture.py": "7a0f8f4f43c4e9402c1cdf473a5f2051d3284bfe7d795f0dad72a0b7444d2de5",
+    "tests/test_local_discovery.py": "e21cb77443d7363c4781ede7a7280af4bc2d5baa9a9d9bac3d5427a58bca398b",
+    "tests/test_discovery_installation.py": "604ee417eb97c313796a41faa233a5655d9dde6c9ad3760513fbda74ea42500e",
+    "tests/test_first_stage_watchdog.py": "6bba743a0926cf8d441790b108503ee9952b7041980f4b541a99798f84150bdc"
+  },
+  "proof_limit": "Targeted/native fixtures only, not a complete integrated suite or physical AP/mDNS/update acceptance."
+}

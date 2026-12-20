@@ -6,7 +6,11 @@ import re
 import subprocess
 import os
 import tempfile
+import time
+from pathlib import Path
 from collections.abc import Callable
+from .tailscale_enrollment import authorization_url
+from .tls_status import read_tls_status
 
 
 LOGIN_URL_RE = re.compile(r"https://login\.tailscale\.com/\S+")
@@ -19,6 +23,7 @@ class TailscaleError(RuntimeError):
 class TailscaleClient:
     def __init__(self, runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run) -> None:
         self.runner = runner
+        self.login_state_path = Path('/etc/opikvm/tailscale-login-status.json')
 
     def _run(self, args: list[str], *, secret: bool = False) -> str:
         try:
@@ -34,7 +39,7 @@ class TailscaleClient:
                 raise TailscaleError("Malformed Tailscale status")
         except (json.JSONDecodeError, TailscaleError):
             return {"available": False, "connected": False, "state": "unavailable", "ips": [],
-                    "own_ips": [], "dns_name": None, "dashboard_url": None, "device_name": None, "tailnet_name": None}
+                    "tls": read_tls_status(None, False), "own_ips": [], "dns_name": None, "dashboard_url": None, "device_name": None, "tailnet_name": None}
         state = data.get("BackendState", "Unknown")
         if not isinstance(state, str):
             state = "Unknown"
@@ -58,14 +63,18 @@ class TailscaleClient:
             if address in ipaddress.IPv4Network("100.64.0.0/10"):
                 dashboard_url = f"https://{address}/"
                 break
-        if dashboard_url is None and isinstance(raw_dns, str) and raw_dns.isascii():
+        own_dns = None
+        if isinstance(raw_dns, str) and raw_dns.isascii():
             host = raw_dns[:-1] if raw_dns.endswith(".") else raw_dns
             host = host.lower()
             labels = host.split(".")
             if (len(host) <= 253 and len(labels) >= 3 and labels[-2:] == ["ts", "net"]
                     and all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
                             for label in labels)):
-                dashboard_url = f"https://{host}/"
+                own_dns = host
+        tls = read_tls_status(own_dns, state == "Running")
+        if tls["ready"]:
+            dashboard_url = f"https://{own_dns}/"
         device_name = self_data.get("HostName")
         tailnet = data.get('CurrentTailnet')
         tailnet = tailnet if isinstance(tailnet, dict) else {}
@@ -79,7 +88,27 @@ class TailscaleClient:
                     and '<' not in name and '>' not in name):
                 tailnet_name = name
                 break
+        login_state = 'idle'
+        if state == 'Running':
+            login_state = 'running'
+        elif authorization_url(data.get('AuthURL')):
+            login_state = 'pending'
+        else:
+            try:
+                with self.login_state_path.open() as stream:
+                    attempt = json.loads(stream.read(4096))
+                phase = attempt.get('phase') if isinstance(attempt, dict) else None
+                if not isinstance(phase, str):
+                    phase = None
+                if phase == 'starting' and 0 <= time.time() - self.login_state_path.stat().st_mtime < 20:
+                    login_state = 'pending'
+                elif phase in {'starting', 'pending', 'failed'}:
+                    login_state = 'failed'
+            except (OSError, ValueError):
+                pass
         return {
+            "tls": tls,
+            "login_state": login_state,
             "tailnet_name": tailnet_name if state == 'Running' else None,
             "dashboard_url": dashboard_url if state == "Running" else None,
             "device_name": (device_name.strip() or None) if isinstance(device_name, str) else None,
@@ -110,8 +139,11 @@ class TailscaleClient:
         return {"started": True}
 
     def login_url(self) -> str:
-        output = self._run(["tailscale", "up", "--accept-dns=true"])
-        match = LOGIN_URL_RE.search(output)
-        if not match:
-            raise TailscaleError("Tailscale did not provide an authorization URL")
-        return match.group(0)
+        try:
+            data = json.loads(self._run(['tailscale', 'status', '--json']))
+            url = authorization_url(data.get('AuthURL')) if isinstance(data, dict) and data.get('BackendState') == 'NeedsLogin' else None
+        except ValueError:
+            url = None
+        if not url:
+            raise TailscaleError('Authorization URL is not ready')
+        return url

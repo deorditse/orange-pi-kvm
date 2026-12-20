@@ -12,7 +12,7 @@ TimeoutStartSec=90
 UMask=0027
 ProtectHome=true
 ProtectSystem=full
-ReadWritePaths=/etc/systemd/system /var/lib/opikvm-update /opt
+ReadWritePaths=/etc/systemd/system /var/lib/opikvm-update /opt /usr/local/sbin /etc/opikvm
 NoNewPrivileges=true
 
 [Install]

@@ -1,0 +1,28 @@
+{
+  "scope": "Provider-independent primitives only, not media integration or live acceptance",
+  "recovered_from": {"delegation":"deleg_0ee2a383","task":3,"failure":"Model provider HTTP 403, not device or tool approval denial"},
+  "authoritative_repository":"/home/orangepi/orange-pi-kvm",
+  "native_commands":["PYTHONPATH=src:tests .venv/bin/python -B -m unittest test_media_policy test_media_feed test_video test_video_worker -v"],
+  "actual_result":{"tests":17,"passed":17,"errors":0,"failures":0,"skipped":0},
+  "source_hashes":{
+    "src/opikvm/media_policy.py":"2f73a8eb061e4889d506e84c5b7a8a4637e7be28c9f6a3b66c3982a84620b3c3",
+    "src/opikvm/media_feed.py":"4f7e97f86e21ac8bf27108993cd102123c149e1bf93ba10da316dee02db6acc5",
+    "tests/test_media_policy.py":"310045a5e96cbb7d95754f5257fe21d8b9c0274b690210ecb5d87e328a0ea79d",
+    "tests/test_media_feed.py":"d5689f8c9405f45c74412bc4721fd2ff8738765d6dc40adf970a5bf622f51dc7"
+  },
+  "tdd_recovery":[
+    {"red":"Native recovery preflight reproduced missing MailboxClosed in the failed worker's existing epoch test; actual tool output, not a separately saved red1 log","green":"/home/orangepi/.cache/opikvm-dev/media-feed-recovery-green1.log"},
+    {"red":"/home/orangepi/.cache/opikvm-dev/media-feed-recovery-red2.log","reason":"Malformed epoch bool replaced pending frame; malformed counters raised TypeError","green":"/home/orangepi/.cache/opikvm-dev/media-feed-recovery-green2.log"},
+    {"red":"/home/orangepi/.cache/opikvm-dev/media-feed-recovery-red3.log","reason":"Boolean epoch closed active epoch","green":"/home/orangepi/.cache/opikvm-dev/media-feed-recovery-green3.log"},
+    {"red":"/home/orangepi/.cache/opikvm-dev/media-feed-recovery-red4.log","reason":"Constructor accepted boolean/unbounded capacities","green":"/home/orangepi/.cache/opikvm-dev/media-feed-recovery-green4.log"}
+  ],
+  "additional_regression":"Twenty cancelled receivers plus a waiting receiver during epoch rotation cannot consume a new epoch's frame; existing implementation passed without extra production change",
+  "final_native_log":"/home/orangepi/.cache/opikvm-dev/media-feed-recovery-final.log",
+  "api":{
+    "media_policy":"Immutable PROFILES/DEFAULT_PROFILE; fitted_size(profile, source_width, source_height); validate_direct_transport(selected, expected_local=..., expected_peer=..., underlay='unknown')",
+    "media_feed":"LatestFrameMailbox(max_bytes=..., max_age_ns=..., clock_ns=...); begin_epoch(); publish(epoch, sequence, bytes, captured_ns=...); receive(epoch); close(epoch); pending_bytes; immutable MediaFrame; MailboxClosed"
+  },
+  "limits":{"pending_frames":1,"maximum_configured_frame_bytes":16777216,"maximum_configured_age_ns":1000000000,"counter_maximum":9223372036854775807},
+  "limitations":["Event-loop-local primitive, not a broadcast or cross-process transport","No claim about codec/IPC/egress/browser buffering","Trusted server observations required: browser flags are not admission authority","IPv4 tailnet policy only; underlay can be unknown or managed-vpn, never inferred VPN-free","Not wired into live capture, service, signalling, encoder, installer or browser","Independent review deleg_3641e2d9 pending","Full source-bound suite and commit/push/deploy remain pending"],
+  "no_production_device_mutations":true
+}
