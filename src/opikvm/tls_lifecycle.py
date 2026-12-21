@@ -18,6 +18,27 @@ import tempfile
 
 DOMAIN = "orangepizero2w.taila06ad9.ts.net"
 
+class CommandFailure(ValueError):
+    """Fixed command category and numeric exit status, never command output."""
+
+    def __init__(self, category, returncode=None):
+        if category not in ("command_failed", "command_timeout", "command_output_limit"):
+            raise ValueError("state_invalid")
+        self.category = category
+        self.returncode = (returncode if type(returncode) is int and -255 <= returncode <= 255
+                           and returncode != 0 and category == "command_failed" else None)
+        super().__init__(category)
+
+class ReadbackMismatch(ValueError):
+    def __init__(self):
+        super().__init__("readback_failed")
+
+
+class DefaultReadbackMismatch(ValueError):
+    def __init__(self):
+        super().__init__("rollback_failed")
+
+
 class Lifecycle:
     base = Path("/etc/opikvm/tailnet-tls")
     state = Path("/var/lib/opikvm-tls")
@@ -70,7 +91,7 @@ class Lifecycle:
     def remaining(self):
         left = getattr(self, "deadline", time.monotonic()+self.total_timeout) - time.monotonic()
         if left <= 0:
-            raise ValueError("command_timeout")
+            raise CommandFailure("command_timeout")
         return left
 
     def command(self, args, timeout=30):
@@ -90,7 +111,7 @@ class Lifecycle:
             while selector.get_map():
                 left = end-time.monotonic()
                 if left <= 0:
-                    raise ValueError("command_timeout")
+                    raise CommandFailure("command_timeout")
                 for key, _ in selector.select(left):
                     chunk = os.read(key.fd, 65536)
                     if not chunk:
@@ -98,13 +119,13 @@ class Lifecycle:
                     else:
                         output.extend(chunk)
                         if len(output) > 1024*1024:
-                            raise ValueError("command_output_limit")
+                            raise CommandFailure("command_output_limit")
             try:
                 process.wait(timeout=max(.001, end-time.monotonic()))
             except subprocess.TimeoutExpired:
-                raise ValueError("command_timeout") from None
+                raise CommandFailure("command_timeout") from None
             if process.returncode:
-                raise ValueError("command_failed")
+                raise CommandFailure("command_failed", process.returncode)
             return bytes(output)
         finally:
             selector.close()
@@ -217,29 +238,95 @@ class Lifecycle:
     def reload(self):
         self.command(["/usr/bin/systemctl", "--job-mode=ignore-dependencies", "reload", "nginx.service"], timeout=10)
 
-    def default_readback(self, expected=None):
-        # Recovery identity probe only: never presented as public-CA trust.
+    def default_readback(self, expected=None, *, server_hostname=None):
+        # Identity only, never public-CA trust or readiness. During first activation
+        # an own-SNI probe may identify the exact pre-selection default leaf.
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
-        with socket.create_connection(self.loopback_address, timeout=min(5, self.remaining())) as raw:
-            raw.settimeout(min(5, self.remaining()))
-            with context.wrap_socket(raw, server_hostname=None) as peer:
+        with socket.create_connection(self.loopback_address, timeout=self.readback_timeout()) as raw:
+            raw.settimeout(self.readback_timeout())
+            with context.wrap_socket(raw, server_hostname=server_hostname) as peer:
                 observed = hashlib.sha256(peer.getpeercert(binary_form=True)).hexdigest()
         if expected is not None and observed != expected:
-            raise ValueError("rollback_failed")
+            raise DefaultReadbackMismatch()
         return observed
 
     loopback_address = ("127.0.0.1", 443)
 
+    def readback_timeout(self):
+        left = min(self.remaining(), getattr(self, "readback_deadline", float("inf"))-time.monotonic())
+        if left <= 0:
+            raise ReadbackMismatch()
+        return min(5, left)
+
     def readback(self, expected):
         context = ssl.create_default_context(cafile=str(self.ca_file))
-        with socket.create_connection(self.loopback_address, timeout=min(5, self.remaining())) as raw:
-            raw.settimeout(min(5, self.remaining()))
+        with socket.create_connection(self.loopback_address, timeout=self.readback_timeout()) as raw:
+            raw.settimeout(self.readback_timeout())
             with context.wrap_socket(raw, server_hostname=DOMAIN) as peer:
                 observed = hashlib.sha256(peer.getpeercert(binary_form=True)).hexdigest()
         if observed != expected:
-            raise ValueError("readback_failed")
+            raise ReadbackMismatch()
+
+    readback_wait = 2
+
+    def wait_readback(self, expected, default=None):
+        # A reload signal may return before workers expose the selected leaf.
+        # A trust failure is retryable ONLY on first activation, when an own-SNI
+        # identity-only probe sees the saved default pin (or the expected new pin
+        # after a transition race). Neither identity can authorize ready: every
+        # acceptance still requires a NEW CA/hostname/exact-leaf strict probe.
+        # Unknown identities and arbitrary adapter failures are not blind-retried.
+        previous = getattr(self, "readback_deadline", None)
+        self.readback_deadline = time.monotonic()+min(self.readback_wait, self.remaining())
+        try:
+            while True:
+                try:
+                    self.readback(expected)
+                    self.readback_timeout()  # A late successful probe cannot authorize ready.
+                    return
+                except (ReadbackMismatch, ssl.SSLCertVerificationError) as exc:
+                    if isinstance(exc, ssl.SSLCertVerificationError):
+                        if default is None:
+                            raise
+                        try:
+                            observed = self.default_readback(server_hostname=DOMAIN)
+                        except Exception:
+                            raise exc from None
+                        if observed not in (default, expected):
+                            raise
+                    left = min(self.readback_deadline-time.monotonic(), self.remaining())
+                    if left <= 0:
+                        raise
+                    time.sleep(min(.05, left))
+        finally:
+            if previous is None:
+                del self.readback_deadline
+            else:
+                self.readback_deadline = previous
+
+    def wait_default_readback(self, expected):
+        # Recovery only: pin the original no-SNI default identity after reload.
+        # This never claims public-CA trust and cannot publish ready.
+        previous = getattr(self, "readback_deadline", None)
+        self.readback_deadline = time.monotonic()+min(self.readback_wait, self.remaining())
+        try:
+            while True:
+                try:
+                    self.default_readback(expected)
+                    self.readback_timeout()
+                    return
+                except DefaultReadbackMismatch:
+                    left = min(self.readback_deadline-time.monotonic(), self.remaining())
+                    if left <= 0:
+                        raise
+                    time.sleep(min(.05, left))
+        finally:
+            if previous is None:
+                del self.readback_deadline
+            else:
+                self.readback_deadline = previous
 
     def active(self):
         pointer = self.base / "enabled/current.conf"
@@ -298,36 +385,52 @@ class Lifecycle:
         directory = self.base / "versions" / uuid.uuid4().hex
         directory.mkdir(mode=0o700)
         self.sync(directory.parent)
+        self.attempt_stage = "issue"
         self.issue(directory)
+        self.attempt_stage = "validate_pair"
         pair = self.validate_pair(directory)
+        self.attempt_stage = "write_config"
         self.write(directory / "server.conf", self.server_config(directory))
+        self.attempt_stage = "sync_pair"
         for path in directory.iterdir():
             self.sync(path)
         self.sync(directory)
+        self.attempt_stage = "previous_selection"
         previous = self.active()
         candidate = directory / "server.conf"
         journal = self.state / "transaction.json"
+        self.attempt_stage = "default_readback"
         default = self.default_readback() if previous is None else None
         record = json.dumps(dict(version=1, previous=str(previous) if previous else None,
                                  candidate=str(candidate), default=default)).encode()
+        self.attempt_stage = "write_journal"
         self.write(journal, record)
         try:
+            self.attempt_stage = "check_update"
             if self.pending():
                 raise ValueError("update_pending")
+            self.attempt_stage = "select"
             self.select(candidate)
+            self.attempt_stage = "nginx_test"
             self.nginx_test()
+            self.attempt_stage = "reload"
             self.reload()
-            self.readback(pair["fingerprint"])
-        except Exception:
+            self.attempt_stage = "readback"
+            self.wait_readback(pair["fingerprint"], default=default)
+        except Exception as exc:
+            self.remember_failure("activation_failed", exc)
             return self.rollback(previous, default)
         try:
+            self.attempt_stage = "finalize"
             journal.unlink()
             self.sync(self.state)
-        except Exception:
+        except Exception as exc:
+            self.remember_failure("activation_failed", exc)
             # Selection/readback succeeded, but durable finalization did not.
             # Retain/recreate the exact recovery record, never an old ready leaf.
             self.write(journal, record)
             return self.publish("failed", "activation_failed")
+        self.attempt_stage = "publish_ready"
         return self.ready(pair)
 
     def rollback(self, previous, default):
@@ -337,10 +440,10 @@ class Lifecycle:
             self.reload()
             if previous is not None:
                 pair = self.validate_pair(previous.parent)
-                self.readback(pair["fingerprint"])
+                self.wait_readback(pair["fingerprint"])
                 result = self.ready(pair, "activation_failed")
             else:
-                self.default_readback(default)
+                self.wait_default_readback(default)
                 result = self.publish("failed", "activation_failed")
             (self.state / "transaction.json").unlink()
             self.sync(self.state)
@@ -397,6 +500,76 @@ class Lifecycle:
     def set_retry(self, retry):
         self.write(self.state / "retry.json", json.dumps(dict(version=1, retry_at=retry)).encode())
 
+    failure_stages = frozenset(("prepare", "issue", "validate_pair", "write_config", "sync_pair",
+                                "previous_selection", "default_readback", "write_journal", "check_update",
+                                "select", "nginx_test", "reload", "readback", "finalize", "publish_ready", "retry_commit"))
+    failure_categories = frozenset(("os_error", "validation_error", "unexpected_error",
+                                    "tls_verification", "tls_error", "timeout",
+                                    "command_failed", "command_timeout", "command_output_limit"))
+
+    def remember_failure(self, error, exc):
+        # Optional evidence must never prevent rollback or replace its outcome.
+        try:
+            if self.attempt_failed:
+                return
+            self.attempt_failed = True
+            number = exc.errno if isinstance(exc, OSError) else None
+            if type(number) is not int or not 1 <= number <= 4095:
+                number = None
+            category = ("os_error" if isinstance(exc, OSError) else
+                        "validation_error" if isinstance(exc, ValueError) else "unexpected_error")
+            if isinstance(exc, ssl.SSLCertVerificationError):
+                category = "tls_verification"
+            elif isinstance(exc, ssl.SSLError):
+                category = "tls_error"
+            elif isinstance(exc, TimeoutError):
+                category = "timeout"
+            code = None
+            if isinstance(exc, CommandFailure):
+                category, code = exc.category, exc.returncode
+            record = dict(version=1, **self.attempt, failed_at=int(self.now()),
+                          error=error, stage=self.attempt_stage, category=category,
+                          errno=number, returncode=code)
+            self.write(self.state / "last-failure.json", json.dumps(record).encode()+b"\n", 0o644)
+        except Exception:
+            pass
+
+    @staticmethod
+    def unique_record(pairs):
+        record = dict(pairs)
+        if len(record) != len(pairs):
+            raise ValueError("state_invalid")
+        return record
+
+    def cooldown_error(self, retry):
+        try:
+            path = self.state / "last-failure.json"
+            self.regular(path, limit=4096)
+            record = json.loads(path.read_text(), object_pairs_hook=self.unique_record)
+            if (set(record) == {"version", "attempt_id", "started_at", "failed_at", "retry_at",
+                                "error", "stage", "category", "errno", "returncode"}
+                    and type(record["version"]) is int and record["version"] == 1
+                    and type(record["retry_at"]) is int and record["retry_at"] == retry
+                    and isinstance(record["attempt_id"], str)
+                    and re.fullmatch(r"[0-9a-f]{32}", record["attempt_id"])
+                    and type(record["started_at"]) is int and type(record["failed_at"]) is int
+                    and 0 <= record["started_at"] <= record["failed_at"] <= self.now()
+                    and record["started_at"]+self.cooldown == retry
+                    and record["failed_at"] <= retry
+                    and record["stage"] in self.failure_stages
+                    and record["category"] in self.failure_categories
+                    and (record["errno"] is None or
+                         type(record["errno"]) is int and 1 <= record["errno"] <= 4095
+                         and record["category"] in ("os_error", "tls_verification", "tls_error", "timeout"))
+                    and (record["returncode"] is None or
+                         type(record["returncode"]) is int and -255 <= record["returncode"] <= 255
+                         and record["returncode"] != 0 and record["category"] == "command_failed")
+                    and record["error"] in ("activation_failed", "issuance_failed")):
+                return record["error"]
+        except (OSError, ValueError, TypeError, AttributeError, RecursionError):
+            pass
+        return "issuance_failed"
+
     def eligible(self):
         pair = None
         active = self.active() if (self.base / "enabled").exists() else None
@@ -417,21 +590,30 @@ class Lifecycle:
         if pair is not None and pair["not_after"]-self.now() > self.renewal_threshold:
             return self.ready(pair)
         if retry > self.now():
+            error = self.cooldown_error(retry)
             if pair is not None:
-                return self.ready(pair, "issuance_failed", retry_at=retry)
-            return self.publish("failed", "issuance_failed", retry_at=retry)
+                return self.ready(pair, error, retry_at=retry)
+            return self.publish("failed", error, retry_at=retry)
         self.publish("renewing")
         # Persist attempt before network IO: a killed worker cannot hot-loop ACME.
-        self.set_retry(int(self.now())+self.cooldown)
+        started = int(self.now())
+        self.set_retry(started+self.cooldown)
+        self.attempt = dict(attempt_id=uuid.uuid4().hex, started_at=started, retry_at=started+self.cooldown)
+        self.attempt_stage = "prepare"
+        self.attempt_failed = False
         try:
             result = self.activate_new()
             if result == "ready" and not (self.state / "transaction.json").exists():
                 status = json.loads((self.state / "status.json").read_text())
                 if "error" not in status:
+                    self.attempt_stage = "retry_commit"
                     self.set_retry(0)
             return result
-        except Exception:
-            retry = int(self.now())+self.cooldown
+        except Exception as exc:
+            error = ("issuance_failed" if self.attempt_stage in ("prepare", "issue", "validate_pair")
+                     else "activation_failed")
+            self.remember_failure(error, exc)
+            retry = self.attempt["retry_at"]
             self.set_retry(retry)
             if pair is not None:
                 try:
@@ -443,8 +625,8 @@ class Lifecycle:
                     self.readback(pair["fingerprint"])
                 except Exception:
                     return self.publish("failed", "activation_failed", retry_at=retry)
-                return self.ready(pair, "issuance_failed", retry_at=retry)
-            return self.publish("failed", "issuance_failed", retry_at=retry)
+                return self.ready(pair, error, retry_at=retry)
+            return self.publish("failed", error, retry_at=retry)
 
     def consent(self):
         try:
