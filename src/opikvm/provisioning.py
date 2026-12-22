@@ -227,6 +227,11 @@ class Provisioner:
                     if not self.interface:
                         raise StateError('No Wi-Fi interface found')
                 payload = json.loads(request.read_text())
+                if (not isinstance(payload, dict) or
+                        not isinstance(payload.get('ssid'), str) or
+                        not isinstance(payload.get('wifi_password'), str) or
+                        not isinstance(payload.get('hidden'), bool)):
+                    raise StateError('Network change request is invalid')
                 result['state'] = 'running'
                 self._result(transaction, result)
                 previous = self._run(['nmcli', '-g', 'GENERAL.CON-UUID', 'device', 'show', self.interface], timeout=5)

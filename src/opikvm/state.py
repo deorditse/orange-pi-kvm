@@ -53,6 +53,7 @@ def drain_credential_writers(helper, *, expected_uid=0, proc=Path('/proc'), time
     targets = {str(helper), str(helper) + ' (deleted)'}
     while True:
         busy = False
+        inspection_error = None
         try:
             for entry in proc.iterdir():
                 if not entry.name.isdigit():
@@ -68,14 +69,20 @@ def drain_credential_writers(helper, *, expected_uid=0, proc=Path('/proc'), time
                             pass
                 except FileNotFoundError:
                     pass  # Exited helpers cannot subsequently write credentials.
-                except PermissionError:
+                except PermissionError as exc:
                     if not _process_exited(entry):
-                        raise
+                        # FD access may disappear before terminal status is
+                        # observable. Keep live/unknown tasks as barriers and
+                        # retry only within the existing drain deadline.
+                        busy = True
+                        inspection_error = exc
         except OSError as exc:
             raise StateError('Cannot safely inspect credential writers') from exc
         if not busy:
             return
         if time.monotonic() >= deadline:
+            if inspection_error is not None:
+                raise StateError('Cannot safely inspect credential writers') from inspection_error
             raise StateError('Credential writers did not drain before deadline')
         time.sleep(min(0.05, max(0, deadline - time.monotonic())))
 

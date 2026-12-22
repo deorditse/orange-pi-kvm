@@ -12,6 +12,45 @@ from opikvm.config import Settings
 from opikvm.video_worker import VideoWorker
 
 
+def _fixture_process_running(pid):
+    """Observe the disposable Linux descendant, retaining the non-zombie contract."""
+    try:
+        return Path('/proc/%s/stat' % pid).read_text().split(') ',1)[1].split()[0] != 'Z'
+    except (FileNotFoundError, ProcessLookupError):
+        # Linux can lose the PID after opening stat but before reading it.
+        return False
+
+
+class ProcessLivenessFixtureTests(unittest.TestCase):
+    def test_disappearance_during_stat_read_is_not_running(self):
+        import errno
+        with patch.object(Path, 'read_text', side_effect=ProcessLookupError(errno.ESRCH, 'No such process')):
+            try:
+                running = _fixture_process_running(123)
+            except ProcessLookupError:
+                self.fail('A disappearing disposable descendant must not break its liveness observer')
+            self.assertFalse(running)
+
+    def test_permission_denial_is_not_process_absence(self):
+        with patch.object(Path, 'read_text', side_effect=PermissionError('denied')):
+            with self.assertRaises(PermissionError):
+                _fixture_process_running(123)
+
+    def test_missing_stat_is_not_running(self):
+        with patch.object(Path, 'read_text', side_effect=FileNotFoundError('gone')):
+            self.assertFalse(_fixture_process_running(123))
+
+    def test_live_and_zombie_states_retain_original_contract(self):
+        for state, expected in [('R', True), ('S', True), ('Z', False)]:
+            with self.subTest(state=state), patch.object(Path, 'read_text', return_value='123 (fixture child) ' + state + ' 1 2'):
+                self.assertIs(_fixture_process_running(123), expected)
+
+    def test_unknown_read_error_propagates(self):
+        with patch.object(Path, 'read_text', side_effect=OSError('unknown read failure')):
+            with self.assertRaises(OSError):
+                _fixture_process_running(123)
+
+
 class VideoWorkerTests(unittest.IsolatedAsyncioTestCase):
     @unittest.skipUnless(sys.platform == 'linux', 'Ownership observation requires Linux /proc/net/unix')
     async def test_live_listener_without_cooperative_lock_is_preserved(self):
@@ -344,11 +383,7 @@ while True:
 '''
             worker = VideoWorker(Settings())
             child = None
-            def running(pid):
-                try:
-                    return Path('/proc/%s/stat' % pid).read_text().split(') ',1)[1].split()[0] != 'Z'
-                except FileNotFoundError:
-                    return False
+            running = _fixture_process_running
             with patch('opikvm.video_worker.resolve_video_device', return_value='/fixture-only'), \
                  patch('opikvm.video_worker.ffmpeg_command', return_value=[sys.executable,'-c',code,str(marker)]):
                 task = asyncio.create_task(worker.capture_once())
