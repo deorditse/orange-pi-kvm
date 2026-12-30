@@ -1,0 +1,1163 @@
+{
+  "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:11:29) [Clang 20.1.8 ]",
+  "baseline_tree": "017db024d4b8117cc9ddf9de28e29ce21d3178e7",
+  "unique_case_count": 157,
+  "inventory": {
+    "test_control_worker_authority": [
+      "test_control_worker_authority.ControlWorkerAuthorityTests.test_authorized_queued_operational_actions_execute_once",
+      "test_control_worker_authority.ControlWorkerAuthorityTests.test_authorized_queued_provision_executes_once",
+      "test_control_worker_authority.ControlWorkerAuthorityTests.test_cancelled_queued_operational_actions_do_not_execute",
+      "test_control_worker_authority.ControlWorkerAuthorityTests.test_cancelled_queued_provision_does_not_execute",
+      "test_control_worker_authority.ControlWorkerAuthorityTests.test_queued_operational_actions_recheck_generation_and_verified_gate",
+      "test_control_worker_authority.ControlWorkerAuthorityTests.test_queued_provision_rechecks_generation_and_verified_gate",
+      "test_control_worker_authority.ControlWorkerAuthorityTests.test_revoked_queued_operational_actions_do_not_execute",
+      "test_control_worker_authority.ControlWorkerAuthorityTests.test_revoked_queued_provision_does_not_execute",
+      "test_control_worker_authority.ControlWorkerAuthorityTests.test_successful_credential_commit_may_replace_callers_authority"
+    ],
+    "test_input_responsiveness": [
+      "test_input_responsiveness.InputResponsivenessTests.test_blocked_ack_has_bounded_lifetime_and_releases",
+      "test_input_responsiveness.InputResponsivenessTests.test_blocked_revocation_close_cannot_retain_held_input",
+      "test_input_responsiveness.InputResponsivenessTests.test_cancelled_input_waiting_for_worker_never_sends_stale_key",
+      "test_input_responsiveness.InputResponsivenessTests.test_hostname_result_rechecks_cookie_after_helper",
+      "test_input_responsiveness.InputResponsivenessTests.test_input_ping_ack_never_writes_hid",
+      "test_input_responsiveness.InputResponsivenessTests.test_input_verified_gate_is_rechecked_after_admission",
+      "test_input_responsiveness.InputResponsivenessTests.test_operational_helpers_recheck_authority_after_await",
+      "test_input_responsiveness.InputResponsivenessTests.test_panel_password_verification_does_not_delay_input",
+      "test_input_responsiveness.InputResponsivenessTests.test_panel_rotation_release_does_not_block_event_loop",
+      "test_input_responsiveness.InputResponsivenessTests.test_password_preparation_does_not_delay_input",
+      "test_input_responsiveness.InputResponsivenessTests.test_repeated_cancellation_drains_worker_before_releasing_ownership",
+      "test_input_responsiveness.InputResponsivenessTests.test_revocation_during_password_preparation_cannot_start_provision",
+      "test_input_responsiveness.InputResponsivenessTests.test_revocation_during_usb_write_closes_before_ack_and_releases",
+      "test_input_responsiveness.InputResponsivenessTests.test_revoked_input_waiting_for_worker_never_sends_stale_key",
+      "test_input_responsiveness.InputResponsivenessTests.test_revoked_password_verification_cannot_start_provision",
+      "test_input_responsiveness.InputResponsivenessTests.test_settings_rechecks_authority_after_observation",
+      "test_input_responsiveness.InputResponsivenessTests.test_setup_password_verification_does_not_delay_input",
+      "test_input_responsiveness.InputResponsivenessTests.test_silent_half_open_input_expires_and_releases",
+      "test_input_responsiveness.InputResponsivenessTests.test_slow_contender_rejection_cannot_delay_owner_release",
+      "test_input_responsiveness.InputResponsivenessTests.test_slow_operational_helpers_do_not_delay_input",
+      "test_input_responsiveness.InputResponsivenessTests.test_slow_settings_observation_does_not_delay_input",
+      "test_input_responsiveness.InputResponsivenessTests.test_usb_backpressure_does_not_block_event_loop"
+    ],
+    "test_input_lifecycle_responsiveness": [
+      "test_input_lifecycle_responsiveness.InputLifecycleResponsivenessTests.test_logout_usb_release_runs_off_loop",
+      "test_input_lifecycle_responsiveness.InputLifecycleResponsivenessTests.test_wifi_scan_runs_off_loop"
+    ],
+    "test_control_fsm": [
+      "test_control_fsm.ControllerFSMTests.test_accept_failure_clears_ownership_then_reclaims",
+      "test_control_fsm.ControllerFSMTests.test_accept_failure_plus_release_unavailable_still_reclaims",
+      "test_control_fsm.ControllerFSMTests.test_denied_admission_never_accepts_claims_or_writes_hid",
+      "test_control_fsm.ControllerFSMTests.test_disconnect_with_both_release_writers_unavailable_still_reclaims",
+      "test_control_fsm.ControllerFSMTests.test_idle_credential_generation_change_revokes_without_next_input",
+      "test_control_fsm.ControllerFSMTests.test_idle_session_expiry_revokes_without_next_input",
+      "test_control_fsm.ControllerFSMTests.test_idle_session_revocation_releases_then_fresh_session_reclaims",
+      "test_control_fsm.ControllerFSMTests.test_keyboard_unavailable_negative_ack_then_same_connection_recovers",
+      "test_control_fsm.ControllerFSMTests.test_malformed_json_terminates_and_releases_then_reclaims",
+      "test_control_fsm.ControllerFSMTests.test_mouse_non_integer_fields_negative_ack_then_valid_message",
+      "test_control_fsm.ControllerFSMTests.test_mouse_unavailable_negative_ack_then_same_connection_recovers",
+      "test_control_fsm.ControllerFSMTests.test_non_object_json_closes_4400_and_reclaims",
+      "test_control_fsm.ControllerFSMTests.test_release_unavailable_negative_ack_then_same_connection_recovers",
+      "test_control_fsm.ControllerFSMTests.test_two_authorized_contenders_cannot_displace_owner_then_reclaim",
+      "test_control_fsm.ControllerFSMTests.test_unknown_event_negative_ack_keeps_owner_and_next_event_works"
+    ],
+    "test_app": [
+      "test_app.AppAuthenticationTests.test_bootstrap_requires_https_and_does_not_allow_defaults_on_lan",
+      "test_app.AppAuthenticationTests.test_completed_device_can_be_reconfigured_with_current_credentials",
+      "test_app.AppAuthenticationTests.test_completed_device_can_request_a_new_tailscale_login_url",
+      "test_app.AppAuthenticationTests.test_control_accepts_matching_browser_origin",
+      "test_app.AppAuthenticationTests.test_control_rejects_foreign_or_missing_browser_origin",
+      "test_app.AppAuthenticationTests.test_credential_replacement_revokes_control_and_releases_input",
+      "test_app.AppAuthenticationTests.test_defaults_are_rejected_outside_setup_network",
+      "test_app.AppAuthenticationTests.test_defaults_open_setup_ui_but_not_management",
+      "test_app.AppAuthenticationTests.test_interactive_login_url_is_available_after_onboarding",
+      "test_app.AppAuthenticationTests.test_invalid_secret_payload_is_never_echoed_by_validation",
+      "test_app.AppAuthenticationTests.test_latest_transaction_alias_and_settings_aliases",
+      "test_app.AppAuthenticationTests.test_mouse_values_are_bounded_and_non_integers_rejected",
+      "test_app.AppAuthenticationTests.test_public_bootstrap_discovery_does_not_open_other_apis",
+      "test_app.AppAuthenticationTests.test_replacement_credentials_work_from_lan",
+      "test_app.AppAuthenticationTests.test_settings_changes_require_current_password",
+      "test_app.AppAuthenticationTests.test_setup_subnet_alone_does_not_authorize_defaults_without_active_ap",
+      "test_app.AppAuthenticationTests.test_setup_validates_before_privileged_actions",
+      "test_app.AppAuthenticationTests.test_successful_setup_is_independent_of_tailscale_and_queues_transaction",
+      "test_app.AppAuthenticationTests.test_tailscale_requires_completed_local_enrollment",
+      "test_app.AppAuthenticationTests.test_untrusted_forwarded_address_cannot_enable_defaults",
+      "test_app.AppAuthenticationTests.test_update_status_is_authenticated_and_excludes_unexpected_fields",
+      "test_app.AppAuthenticationTests.test_updater_health_is_loopback_only_and_does_not_depend_on_credentials"
+    ],
+    "test_browser_auth": [
+      "test_browser_auth.BrowserAuthTests.test_cookie_mutations_need_origin_csrf_and_never_fall_back_to_basic",
+      "test_browser_auth.BrowserAuthTests.test_cookie_settings_uses_principal_and_replacement_revokes_sessions",
+      "test_browser_auth.BrowserAuthTests.test_corrupt_state_is_service_unavailable_and_login_json_is_checked_before_parsing",
+      "test_browser_auth.BrowserAuthTests.test_custom_incomplete_account_retains_login_without_false_factory_hint",
+      "test_browser_auth.BrowserAuthTests.test_existing_stream_stops_after_session_revocation",
+      "test_browser_auth.BrowserAuthTests.test_explicit_basic_uses_same_state_and_cookie_never_falls_back",
+      "test_browser_auth.BrowserAuthTests.test_factory_transport_requires_observed_lan_or_actual_ap_and_trusted_proxy",
+      "test_browser_auth.BrowserAuthTests.test_login_does_not_upgrade_old_proof_to_concurrently_replaced_generation",
+      "test_browser_auth.BrowserAuthTests.test_login_origin_json_rate_limit_and_current_password_required",
+      "test_browser_auth.BrowserAuthTests.test_normal_cookie_websocket_logout_and_expiry_revoke_and_release",
+      "test_browser_auth.BrowserAuthTests.test_password_save_canonicalizes_optional_username_and_returns_normal_session",
+      "test_browser_auth.BrowserAuthTests.test_password_save_does_not_mint_session_for_an_unrelated_later_replacement",
+      "test_browser_auth.BrowserAuthTests.test_password_save_is_atomic_preserves_login_hostname_and_replaces_sessions",
+      "test_browser_auth.BrowserAuthTests.test_public_shell_and_minimal_restricted_cookie_session",
+      "test_browser_auth.BrowserAuthTests.test_restricted_session_gates_all_rest_and_stream_routes_before_payloads",
+      "test_browser_auth.BrowserAuthTests.test_stream_admission_does_not_upgrade_old_proof_after_rotation",
+      "test_browser_auth.BrowserAuthTests.test_websocket_admission_does_not_upgrade_old_basic_proof_after_rotation"
+    ],
+    "test_connection_setup": [
+      "test_connection_setup.ConnectionSetupTests.test_browser_verification_requires_same_origin_and_csrf",
+      "test_connection_setup.ConnectionSetupTests.test_explicit_verification_unlocks_the_authenticated_credential_generation",
+      "test_connection_setup.ConnectionSetupTests.test_non_setup_aliases_stream_and_administration_are_all_denied",
+      "test_connection_setup.ConnectionSetupTests.test_normal_password_mutation_cannot_bypass_unverified_settings",
+      "test_connection_setup.ConnectionSetupTests.test_password_enrollment_does_not_authorize_operational_settings",
+      "test_connection_setup.ConnectionSetupTests.test_setup_network_recovery_and_enrollment_routes_remain_usable",
+      "test_connection_setup.ConnectionSetupTests.test_unverified_status_exposes_setup_without_hardware_diagnostics",
+      "test_connection_setup.ConnectionSetupTests.test_unverified_websocket_is_denied_before_input_claim",
+      "test_connection_setup.ConnectionSetupTests.test_verification_does_not_write_account_and_restart_or_rotation_require_recheck",
+      "test_connection_setup.ConnectionSetupTests.test_verification_rechecks_concurrent_credential_replacement",
+      "test_connection_setup.ConnectionSetupTests.test_verification_rejects_missing_wifi_and_non_own_tailnet_evidence"
+    ],
+    "test_route_boundaries": [
+      "test_route_boundaries.RouteBoundaryTests.test_control_http_role_matrix_denies_before_invalid_body_without_side_effects",
+      "test_route_boundaries.RouteBoundaryTests.test_control_router_itself_has_admission_before_body_validation",
+      "test_route_boundaries.RouteBoundaryTests.test_shared_runtime_identity_and_assets_preserve_the_real_web_root",
+      "test_route_boundaries.RouteBoundaryTests.test_transaction_admission_is_exact_and_unknown_setup_names_do_not_inherit_it",
+      "test_route_boundaries.RouteBoundaryTests.test_unverified_websocket_checks_origin_and_proof_before_accept_lock_or_hid",
+      "test_route_boundaries.RouteBoundaryTests.test_verified_cookie_and_non_browser_basic_reach_control_validation"
+    ],
+    "test_route_architecture": [
+      "test_route_architecture.RouteArchitectureTests.test_assembled_inventory_and_unique_endpoint_owners",
+      "test_route_architecture.RouteArchitectureTests.test_checker_rejects_permanent_adversarial_fixtures",
+      "test_route_architecture.RouteArchitectureTests.test_keyword_route_paths_match_positional_declarations",
+      "test_route_architecture.RouteArchitectureTests.test_physical_domains_and_source_ownership",
+      "test_route_architecture.RouteArchitectureTests.test_reference_copy_expression_variants",
+      "test_route_architecture.RouteArchitectureTests.test_registration_representations_fail_closed"
+    ],
+    "test_auth_persistence_fsm": [
+      "test_auth_persistence_fsm.AuthenticationProcessLifecycleTests.test_actual_process_restart_preserves_enrollment_not_cookie_or_setup_latch",
+      "test_auth_persistence_fsm.AuthenticationProcessLifecycleTests.test_logout_keeps_latch_but_rotation_never_upgrades_stale_cookie",
+      "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_directory_fsync_failure_leaves_complete_new_credentials",
+      "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_failed_replace_before_commit_keeps_previous_credentials",
+      "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_partial_temp_write_keeps_complete_previous_credentials",
+      "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_replace_error_after_commit_leaves_complete_new_credentials",
+      "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_temp_file_fsync_failure_keeps_previous_credentials"
+    ],
+    "test_state": [
+      "test_state.ApplianceStateStoreTests.test_atomic_replacement_preserves_existing_service_group_read_access",
+      "test_state.ApplianceStateStoreTests.test_colon_and_control_characters_cannot_be_enrolled",
+      "test_state.ApplianceStateStoreTests.test_completed_exact_old_factory_is_restricted_but_not_renamed",
+      "test_state.ApplianceStateStoreTests.test_corrupt_state_fails_closed",
+      "test_state.ApplianceStateStoreTests.test_credential_commit_fsyncs_the_containing_directory",
+      "test_state.ApplianceStateStoreTests.test_default_credentials_only_before_onboarding",
+      "test_state.ApplianceStateStoreTests.test_enrolled_unicode_username_can_reauthenticate",
+      "test_state.ApplianceStateStoreTests.test_ensure_shares_provisioning_lock_and_cannot_overwrite_committed_credentials",
+      "test_state.ApplianceStateStoreTests.test_exact_legacy_migration_and_weak_completed_rollback_flag",
+      "test_state.ApplianceStateStoreTests.test_malformed_fields_fail_closed_and_factory_replacements_rejected",
+      "test_state.ApplianceStateStoreTests.test_password_only_replacement_can_preserve_a_legacy_numeric_login",
+      "test_state.ApplianceStateStoreTests.test_plaintext_password_is_not_persisted",
+      "test_state.ApplianceStateStoreTests.test_privileged_ensure_initializes_factory_and_load_is_pure",
+      "test_state.ApplianceStateStoreTests.test_rejects_defaults_and_invalid_hostname"
+    ],
+    "test_system": [
+      "test_system.HelperClientTests.test_hostname_and_video_values_are_validated",
+      "test_system.HelperClientTests.test_only_allowlisted_services_can_restart",
+      "test_system.HelperClientTests.test_provisioning_uses_stdin_and_validates_transaction_identifier",
+      "test_system.HelperClientTests.test_secrets_are_sent_on_stdin_not_argv"
+    ],
+    "test_provisioning_boundary": [
+      "test_provisioning_boundary.PrivilegedBoundaryTests.test_bootstrap_issue_requires_root_and_console_without_logging_token",
+      "test_provisioning_boundary.PrivilegedBoundaryTests.test_helper_operations_have_root_side_password_replacement_gate",
+      "test_provisioning_boundary.PrivilegedBoundaryTests.test_helper_serializes_network_and_retires_tailscale_radio_dance",
+      "test_provisioning_boundary.PrivilegedBoundaryTests.test_legacy_state_cli_delegates_to_proof_checked_provisioner",
+      "test_provisioning_boundary.PrivilegedBoundaryTests.test_nginx_overwrites_identity_and_tls_forwarding_headers",
+      "test_provisioning_boundary.PrivilegedBoundaryTests.test_require_configured_fails_closed_without_consuming_stdin",
+      "test_provisioning_boundary.PrivilegedBoundaryTests.test_server_preserves_actual_socket_peer_for_auth_boundary",
+      "test_provisioning_boundary.PrivilegedBoundaryTests.test_video_settings_replace_in_writable_root_directory_not_etc_mount"
+    ],
+    "test_hid_backpressure": [
+      "test_hid_backpressure.HIDBackpressureTests.test_cad_neutralizes_previous_failed_release_before_new_press",
+      "test_hid_backpressure.HIDBackpressureTests.test_disconnected_device_closes_descriptor_and_reopens_on_next_report",
+      "test_hid_backpressure.HIDBackpressureTests.test_failed_cad_press_still_attempts_neutral_cleanup",
+      "test_hid_backpressure.HIDBackpressureTests.test_failed_keyup_cannot_reassert_old_key_on_next_event",
+      "test_hid_backpressure.HIDBackpressureTests.test_failed_release_requires_neutral_before_new_input",
+      "test_hid_backpressure.HIDBackpressureTests.test_failed_release_retains_last_committed_state_and_retries",
+      "test_hid_backpressure.HIDBackpressureTests.test_failed_reports_do_not_commit_keyboard_or_mouse_state",
+      "test_hid_backpressure.HIDBackpressureTests.test_partial_cad_failure_tracks_pressed_report_until_cleanup",
+      "test_hid_backpressure.HIDBackpressureTests.test_partial_controller_release_reports_failure_but_attempts_both",
+      "test_hid_backpressure.HIDBackpressureTests.test_partial_motion_failure_requires_neutral_without_motion_replay",
+      "test_hid_backpressure.HIDBackpressureTests.test_permanent_eagain_has_bounded_failure_without_state_commit",
+      "test_hid_backpressure.HIDBackpressureTests.test_release_cannot_interleave_an_inflight_device_operation",
+      "test_hid_backpressure.HIDBackpressureTests.test_short_report_is_never_retried_as_new_report",
+      "test_hid_backpressure.HIDBackpressureTests.test_transient_eagain_retries_same_complete_report"
+    ]
+  },
+  "retained_unchanged": {
+    "test_input_responsiveness": {
+      "sha256": "83c6692c137cd44742b64f318bc83bfb1e4b762513be992a27eae122cfc5ca86",
+      "case_ids": [
+        "test_input_responsiveness.InputResponsivenessTests.test_blocked_ack_has_bounded_lifetime_and_releases",
+        "test_input_responsiveness.InputResponsivenessTests.test_blocked_revocation_close_cannot_retain_held_input",
+        "test_input_responsiveness.InputResponsivenessTests.test_cancelled_input_waiting_for_worker_never_sends_stale_key",
+        "test_input_responsiveness.InputResponsivenessTests.test_hostname_result_rechecks_cookie_after_helper",
+        "test_input_responsiveness.InputResponsivenessTests.test_input_ping_ack_never_writes_hid",
+        "test_input_responsiveness.InputResponsivenessTests.test_input_verified_gate_is_rechecked_after_admission",
+        "test_input_responsiveness.InputResponsivenessTests.test_operational_helpers_recheck_authority_after_await",
+        "test_input_responsiveness.InputResponsivenessTests.test_panel_password_verification_does_not_delay_input",
+        "test_input_responsiveness.InputResponsivenessTests.test_panel_rotation_release_does_not_block_event_loop",
+        "test_input_responsiveness.InputResponsivenessTests.test_password_preparation_does_not_delay_input",
+        "test_input_responsiveness.InputResponsivenessTests.test_repeated_cancellation_drains_worker_before_releasing_ownership",
+        "test_input_responsiveness.InputResponsivenessTests.test_revocation_during_password_preparation_cannot_start_provision",
+        "test_input_responsiveness.InputResponsivenessTests.test_revocation_during_usb_write_closes_before_ack_and_releases",
+        "test_input_responsiveness.InputResponsivenessTests.test_revoked_input_waiting_for_worker_never_sends_stale_key",
+        "test_input_responsiveness.InputResponsivenessTests.test_revoked_password_verification_cannot_start_provision",
+        "test_input_responsiveness.InputResponsivenessTests.test_settings_rechecks_authority_after_observation",
+        "test_input_responsiveness.InputResponsivenessTests.test_setup_password_verification_does_not_delay_input",
+        "test_input_responsiveness.InputResponsivenessTests.test_silent_half_open_input_expires_and_releases",
+        "test_input_responsiveness.InputResponsivenessTests.test_slow_contender_rejection_cannot_delay_owner_release",
+        "test_input_responsiveness.InputResponsivenessTests.test_slow_operational_helpers_do_not_delay_input",
+        "test_input_responsiveness.InputResponsivenessTests.test_slow_settings_observation_does_not_delay_input",
+        "test_input_responsiveness.InputResponsivenessTests.test_usb_backpressure_does_not_block_event_loop"
+      ]
+    },
+    "test_input_lifecycle_responsiveness": {
+      "sha256": "fa28a33f1cd73b1ba0cc98b08963f2fcd148a2d34390dfed188d28ff5d751c2f",
+      "case_ids": [
+        "test_input_lifecycle_responsiveness.InputLifecycleResponsivenessTests.test_logout_usb_release_runs_off_loop",
+        "test_input_lifecycle_responsiveness.InputLifecycleResponsivenessTests.test_wifi_scan_runs_off_loop"
+      ]
+    },
+    "test_control_fsm": {
+      "sha256": "69b80c0606a3f8d09a680c524b0e0badf4d588234df97953cea66b00070bf4cf",
+      "case_ids": [
+        "test_control_fsm.ControllerFSMTests.test_accept_failure_clears_ownership_then_reclaims",
+        "test_control_fsm.ControllerFSMTests.test_accept_failure_plus_release_unavailable_still_reclaims",
+        "test_control_fsm.ControllerFSMTests.test_denied_admission_never_accepts_claims_or_writes_hid",
+        "test_control_fsm.ControllerFSMTests.test_disconnect_with_both_release_writers_unavailable_still_reclaims",
+        "test_control_fsm.ControllerFSMTests.test_idle_credential_generation_change_revokes_without_next_input",
+        "test_control_fsm.ControllerFSMTests.test_idle_session_expiry_revokes_without_next_input",
+        "test_control_fsm.ControllerFSMTests.test_idle_session_revocation_releases_then_fresh_session_reclaims",
+        "test_control_fsm.ControllerFSMTests.test_keyboard_unavailable_negative_ack_then_same_connection_recovers",
+        "test_control_fsm.ControllerFSMTests.test_malformed_json_terminates_and_releases_then_reclaims",
+        "test_control_fsm.ControllerFSMTests.test_mouse_non_integer_fields_negative_ack_then_valid_message",
+        "test_control_fsm.ControllerFSMTests.test_mouse_unavailable_negative_ack_then_same_connection_recovers",
+        "test_control_fsm.ControllerFSMTests.test_non_object_json_closes_4400_and_reclaims",
+        "test_control_fsm.ControllerFSMTests.test_release_unavailable_negative_ack_then_same_connection_recovers",
+        "test_control_fsm.ControllerFSMTests.test_two_authorized_contenders_cannot_displace_owner_then_reclaim",
+        "test_control_fsm.ControllerFSMTests.test_unknown_event_negative_ack_keeps_owner_and_next_event_works"
+      ]
+    },
+    "test_app": {
+      "sha256": "f0519fe5f2af881a1a4e480fd15e17f6556cd0a0bd5c04682f8fe76d8c314348",
+      "case_ids": [
+        "test_app.AppAuthenticationTests.test_bootstrap_requires_https_and_does_not_allow_defaults_on_lan",
+        "test_app.AppAuthenticationTests.test_completed_device_can_be_reconfigured_with_current_credentials",
+        "test_app.AppAuthenticationTests.test_completed_device_can_request_a_new_tailscale_login_url",
+        "test_app.AppAuthenticationTests.test_control_accepts_matching_browser_origin",
+        "test_app.AppAuthenticationTests.test_control_rejects_foreign_or_missing_browser_origin",
+        "test_app.AppAuthenticationTests.test_credential_replacement_revokes_control_and_releases_input",
+        "test_app.AppAuthenticationTests.test_defaults_are_rejected_outside_setup_network",
+        "test_app.AppAuthenticationTests.test_defaults_open_setup_ui_but_not_management",
+        "test_app.AppAuthenticationTests.test_interactive_login_url_is_available_after_onboarding",
+        "test_app.AppAuthenticationTests.test_invalid_secret_payload_is_never_echoed_by_validation",
+        "test_app.AppAuthenticationTests.test_latest_transaction_alias_and_settings_aliases",
+        "test_app.AppAuthenticationTests.test_mouse_values_are_bounded_and_non_integers_rejected",
+        "test_app.AppAuthenticationTests.test_public_bootstrap_discovery_does_not_open_other_apis",
+        "test_app.AppAuthenticationTests.test_replacement_credentials_work_from_lan",
+        "test_app.AppAuthenticationTests.test_settings_changes_require_current_password",
+        "test_app.AppAuthenticationTests.test_setup_subnet_alone_does_not_authorize_defaults_without_active_ap",
+        "test_app.AppAuthenticationTests.test_setup_validates_before_privileged_actions",
+        "test_app.AppAuthenticationTests.test_successful_setup_is_independent_of_tailscale_and_queues_transaction",
+        "test_app.AppAuthenticationTests.test_tailscale_requires_completed_local_enrollment",
+        "test_app.AppAuthenticationTests.test_untrusted_forwarded_address_cannot_enable_defaults",
+        "test_app.AppAuthenticationTests.test_update_status_is_authenticated_and_excludes_unexpected_fields",
+        "test_app.AppAuthenticationTests.test_updater_health_is_loopback_only_and_does_not_depend_on_credentials"
+      ]
+    },
+    "test_browser_auth": {
+      "sha256": "032e72b2e7e067afc618f468d1c31f37ed05f6c68b142c9f7dc25107e7c9784b",
+      "case_ids": [
+        "test_browser_auth.BrowserAuthTests.test_cookie_mutations_need_origin_csrf_and_never_fall_back_to_basic",
+        "test_browser_auth.BrowserAuthTests.test_cookie_settings_uses_principal_and_replacement_revokes_sessions",
+        "test_browser_auth.BrowserAuthTests.test_corrupt_state_is_service_unavailable_and_login_json_is_checked_before_parsing",
+        "test_browser_auth.BrowserAuthTests.test_custom_incomplete_account_retains_login_without_false_factory_hint",
+        "test_browser_auth.BrowserAuthTests.test_existing_stream_stops_after_session_revocation",
+        "test_browser_auth.BrowserAuthTests.test_explicit_basic_uses_same_state_and_cookie_never_falls_back",
+        "test_browser_auth.BrowserAuthTests.test_factory_transport_requires_observed_lan_or_actual_ap_and_trusted_proxy",
+        "test_browser_auth.BrowserAuthTests.test_login_does_not_upgrade_old_proof_to_concurrently_replaced_generation",
+        "test_browser_auth.BrowserAuthTests.test_login_origin_json_rate_limit_and_current_password_required",
+        "test_browser_auth.BrowserAuthTests.test_normal_cookie_websocket_logout_and_expiry_revoke_and_release",
+        "test_browser_auth.BrowserAuthTests.test_password_save_canonicalizes_optional_username_and_returns_normal_session",
+        "test_browser_auth.BrowserAuthTests.test_password_save_does_not_mint_session_for_an_unrelated_later_replacement",
+        "test_browser_auth.BrowserAuthTests.test_password_save_is_atomic_preserves_login_hostname_and_replaces_sessions",
+        "test_browser_auth.BrowserAuthTests.test_public_shell_and_minimal_restricted_cookie_session",
+        "test_browser_auth.BrowserAuthTests.test_restricted_session_gates_all_rest_and_stream_routes_before_payloads",
+        "test_browser_auth.BrowserAuthTests.test_stream_admission_does_not_upgrade_old_proof_after_rotation",
+        "test_browser_auth.BrowserAuthTests.test_websocket_admission_does_not_upgrade_old_basic_proof_after_rotation"
+      ]
+    },
+    "test_connection_setup": {
+      "sha256": "c152444563d9df5dc59827aee7acf9a0f812dd557efb723f9232f60f4b741a17",
+      "case_ids": [
+        "test_connection_setup.ConnectionSetupTests.test_browser_verification_requires_same_origin_and_csrf",
+        "test_connection_setup.ConnectionSetupTests.test_explicit_verification_unlocks_the_authenticated_credential_generation",
+        "test_connection_setup.ConnectionSetupTests.test_non_setup_aliases_stream_and_administration_are_all_denied",
+        "test_connection_setup.ConnectionSetupTests.test_normal_password_mutation_cannot_bypass_unverified_settings",
+        "test_connection_setup.ConnectionSetupTests.test_password_enrollment_does_not_authorize_operational_settings",
+        "test_connection_setup.ConnectionSetupTests.test_setup_network_recovery_and_enrollment_routes_remain_usable",
+        "test_connection_setup.ConnectionSetupTests.test_unverified_status_exposes_setup_without_hardware_diagnostics",
+        "test_connection_setup.ConnectionSetupTests.test_unverified_websocket_is_denied_before_input_claim",
+        "test_connection_setup.ConnectionSetupTests.test_verification_does_not_write_account_and_restart_or_rotation_require_recheck",
+        "test_connection_setup.ConnectionSetupTests.test_verification_rechecks_concurrent_credential_replacement",
+        "test_connection_setup.ConnectionSetupTests.test_verification_rejects_missing_wifi_and_non_own_tailnet_evidence"
+      ]
+    },
+    "test_route_boundaries": {
+      "sha256": "7ecef345311dac079f5220038dc4a3c9876b3d7faafba3879d3c38dc4113b489",
+      "case_ids": [
+        "test_route_boundaries.RouteBoundaryTests.test_control_http_role_matrix_denies_before_invalid_body_without_side_effects",
+        "test_route_boundaries.RouteBoundaryTests.test_control_router_itself_has_admission_before_body_validation",
+        "test_route_boundaries.RouteBoundaryTests.test_shared_runtime_identity_and_assets_preserve_the_real_web_root",
+        "test_route_boundaries.RouteBoundaryTests.test_transaction_admission_is_exact_and_unknown_setup_names_do_not_inherit_it",
+        "test_route_boundaries.RouteBoundaryTests.test_unverified_websocket_checks_origin_and_proof_before_accept_lock_or_hid",
+        "test_route_boundaries.RouteBoundaryTests.test_verified_cookie_and_non_browser_basic_reach_control_validation"
+      ]
+    },
+    "test_route_architecture": {
+      "sha256": "7a0f8f4f43c4e9402c1cdf473a5f2051d3284bfe7d795f0dad72a0b7444d2de5",
+      "case_ids": [
+        "test_route_architecture.RouteArchitectureTests.test_assembled_inventory_and_unique_endpoint_owners",
+        "test_route_architecture.RouteArchitectureTests.test_checker_rejects_permanent_adversarial_fixtures",
+        "test_route_architecture.RouteArchitectureTests.test_keyword_route_paths_match_positional_declarations",
+        "test_route_architecture.RouteArchitectureTests.test_physical_domains_and_source_ownership",
+        "test_route_architecture.RouteArchitectureTests.test_reference_copy_expression_variants",
+        "test_route_architecture.RouteArchitectureTests.test_registration_representations_fail_closed"
+      ]
+    },
+    "test_auth_persistence_fsm": {
+      "sha256": "fab9eba3dba654f5eb8da5d8a705e7674cce8a8273c888b66d191c2522e62a00",
+      "case_ids": [
+        "test_auth_persistence_fsm.AuthenticationProcessLifecycleTests.test_actual_process_restart_preserves_enrollment_not_cookie_or_setup_latch",
+        "test_auth_persistence_fsm.AuthenticationProcessLifecycleTests.test_logout_keeps_latch_but_rotation_never_upgrades_stale_cookie",
+        "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_directory_fsync_failure_leaves_complete_new_credentials",
+        "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_failed_replace_before_commit_keeps_previous_credentials",
+        "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_partial_temp_write_keeps_complete_previous_credentials",
+        "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_replace_error_after_commit_leaves_complete_new_credentials",
+        "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_temp_file_fsync_failure_keeps_previous_credentials"
+      ]
+    },
+    "test_state": {
+      "sha256": "a4293e9da011e7f0125532ad766b85f173f549a9680e7b625b089ca03e1dcff5",
+      "case_ids": [
+        "test_state.ApplianceStateStoreTests.test_atomic_replacement_preserves_existing_service_group_read_access",
+        "test_state.ApplianceStateStoreTests.test_colon_and_control_characters_cannot_be_enrolled",
+        "test_state.ApplianceStateStoreTests.test_completed_exact_old_factory_is_restricted_but_not_renamed",
+        "test_state.ApplianceStateStoreTests.test_corrupt_state_fails_closed",
+        "test_state.ApplianceStateStoreTests.test_credential_commit_fsyncs_the_containing_directory",
+        "test_state.ApplianceStateStoreTests.test_default_credentials_only_before_onboarding",
+        "test_state.ApplianceStateStoreTests.test_enrolled_unicode_username_can_reauthenticate",
+        "test_state.ApplianceStateStoreTests.test_ensure_shares_provisioning_lock_and_cannot_overwrite_committed_credentials",
+        "test_state.ApplianceStateStoreTests.test_exact_legacy_migration_and_weak_completed_rollback_flag",
+        "test_state.ApplianceStateStoreTests.test_malformed_fields_fail_closed_and_factory_replacements_rejected",
+        "test_state.ApplianceStateStoreTests.test_password_only_replacement_can_preserve_a_legacy_numeric_login",
+        "test_state.ApplianceStateStoreTests.test_plaintext_password_is_not_persisted",
+        "test_state.ApplianceStateStoreTests.test_privileged_ensure_initializes_factory_and_load_is_pure",
+        "test_state.ApplianceStateStoreTests.test_rejects_defaults_and_invalid_hostname"
+      ]
+    },
+    "test_system": {
+      "sha256": "5658d140ef34208527e60e9f1fab76ee31d29c898c278f6f1e43e0a1053fc0f1",
+      "case_ids": [
+        "test_system.HelperClientTests.test_hostname_and_video_values_are_validated",
+        "test_system.HelperClientTests.test_only_allowlisted_services_can_restart",
+        "test_system.HelperClientTests.test_provisioning_uses_stdin_and_validates_transaction_identifier",
+        "test_system.HelperClientTests.test_secrets_are_sent_on_stdin_not_argv"
+      ]
+    },
+    "test_provisioning_boundary": {
+      "sha256": "f4e06813fde9ed73cd5f974ee29dab5999f3067233c9d1f956560c8808175f54",
+      "case_ids": [
+        "test_provisioning_boundary.PrivilegedBoundaryTests.test_bootstrap_issue_requires_root_and_console_without_logging_token",
+        "test_provisioning_boundary.PrivilegedBoundaryTests.test_helper_operations_have_root_side_password_replacement_gate",
+        "test_provisioning_boundary.PrivilegedBoundaryTests.test_helper_serializes_network_and_retires_tailscale_radio_dance",
+        "test_provisioning_boundary.PrivilegedBoundaryTests.test_legacy_state_cli_delegates_to_proof_checked_provisioner",
+        "test_provisioning_boundary.PrivilegedBoundaryTests.test_nginx_overwrites_identity_and_tls_forwarding_headers",
+        "test_provisioning_boundary.PrivilegedBoundaryTests.test_require_configured_fails_closed_without_consuming_stdin",
+        "test_provisioning_boundary.PrivilegedBoundaryTests.test_server_preserves_actual_socket_peer_for_auth_boundary",
+        "test_provisioning_boundary.PrivilegedBoundaryTests.test_video_settings_replace_in_writable_root_directory_not_etc_mount"
+      ]
+    },
+    "test_hid_backpressure": {
+      "sha256": "b129dbcf583a1fc7415370fb49df17b4ee9756b3bd47874e682f532def5d8376",
+      "case_ids": [
+        "test_hid_backpressure.HIDBackpressureTests.test_cad_neutralizes_previous_failed_release_before_new_press",
+        "test_hid_backpressure.HIDBackpressureTests.test_disconnected_device_closes_descriptor_and_reopens_on_next_report",
+        "test_hid_backpressure.HIDBackpressureTests.test_failed_cad_press_still_attempts_neutral_cleanup",
+        "test_hid_backpressure.HIDBackpressureTests.test_failed_keyup_cannot_reassert_old_key_on_next_event",
+        "test_hid_backpressure.HIDBackpressureTests.test_failed_release_requires_neutral_before_new_input",
+        "test_hid_backpressure.HIDBackpressureTests.test_failed_release_retains_last_committed_state_and_retries",
+        "test_hid_backpressure.HIDBackpressureTests.test_failed_reports_do_not_commit_keyboard_or_mouse_state",
+        "test_hid_backpressure.HIDBackpressureTests.test_partial_cad_failure_tracks_pressed_report_until_cleanup",
+        "test_hid_backpressure.HIDBackpressureTests.test_partial_controller_release_reports_failure_but_attempts_both",
+        "test_hid_backpressure.HIDBackpressureTests.test_partial_motion_failure_requires_neutral_without_motion_replay",
+        "test_hid_backpressure.HIDBackpressureTests.test_permanent_eagain_has_bounded_failure_without_state_commit",
+        "test_hid_backpressure.HIDBackpressureTests.test_release_cannot_interleave_an_inflight_device_operation",
+        "test_hid_backpressure.HIDBackpressureTests.test_short_report_is_never_retried_as_new_report",
+        "test_hid_backpressure.HIDBackpressureTests.test_transient_eagain_retries_same_complete_report"
+      ]
+    }
+  },
+  "testsRun": 157,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "skip_details": [],
+  "elapsed_seconds": 19.66299133299617,
+  "source_before": {
+    "src/opikvm/__init__.py": {
+      "sha256": "aba55404a1a331d6d683cba715ed3ebed4dd6ace11997b384c1684f9bd5b0aa1",
+      "mode": "0o644"
+    },
+    "src/opikvm/__main__.py": {
+      "sha256": "53be1c3e292c63a0b97b818a89e020b6aa25c4cd9698c7f217135b5cc5efce41",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/__init__.py": {
+      "sha256": "880d804b338c9f3f71cbfbe19424ede7c0e29f80f1bc1ed3c5e9216415b54b9a",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/access.py": {
+      "sha256": "02fd18cce277092ab43d1347880c1450081c4023862d8e3c62ff476cdb11a2e9",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/common.py": {
+      "sha256": "8068252d270e827d06ebd57627f8e53828f3d096673470b516b8bb80092b6299",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/control.py": {
+      "sha256": "aeb0d351d3454828d0ba3a850ad9f95f451b9ffdee8eb148b81191f9d908c43d",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/onboarding.py": {
+      "sha256": "12de1ef762a4b70338355dde671bd63188af1d1edec111aa70c94fda0d027871",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/runtime.py": {
+      "sha256": "c5ba54f61166007c19871a7e80f7a59cc3c04a232a44e7e179b7dc9b4001166b",
+      "mode": "0o644"
+    },
+    "src/opikvm/app.py": {
+      "sha256": "8fec0a0099c8ccb4b3ff8c82ced00e61d507994585678b6fd90351f5fd9ffd9e",
+      "mode": "0o644"
+    },
+    "src/opikvm/auth.py": {
+      "sha256": "7342b848909ae8e8e0871442f441928c988f2137528a0ba6e17bb25997f8a634",
+      "mode": "0o644"
+    },
+    "src/opikvm/config.py": {
+      "sha256": "111ccc84b85df4307ec8fca367eaae61ecb9a50febe233ddd1af8e809d0911a4",
+      "mode": "0o644"
+    },
+    "src/opikvm/hardware.py": {
+      "sha256": "ec2e51f8bb69122bebbe7a7c3954564f8f67822a642f0ad4657bd342f840bdcd",
+      "mode": "0o644"
+    },
+    "src/opikvm/hid.py": {
+      "sha256": "05c3ed79736740b686961e8dcb38d387f631887870f02190095e405b5c18e827",
+      "mode": "0o644"
+    },
+    "src/opikvm/hid_async.py": {
+      "sha256": "d1cbe5d802ab15d3bd8ed562bd03fa039b536bcd765b04de3a9020135a9bd9f1",
+      "mode": "0o644"
+    },
+    "src/opikvm/media_adaptation.py": {
+      "sha256": "0f1e2ce19526d8bf92654c610e153c2b5fa4d2c05be261600e977664379c339c",
+      "mode": "0o644"
+    },
+    "src/opikvm/media_feed.py": {
+      "sha256": "4f7e97f86e21ac8bf27108993cd102123c149e1bf93ba10da316dee02db6acc5",
+      "mode": "0o644"
+    },
+    "src/opikvm/media_policy.py": {
+      "sha256": "b50d8ef17a398e54d2731f392ff271b43e8df99bd91e7452d4f37958817c8601",
+      "mode": "0o644"
+    },
+    "src/opikvm/media_provider.py": {
+      "sha256": "a9a2315f1a8b4d19297b273069c8bd3a560bc14c5e7cad2a191249d4d58b6919",
+      "mode": "0o644"
+    },
+    "src/opikvm/media_sdp.py": {
+      "sha256": "37a9c69eb6ae9973d9885cc45f2863c29711b497f366625a633740acd0529366",
+      "mode": "0o644"
+    },
+    "src/opikvm/network.py": {
+      "sha256": "eaabd7f82fa69ef9cb066e58e627bb308c7816cbb70051cf58971c018608ef85",
+      "mode": "0o644"
+    },
+    "src/opikvm/network_service.py": {
+      "sha256": "4b0033041424ab167b482e2ffe35147b476dd2a156ea697528d136bd0c2e4637",
+      "mode": "0o644"
+    },
+    "src/opikvm/provisioning.py": {
+      "sha256": "81522490b69c6254399a311ae74df76359ff8ea20240aabbe56fa388807f224b",
+      "mode": "0o644"
+    },
+    "src/opikvm/sessions.py": {
+      "sha256": "fa87800479aa7b38b740ec90b65b93a0f78ac18d38ccfddf8390e59b33b23da9",
+      "mode": "0o644"
+    },
+    "src/opikvm/state.py": {
+      "sha256": "5ef0104379818330cffdf0f47ca37a85d50f671745c27d3059136294c25e47b5",
+      "mode": "0o644"
+    },
+    "src/opikvm/state_cli.py": {
+      "sha256": "7d5ad693dd56e2f758d18e69ce07993e535992f5155434c82c0c72de760ab948",
+      "mode": "0o644"
+    },
+    "src/opikvm/system.py": {
+      "sha256": "4ce76a491d5b52f144c4f9fb4bd26fef8e6ce1454d2c4724728e3168662981ae",
+      "mode": "0o644"
+    },
+    "src/opikvm/tailscale.py": {
+      "sha256": "aa27e8b5509fd050807ba5d5490af83e105428e6aebfa98429ac4dbd7a5c46c6",
+      "mode": "0o644"
+    },
+    "src/opikvm/tailscale_enrollment.py": {
+      "sha256": "883125eae9805aef40d88bc5527a9ef40791e5fd55c2f50524d9169c25868f33",
+      "mode": "0o644"
+    },
+    "src/opikvm/tls_lifecycle.py": {
+      "sha256": "4eac05801898fca3c007d66259a504f45db00c1380dad1904d9ba1e4951284c4",
+      "mode": "0o644"
+    },
+    "src/opikvm/tls_status.py": {
+      "sha256": "c445466a7decb4bdfa7aaa6542d13df1a5cdf00cdfe777d0f83cc2c624952f11",
+      "mode": "0o644"
+    },
+    "src/opikvm/updater.py": {
+      "sha256": "472d3b36fc19faa508dd5b4e9bd6b152bbb99e680ba0d7f3bf0c28cd2169fca7",
+      "mode": "0o644"
+    },
+    "src/opikvm/video.py": {
+      "sha256": "b63333783b413cd55311ecb3fec2d3a1e729b5a343eea2586b199c8f3efad02a",
+      "mode": "0o644"
+    },
+    "src/opikvm/video_worker.py": {
+      "sha256": "125a7d9ab6d3c8d6a1cfb2d7f9ed330e2baa86fe46710f636688523c61b42f38",
+      "mode": "0o644"
+    },
+    "src/opikvm/workstation_route.py": {
+      "sha256": "8d26187518c8b65fc74fe31b2933ffad06c209e78af7fc5929678e21348f3cc5",
+      "mode": "0o644"
+    },
+    "tests/test_app.py": {
+      "sha256": "f0519fe5f2af881a1a4e480fd15e17f6556cd0a0bd5c04682f8fe76d8c314348",
+      "mode": "0o644"
+    },
+    "tests/test_auth_persistence_fsm.py": {
+      "sha256": "fab9eba3dba654f5eb8da5d8a705e7674cce8a8273c888b66d191c2522e62a00",
+      "mode": "0o644"
+    },
+    "tests/test_browser_auth.py": {
+      "sha256": "032e72b2e7e067afc618f468d1c31f37ed05f6c68b142c9f7dc25107e7c9784b",
+      "mode": "0o644"
+    },
+    "tests/test_config.py": {
+      "sha256": "40bfd9d959f719f78fe016d68fb331a7f85eba191357079330c62a787c7b9c01",
+      "mode": "0o644"
+    },
+    "tests/test_connection_setup.py": {
+      "sha256": "c152444563d9df5dc59827aee7acf9a0f812dd557efb723f9232f60f4b741a17",
+      "mode": "0o644"
+    },
+    "tests/test_control_fsm.py": {
+      "sha256": "69b80c0606a3f8d09a680c524b0e0badf4d588234df97953cea66b00070bf4cf",
+      "mode": "0o644"
+    },
+    "tests/test_control_worker_authority.py": {
+      "sha256": "b828b0680e1a6977476d0664a08235c295bf520805070eadcf91920c62616b9b",
+      "mode": "0o644"
+    },
+    "tests/test_credential_drain_exit.py": {
+      "sha256": "ec4d1b9f9be402b8ee70b0871087256e276b8afc3d868468b55e34d61e5fcdbe",
+      "mode": "0o644"
+    },
+    "tests/test_credential_drain_fsm.py": {
+      "sha256": "f30758e54430d55e98090803906b807eb685c56906b3798e493094200b5110b3",
+      "mode": "0o644"
+    },
+    "tests/test_discovery_installation.py": {
+      "sha256": "604ee417eb97c313796a41faa233a5655d9dde6c9ad3760513fbda74ea42500e",
+      "mode": "0o644"
+    },
+    "tests/test_enrollment_fsm.py": {
+      "sha256": "a77829022579d37fd00f9a2c78b009da31856b6aed1ad44f33bf2c0948218e5a",
+      "mode": "0o644"
+    },
+    "tests/test_first_stage_watchdog.py": {
+      "sha256": "6bba743a0926cf8d441790b108503ee9952b7041980f4b541a99798f84150bdc",
+      "mode": "0o644"
+    },
+    "tests/test_handoff_fsm.py": {
+      "sha256": "e3fd636e2fbfcb874c0ef663b2d69b294d1e6b8cba7820832d7e9c607e4692bb",
+      "mode": "0o644"
+    },
+    "tests/test_hardware.py": {
+      "sha256": "50e2da2768e628d6348c03747a9200df6d72bdf8a0083be1989096707ac2eb23",
+      "mode": "0o644"
+    },
+    "tests/test_hid.py": {
+      "sha256": "f5adda6b102153bb355b2d88d17fad45bc4e7f5235508071fc13800080fb94a2",
+      "mode": "0o644"
+    },
+    "tests/test_hid_backpressure.py": {
+      "sha256": "b129dbcf583a1fc7415370fb49df17b4ee9756b3bd47874e682f532def5d8376",
+      "mode": "0o644"
+    },
+    "tests/test_input_lifecycle_responsiveness.py": {
+      "sha256": "fa28a33f1cd73b1ba0cc98b08963f2fcd148a2d34390dfed188d28ff5d751c2f",
+      "mode": "0o644"
+    },
+    "tests/test_input_responsiveness.py": {
+      "sha256": "83c6692c137cd44742b64f318bc83bfb1e4b762513be992a27eae122cfc5ca86",
+      "mode": "0o644"
+    },
+    "tests/test_install_journal_durability.py": {
+      "sha256": "8514ef27aa6a5dfa3a81e0581768f82cafbf7d1fa1b67d37bd2cb318bac769c9",
+      "mode": "0o644"
+    },
+    "tests/test_install_runtime.py": {
+      "sha256": "621a186a02ef55f473645abd5b4a66e0eb7c3f87f819cd7924043f80e9409089",
+      "mode": "0o644"
+    },
+    "tests/test_install_runtime_credentials.py": {
+      "sha256": "716c12d5d9f58a87f4b5c94d79c4889a95bde23ddd9baf8fed5baac603fe2be3",
+      "mode": "0o644"
+    },
+    "tests/test_local_discovery.py": {
+      "sha256": "e21cb77443d7363c4781ede7a7280af4bc2d5baa9a9d9bac3d5427a58bca398b",
+      "mode": "0o644"
+    },
+    "tests/test_media_adaptation.py": {
+      "sha256": "dbeafb71eaac99aeef9ced94f47cf3a1e2f83011fc6b43ae265560c2630e8158",
+      "mode": "0o644"
+    },
+    "tests/test_media_feed.py": {
+      "sha256": "d5689f8c9405f45c74412bc4721fd2ff8738765d6dc40adf970a5bf622f51dc7",
+      "mode": "0o644"
+    },
+    "tests/test_media_policy.py": {
+      "sha256": "914a0a5ead80dce8b7f73f8405a6a321735305d94053432efb12e991b4a742f9",
+      "mode": "0o644"
+    },
+    "tests/test_media_provider.py": {
+      "sha256": "9d9f06c8dd4beaf28ed45340d8e7d8a1f7344c771649c0fa47e9543e00c0a25c",
+      "mode": "0o644"
+    },
+    "tests/test_media_sdp.py": {
+      "sha256": "21977c12fae8aaba2d24b4c037edf88e9283c1d23b00463c30cd12f0ebefda88",
+      "mode": "0o644"
+    },
+    "tests/test_network.py": {
+      "sha256": "c1e135f16c445f472dd59b2a6e7b2c2a4024f55e51adde843e5f2f8d708ff253",
+      "mode": "0o644"
+    },
+    "tests/test_network_recovery_fsm.py": {
+      "sha256": "b74eeba22d02c85b5194792e8e7023609d8c469fc122f06a6da0e6451bb85e09",
+      "mode": "0o644"
+    },
+    "tests/test_network_watchdog.py": {
+      "sha256": "e8c476af9c87f2f093d90584d3a382fc9ea39d2ed1b0445d5d4a50664e86e28d",
+      "mode": "0o644"
+    },
+    "tests/test_platform_cleanup.py": {
+      "sha256": "3d7348ecc40956036ba9acf3df76385271538da598b3a5f138ace26f6bcfc192",
+      "mode": "0o644"
+    },
+    "tests/test_provisioning.py": {
+      "sha256": "ad2e0f5fd06635cbe4727e7d85f37ce0ad28d2d2b152865f869115d91d048c17",
+      "mode": "0o644"
+    },
+    "tests/test_provisioning_boundary.py": {
+      "sha256": "f4e06813fde9ed73cd5f974ee29dab5999f3067233c9d1f956560c8808175f54",
+      "mode": "0o644"
+    },
+    "tests/test_rollback_previous_credentials.py": {
+      "sha256": "e673e37b321daf79c5cf7bdb1fc9c1b21f5ddeb89daa03f19d6f2c0f6749105e",
+      "mode": "0o644"
+    },
+    "tests/test_route_architecture.py": {
+      "sha256": "7a0f8f4f43c4e9402c1cdf473a5f2051d3284bfe7d795f0dad72a0b7444d2de5",
+      "mode": "0o644"
+    },
+    "tests/test_route_boundaries.py": {
+      "sha256": "7ecef345311dac079f5220038dc4a3c9876b3d7faafba3879d3c38dc4113b489",
+      "mode": "0o644"
+    },
+    "tests/test_scripts.py": {
+      "sha256": "3172e3be08482e1613aa463da5fb5cbe4355f95a91b212a6c137ff67e6c3d5aa",
+      "mode": "0o644"
+    },
+    "tests/test_sessions.py": {
+      "sha256": "205f80c1d20b4cfef9a40ea3ba5769dec47c54a109fc4f36ea1a788fe7fe1faf",
+      "mode": "0o644"
+    },
+    "tests/test_setup_update_api.py": {
+      "sha256": "f4dc73eef69aab7eae90ce322067acb168efec90d4d50ac7e9712a6dcbe04dcb",
+      "mode": "0o644"
+    },
+    "tests/test_setup_update_jobs.py": {
+      "sha256": "e4d72c9dc70033f9865535fdb4cc6d914a633ab5ddd69f1bfb34f6ffc003eaf4",
+      "mode": "0o644"
+    },
+    "tests/test_state.py": {
+      "sha256": "a4293e9da011e7f0125532ad766b85f173f549a9680e7b625b089ca03e1dcff5",
+      "mode": "0o644"
+    },
+    "tests/test_status_responsiveness.py": {
+      "sha256": "4b6ba79635e97c4f3c2ec32e37ff849c3dee6b8ab87cc019787ce32b09762022",
+      "mode": "0o644"
+    },
+    "tests/test_system.py": {
+      "sha256": "5658d140ef34208527e60e9f1fab76ee31d29c898c278f6f1e43e0a1053fc0f1",
+      "mode": "0o644"
+    },
+    "tests/test_tailscale.py": {
+      "sha256": "cbf3b6643a14847edb0d3231fa607db4ab4582e81bc82bd20ba4f30f7ceeaed5",
+      "mode": "0o644"
+    },
+    "tests/test_tailscale_enrollment.py": {
+      "sha256": "efd43ee16f9556dbec4aca61f0dcdb714f49f2d488547fed236734146d1f6809",
+      "mode": "0o644"
+    },
+    "tests/test_tls_installation.py": {
+      "sha256": "5a9cf05e259f5b0f2bdc143b1fd0b6d30d69406468033d6d8bac5d47c58510bd",
+      "mode": "0o644"
+    },
+    "tests/test_tls_lifecycle.py": {
+      "sha256": "d32a9c50e5667ad948c50d659c52b3eea419fff99fa82605aca4c88830f4a9c2",
+      "mode": "0o644"
+    },
+    "tests/test_tls_nginx_proxy.py": {
+      "sha256": "1ac196bce3e103342588bcd0b003a44ef2f05819cbc9e4b685c5ceb8e14d2d76",
+      "mode": "0o644"
+    },
+    "tests/test_tls_setup.py": {
+      "sha256": "1c51778452b4579e5ef7ab2c6d5b08c052c0dc4ea2403a392f2efc680f5b9e24",
+      "mode": "0o644"
+    },
+    "tests/test_tls_status.py": {
+      "sha256": "2dc43d3fb629ce5f80485baa8ce928c5428238b57a3b278eb30439c3674fc6d2",
+      "mode": "0o644"
+    },
+    "tests/test_update_sandbox.py": {
+      "sha256": "1f4ce7741ba1d8107eccb9eb52b72df416b1f739b2dd0f90fdad949abcfc87fe",
+      "mode": "0o644"
+    },
+    "tests/test_updater.py": {
+      "sha256": "b0c03c35e9f33c1b6e09099f0f9a8179a186d3aa3dc661ee0f0782640437a6cc",
+      "mode": "0o644"
+    },
+    "tests/test_updater_credentials.py": {
+      "sha256": "b55d55ca08cfa3815b6618d0e601b191e01b7b669bbfa80fec370eb098512533",
+      "mode": "0o644"
+    },
+    "tests/test_updater_observer_admission.py": {
+      "sha256": "2f79da729c70c16d82a513afc2c8f79b92c666003af534218805fd2bd8b68968",
+      "mode": "0o644"
+    },
+    "tests/test_updater_platform.py": {
+      "sha256": "5588604bea26b7b9832cad83baea92901daa611efaad40807411091864b0522e",
+      "mode": "0o644"
+    },
+    "tests/test_video.py": {
+      "sha256": "60c710a5640f96971a8336416a1ad08ff5a97049cf359f49d395bdb0bc99904e",
+      "mode": "0o644"
+    },
+    "tests/test_video_freshness.py": {
+      "sha256": "18d4692537edfb051de592beec71f2f61a5b3b54a4e0f829221eee1e9e764f1b",
+      "mode": "0o644"
+    },
+    "tests/test_video_worker.py": {
+      "sha256": "3181fdf0af6c09eeb2edd30eb6601d9c4ed2ec36bffecd7f2147813fab4b309c",
+      "mode": "0o644"
+    },
+    "tests/test_workstation_route.py": {
+      "sha256": "74f55ba0efbd2f67a3c888712295cd63219c597b8e98dda6199838dde68792e7",
+      "mode": "0o644"
+    }
+  },
+  "source_after": {
+    "src/opikvm/__init__.py": {
+      "sha256": "aba55404a1a331d6d683cba715ed3ebed4dd6ace11997b384c1684f9bd5b0aa1",
+      "mode": "0o644"
+    },
+    "src/opikvm/__main__.py": {
+      "sha256": "53be1c3e292c63a0b97b818a89e020b6aa25c4cd9698c7f217135b5cc5efce41",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/__init__.py": {
+      "sha256": "880d804b338c9f3f71cbfbe19424ede7c0e29f80f1bc1ed3c5e9216415b54b9a",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/access.py": {
+      "sha256": "02fd18cce277092ab43d1347880c1450081c4023862d8e3c62ff476cdb11a2e9",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/common.py": {
+      "sha256": "8068252d270e827d06ebd57627f8e53828f3d096673470b516b8bb80092b6299",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/control.py": {
+      "sha256": "aeb0d351d3454828d0ba3a850ad9f95f451b9ffdee8eb148b81191f9d908c43d",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/onboarding.py": {
+      "sha256": "12de1ef762a4b70338355dde671bd63188af1d1edec111aa70c94fda0d027871",
+      "mode": "0o644"
+    },
+    "src/opikvm/api/runtime.py": {
+      "sha256": "c5ba54f61166007c19871a7e80f7a59cc3c04a232a44e7e179b7dc9b4001166b",
+      "mode": "0o644"
+    },
+    "src/opikvm/app.py": {
+      "sha256": "8fec0a0099c8ccb4b3ff8c82ced00e61d507994585678b6fd90351f5fd9ffd9e",
+      "mode": "0o644"
+    },
+    "src/opikvm/auth.py": {
+      "sha256": "7342b848909ae8e8e0871442f441928c988f2137528a0ba6e17bb25997f8a634",
+      "mode": "0o644"
+    },
+    "src/opikvm/config.py": {
+      "sha256": "111ccc84b85df4307ec8fca367eaae61ecb9a50febe233ddd1af8e809d0911a4",
+      "mode": "0o644"
+    },
+    "src/opikvm/hardware.py": {
+      "sha256": "ec2e51f8bb69122bebbe7a7c3954564f8f67822a642f0ad4657bd342f840bdcd",
+      "mode": "0o644"
+    },
+    "src/opikvm/hid.py": {
+      "sha256": "05c3ed79736740b686961e8dcb38d387f631887870f02190095e405b5c18e827",
+      "mode": "0o644"
+    },
+    "src/opikvm/hid_async.py": {
+      "sha256": "d1cbe5d802ab15d3bd8ed562bd03fa039b536bcd765b04de3a9020135a9bd9f1",
+      "mode": "0o644"
+    },
+    "src/opikvm/media_adaptation.py": {
+      "sha256": "0f1e2ce19526d8bf92654c610e153c2b5fa4d2c05be261600e977664379c339c",
+      "mode": "0o644"
+    },
+    "src/opikvm/media_feed.py": {
+      "sha256": "4f7e97f86e21ac8bf27108993cd102123c149e1bf93ba10da316dee02db6acc5",
+      "mode": "0o644"
+    },
+    "src/opikvm/media_policy.py": {
+      "sha256": "b50d8ef17a398e54d2731f392ff271b43e8df99bd91e7452d4f37958817c8601",
+      "mode": "0o644"
+    },
+    "src/opikvm/media_provider.py": {
+      "sha256": "a9a2315f1a8b4d19297b273069c8bd3a560bc14c5e7cad2a191249d4d58b6919",
+      "mode": "0o644"
+    },
+    "src/opikvm/media_sdp.py": {
+      "sha256": "37a9c69eb6ae9973d9885cc45f2863c29711b497f366625a633740acd0529366",
+      "mode": "0o644"
+    },
+    "src/opikvm/network.py": {
+      "sha256": "eaabd7f82fa69ef9cb066e58e627bb308c7816cbb70051cf58971c018608ef85",
+      "mode": "0o644"
+    },
+    "src/opikvm/network_service.py": {
+      "sha256": "4b0033041424ab167b482e2ffe35147b476dd2a156ea697528d136bd0c2e4637",
+      "mode": "0o644"
+    },
+    "src/opikvm/provisioning.py": {
+      "sha256": "81522490b69c6254399a311ae74df76359ff8ea20240aabbe56fa388807f224b",
+      "mode": "0o644"
+    },
+    "src/opikvm/sessions.py": {
+      "sha256": "fa87800479aa7b38b740ec90b65b93a0f78ac18d38ccfddf8390e59b33b23da9",
+      "mode": "0o644"
+    },
+    "src/opikvm/state.py": {
+      "sha256": "5ef0104379818330cffdf0f47ca37a85d50f671745c27d3059136294c25e47b5",
+      "mode": "0o644"
+    },
+    "src/opikvm/state_cli.py": {
+      "sha256": "7d5ad693dd56e2f758d18e69ce07993e535992f5155434c82c0c72de760ab948",
+      "mode": "0o644"
+    },
+    "src/opikvm/system.py": {
+      "sha256": "4ce76a491d5b52f144c4f9fb4bd26fef8e6ce1454d2c4724728e3168662981ae",
+      "mode": "0o644"
+    },
+    "src/opikvm/tailscale.py": {
+      "sha256": "aa27e8b5509fd050807ba5d5490af83e105428e6aebfa98429ac4dbd7a5c46c6",
+      "mode": "0o644"
+    },
+    "src/opikvm/tailscale_enrollment.py": {
+      "sha256": "883125eae9805aef40d88bc5527a9ef40791e5fd55c2f50524d9169c25868f33",
+      "mode": "0o644"
+    },
+    "src/opikvm/tls_lifecycle.py": {
+      "sha256": "4eac05801898fca3c007d66259a504f45db00c1380dad1904d9ba1e4951284c4",
+      "mode": "0o644"
+    },
+    "src/opikvm/tls_status.py": {
+      "sha256": "c445466a7decb4bdfa7aaa6542d13df1a5cdf00cdfe777d0f83cc2c624952f11",
+      "mode": "0o644"
+    },
+    "src/opikvm/updater.py": {
+      "sha256": "472d3b36fc19faa508dd5b4e9bd6b152bbb99e680ba0d7f3bf0c28cd2169fca7",
+      "mode": "0o644"
+    },
+    "src/opikvm/video.py": {
+      "sha256": "b63333783b413cd55311ecb3fec2d3a1e729b5a343eea2586b199c8f3efad02a",
+      "mode": "0o644"
+    },
+    "src/opikvm/video_worker.py": {
+      "sha256": "125a7d9ab6d3c8d6a1cfb2d7f9ed330e2baa86fe46710f636688523c61b42f38",
+      "mode": "0o644"
+    },
+    "src/opikvm/workstation_route.py": {
+      "sha256": "8d26187518c8b65fc74fe31b2933ffad06c209e78af7fc5929678e21348f3cc5",
+      "mode": "0o644"
+    },
+    "tests/test_app.py": {
+      "sha256": "f0519fe5f2af881a1a4e480fd15e17f6556cd0a0bd5c04682f8fe76d8c314348",
+      "mode": "0o644"
+    },
+    "tests/test_auth_persistence_fsm.py": {
+      "sha256": "fab9eba3dba654f5eb8da5d8a705e7674cce8a8273c888b66d191c2522e62a00",
+      "mode": "0o644"
+    },
+    "tests/test_browser_auth.py": {
+      "sha256": "032e72b2e7e067afc618f468d1c31f37ed05f6c68b142c9f7dc25107e7c9784b",
+      "mode": "0o644"
+    },
+    "tests/test_config.py": {
+      "sha256": "40bfd9d959f719f78fe016d68fb331a7f85eba191357079330c62a787c7b9c01",
+      "mode": "0o644"
+    },
+    "tests/test_connection_setup.py": {
+      "sha256": "c152444563d9df5dc59827aee7acf9a0f812dd557efb723f9232f60f4b741a17",
+      "mode": "0o644"
+    },
+    "tests/test_control_fsm.py": {
+      "sha256": "69b80c0606a3f8d09a680c524b0e0badf4d588234df97953cea66b00070bf4cf",
+      "mode": "0o644"
+    },
+    "tests/test_control_worker_authority.py": {
+      "sha256": "b828b0680e1a6977476d0664a08235c295bf520805070eadcf91920c62616b9b",
+      "mode": "0o644"
+    },
+    "tests/test_credential_drain_exit.py": {
+      "sha256": "ec4d1b9f9be402b8ee70b0871087256e276b8afc3d868468b55e34d61e5fcdbe",
+      "mode": "0o644"
+    },
+    "tests/test_credential_drain_fsm.py": {
+      "sha256": "f30758e54430d55e98090803906b807eb685c56906b3798e493094200b5110b3",
+      "mode": "0o644"
+    },
+    "tests/test_discovery_installation.py": {
+      "sha256": "604ee417eb97c313796a41faa233a5655d9dde6c9ad3760513fbda74ea42500e",
+      "mode": "0o644"
+    },
+    "tests/test_enrollment_fsm.py": {
+      "sha256": "a77829022579d37fd00f9a2c78b009da31856b6aed1ad44f33bf2c0948218e5a",
+      "mode": "0o644"
+    },
+    "tests/test_first_stage_watchdog.py": {
+      "sha256": "6bba743a0926cf8d441790b108503ee9952b7041980f4b541a99798f84150bdc",
+      "mode": "0o644"
+    },
+    "tests/test_handoff_fsm.py": {
+      "sha256": "e3fd636e2fbfcb874c0ef663b2d69b294d1e6b8cba7820832d7e9c607e4692bb",
+      "mode": "0o644"
+    },
+    "tests/test_hardware.py": {
+      "sha256": "50e2da2768e628d6348c03747a9200df6d72bdf8a0083be1989096707ac2eb23",
+      "mode": "0o644"
+    },
+    "tests/test_hid.py": {
+      "sha256": "f5adda6b102153bb355b2d88d17fad45bc4e7f5235508071fc13800080fb94a2",
+      "mode": "0o644"
+    },
+    "tests/test_hid_backpressure.py": {
+      "sha256": "b129dbcf583a1fc7415370fb49df17b4ee9756b3bd47874e682f532def5d8376",
+      "mode": "0o644"
+    },
+    "tests/test_input_lifecycle_responsiveness.py": {
+      "sha256": "fa28a33f1cd73b1ba0cc98b08963f2fcd148a2d34390dfed188d28ff5d751c2f",
+      "mode": "0o644"
+    },
+    "tests/test_input_responsiveness.py": {
+      "sha256": "83c6692c137cd44742b64f318bc83bfb1e4b762513be992a27eae122cfc5ca86",
+      "mode": "0o644"
+    },
+    "tests/test_install_journal_durability.py": {
+      "sha256": "8514ef27aa6a5dfa3a81e0581768f82cafbf7d1fa1b67d37bd2cb318bac769c9",
+      "mode": "0o644"
+    },
+    "tests/test_install_runtime.py": {
+      "sha256": "621a186a02ef55f473645abd5b4a66e0eb7c3f87f819cd7924043f80e9409089",
+      "mode": "0o644"
+    },
+    "tests/test_install_runtime_credentials.py": {
+      "sha256": "716c12d5d9f58a87f4b5c94d79c4889a95bde23ddd9baf8fed5baac603fe2be3",
+      "mode": "0o644"
+    },
+    "tests/test_local_discovery.py": {
+      "sha256": "e21cb77443d7363c4781ede7a7280af4bc2d5baa9a9d9bac3d5427a58bca398b",
+      "mode": "0o644"
+    },
+    "tests/test_media_adaptation.py": {
+      "sha256": "dbeafb71eaac99aeef9ced94f47cf3a1e2f83011fc6b43ae265560c2630e8158",
+      "mode": "0o644"
+    },
+    "tests/test_media_feed.py": {
+      "sha256": "d5689f8c9405f45c74412bc4721fd2ff8738765d6dc40adf970a5bf622f51dc7",
+      "mode": "0o644"
+    },
+    "tests/test_media_policy.py": {
+      "sha256": "914a0a5ead80dce8b7f73f8405a6a321735305d94053432efb12e991b4a742f9",
+      "mode": "0o644"
+    },
+    "tests/test_media_provider.py": {
+      "sha256": "9d9f06c8dd4beaf28ed45340d8e7d8a1f7344c771649c0fa47e9543e00c0a25c",
+      "mode": "0o644"
+    },
+    "tests/test_media_sdp.py": {
+      "sha256": "21977c12fae8aaba2d24b4c037edf88e9283c1d23b00463c30cd12f0ebefda88",
+      "mode": "0o644"
+    },
+    "tests/test_network.py": {
+      "sha256": "c1e135f16c445f472dd59b2a6e7b2c2a4024f55e51adde843e5f2f8d708ff253",
+      "mode": "0o644"
+    },
+    "tests/test_network_recovery_fsm.py": {
+      "sha256": "b74eeba22d02c85b5194792e8e7023609d8c469fc122f06a6da0e6451bb85e09",
+      "mode": "0o644"
+    },
+    "tests/test_network_watchdog.py": {
+      "sha256": "e8c476af9c87f2f093d90584d3a382fc9ea39d2ed1b0445d5d4a50664e86e28d",
+      "mode": "0o644"
+    },
+    "tests/test_platform_cleanup.py": {
+      "sha256": "3d7348ecc40956036ba9acf3df76385271538da598b3a5f138ace26f6bcfc192",
+      "mode": "0o644"
+    },
+    "tests/test_provisioning.py": {
+      "sha256": "ad2e0f5fd06635cbe4727e7d85f37ce0ad28d2d2b152865f869115d91d048c17",
+      "mode": "0o644"
+    },
+    "tests/test_provisioning_boundary.py": {
+      "sha256": "f4e06813fde9ed73cd5f974ee29dab5999f3067233c9d1f956560c8808175f54",
+      "mode": "0o644"
+    },
+    "tests/test_rollback_previous_credentials.py": {
+      "sha256": "e673e37b321daf79c5cf7bdb1fc9c1b21f5ddeb89daa03f19d6f2c0f6749105e",
+      "mode": "0o644"
+    },
+    "tests/test_route_architecture.py": {
+      "sha256": "7a0f8f4f43c4e9402c1cdf473a5f2051d3284bfe7d795f0dad72a0b7444d2de5",
+      "mode": "0o644"
+    },
+    "tests/test_route_boundaries.py": {
+      "sha256": "7ecef345311dac079f5220038dc4a3c9876b3d7faafba3879d3c38dc4113b489",
+      "mode": "0o644"
+    },
+    "tests/test_scripts.py": {
+      "sha256": "3172e3be08482e1613aa463da5fb5cbe4355f95a91b212a6c137ff67e6c3d5aa",
+      "mode": "0o644"
+    },
+    "tests/test_sessions.py": {
+      "sha256": "205f80c1d20b4cfef9a40ea3ba5769dec47c54a109fc4f36ea1a788fe7fe1faf",
+      "mode": "0o644"
+    },
+    "tests/test_setup_update_api.py": {
+      "sha256": "f4dc73eef69aab7eae90ce322067acb168efec90d4d50ac7e9712a6dcbe04dcb",
+      "mode": "0o644"
+    },
+    "tests/test_setup_update_jobs.py": {
+      "sha256": "e4d72c9dc70033f9865535fdb4cc6d914a633ab5ddd69f1bfb34f6ffc003eaf4",
+      "mode": "0o644"
+    },
+    "tests/test_state.py": {
+      "sha256": "a4293e9da011e7f0125532ad766b85f173f549a9680e7b625b089ca03e1dcff5",
+      "mode": "0o644"
+    },
+    "tests/test_status_responsiveness.py": {
+      "sha256": "4b6ba79635e97c4f3c2ec32e37ff849c3dee6b8ab87cc019787ce32b09762022",
+      "mode": "0o644"
+    },
+    "tests/test_system.py": {
+      "sha256": "5658d140ef34208527e60e9f1fab76ee31d29c898c278f6f1e43e0a1053fc0f1",
+      "mode": "0o644"
+    },
+    "tests/test_tailscale.py": {
+      "sha256": "cbf3b6643a14847edb0d3231fa607db4ab4582e81bc82bd20ba4f30f7ceeaed5",
+      "mode": "0o644"
+    },
+    "tests/test_tailscale_enrollment.py": {
+      "sha256": "efd43ee16f9556dbec4aca61f0dcdb714f49f2d488547fed236734146d1f6809",
+      "mode": "0o644"
+    },
+    "tests/test_tls_installation.py": {
+      "sha256": "5a9cf05e259f5b0f2bdc143b1fd0b6d30d69406468033d6d8bac5d47c58510bd",
+      "mode": "0o644"
+    },
+    "tests/test_tls_lifecycle.py": {
+      "sha256": "d32a9c50e5667ad948c50d659c52b3eea419fff99fa82605aca4c88830f4a9c2",
+      "mode": "0o644"
+    },
+    "tests/test_tls_nginx_proxy.py": {
+      "sha256": "1ac196bce3e103342588bcd0b003a44ef2f05819cbc9e4b685c5ceb8e14d2d76",
+      "mode": "0o644"
+    },
+    "tests/test_tls_setup.py": {
+      "sha256": "1c51778452b4579e5ef7ab2c6d5b08c052c0dc4ea2403a392f2efc680f5b9e24",
+      "mode": "0o644"
+    },
+    "tests/test_tls_status.py": {
+      "sha256": "2dc43d3fb629ce5f80485baa8ce928c5428238b57a3b278eb30439c3674fc6d2",
+      "mode": "0o644"
+    },
+    "tests/test_update_sandbox.py": {
+      "sha256": "1f4ce7741ba1d8107eccb9eb52b72df416b1f739b2dd0f90fdad949abcfc87fe",
+      "mode": "0o644"
+    },
+    "tests/test_updater.py": {
+      "sha256": "b0c03c35e9f33c1b6e09099f0f9a8179a186d3aa3dc661ee0f0782640437a6cc",
+      "mode": "0o644"
+    },
+    "tests/test_updater_credentials.py": {
+      "sha256": "b55d55ca08cfa3815b6618d0e601b191e01b7b669bbfa80fec370eb098512533",
+      "mode": "0o644"
+    },
+    "tests/test_updater_observer_admission.py": {
+      "sha256": "2f79da729c70c16d82a513afc2c8f79b92c666003af534218805fd2bd8b68968",
+      "mode": "0o644"
+    },
+    "tests/test_updater_platform.py": {
+      "sha256": "5588604bea26b7b9832cad83baea92901daa611efaad40807411091864b0522e",
+      "mode": "0o644"
+    },
+    "tests/test_video.py": {
+      "sha256": "60c710a5640f96971a8336416a1ad08ff5a97049cf359f49d395bdb0bc99904e",
+      "mode": "0o644"
+    },
+    "tests/test_video_freshness.py": {
+      "sha256": "18d4692537edfb051de592beec71f2f61a5b3b54a4e0f829221eee1e9e764f1b",
+      "mode": "0o644"
+    },
+    "tests/test_video_worker.py": {
+      "sha256": "3181fdf0af6c09eeb2edd30eb6601d9c4ed2ec36bffecd7f2147813fab4b309c",
+      "mode": "0o644"
+    },
+    "tests/test_workstation_route.py": {
+      "sha256": "74f55ba0efbd2f67a3c888712295cd63219c597b8e98dda6199838dde68792e7",
+      "mode": "0o644"
+    }
+  },
+  "source_unchanged": true,
+  "success": true
+}

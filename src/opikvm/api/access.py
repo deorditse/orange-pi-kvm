@@ -193,6 +193,13 @@ def _session_response(request, username, state=None):
     return response
 
 
+async def release_input_async():
+    # Lifecycle callers must drain the same worker as control, not block the loop
+    # on the shared HID lock or abandon a release after caller cancellation.
+    from ..hid_async import run_hid
+    await run_hid(_release_input, _cleanup=True)
+
+
 def _release_input():
     try:
         runtime.hid.release_all()

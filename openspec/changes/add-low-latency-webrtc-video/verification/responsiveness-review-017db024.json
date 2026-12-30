@@ -1,0 +1,56 @@
+{
+  "candidate_tree": "017db024d4b8117cc9ddf9de28e29ce21d3178e7",
+  "source_baseline": "39966725caaddf6f82d9256bd9c7bd8e59a86e7d",
+  "accepted_for_publication": false,
+  "input_review": {
+    "delegation": "deleg_dbd2a778/task-0",
+    "passed": false,
+    "retained_backend_unique_cases": 137,
+    "retained_backend_failures": 0,
+    "frontend_cases": 165,
+    "frontend_failures": 0,
+    "adversarial_cases": 5,
+    "failed_subtests": 3,
+    "blocker": {
+      "id": "AUTH-QUEUE-1",
+      "severity": "high",
+      "file": "src/opikvm/api/control.py",
+      "finding": "apply_video, restart and reboot execute a queued mutating helper after the initiating browser cookie is revoked; the post-await check is too late to prevent the side effect",
+      "fixture": "input-review-017db024-adversarial.py",
+      "test": "AdversarialReview.test_revoked_queued_operational_actions_do_not_execute",
+      "safety": "Single-worker disposable executor and mocked helpers only; no real privileged actions",
+      "remediation": "Permanent saturated-executor negative cases; captured authority validation at worker admission; retain post-await checks; inspect equivalent control helper paths",
+      "status": "Third-context fixer dispatched; source acceptance remains closed"
+    },
+    "passing_adversarial_behaviors": [
+      "Real two-second heartbeat cadence retained held key beyond ten-second idle threshold; stopping heartbeats caused neutral release",
+      "Cleanup worker drained despite twenty repeated cancellations",
+      "Cancelled logout drained neutral release and revoked the controller",
+      "Wi-Fi scan rejected result after cookie revocation",
+      "Additional frontend heartbeat/watchdog/authentication-epoch fixtures passed"
+    ],
+    "binding_manifest": "input-review-017db024-bindings.json",
+    "binding_manifest_sha256": "3472303cddc39b4f7629310e5f310c0f04d582d039da72d46169e89b6e570edf"
+  },
+  "media_review": {
+    "delegation": "deleg_dbd2a778/task-1",
+    "passed": false,
+    "reproduced_product_defects": [],
+    "executed_tests": 0,
+    "blocker": "Required independent execution authorization was denied before internal tool calls; review is incomplete, not evidence of a media regression",
+    "required_next_context": "Genuinely permitted interactive execution; do not retry the denied operation through another tool",
+    "remaining_checks": [
+      "Selected native/portable video, freshness and adaptation tests",
+      "Fragmented frame headers/payloads, oversized complete and split JPEGs and recovery",
+      "Actual socket backpressure with multiple healthy viewers and mid-packet disconnect",
+      "Cleanup-guaranteed controller boundary probes and adjacent media primitive context"
+    ]
+  },
+  "native_gate": {
+    "candidate": "Frozen separate native copy of tree017db024",
+    "status_at_review_delivery": "Full Python run remains separate and pending",
+    "limitation": "Regardless of its result, cannot accept future AUTH-QUEUE-1 fix bytes without their fresh source-bound checks"
+  },
+  "delivery": "No commit, push or installation; existing installed release preserved",
+  "full_webrtc": "Still incomplete; no default activation or archive"
+}

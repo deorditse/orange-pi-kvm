@@ -1,0 +1,50 @@
+{
+  "scope": "Incremental input/HID/event-loop and legacy MJPEG freshness release, with advisory-only media controller",
+  "accepted_source_tree_before_evidence": "d5cd5495c78bcce361ff1069bbb7c6260b81a302",
+  "source_gate_passed": true,
+  "native_python": {
+    "version": "3.9.2",
+    "tests_run": 637,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "exit_code": 0,
+    "source_unchanged": true,
+    "result": "native-candidate-d5cd5495-results.json"
+  },
+  "native_frontend": {
+    "version": "Node22.23.5",
+    "tests_run": 165,
+    "failures": 0,
+    "cancelled": 0,
+    "skips": 0,
+    "exit_code": 0,
+    "command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 /home/orangepi/.local/lib/opikvm-dev/node-v22.23.5-linux-arm64/bin/node --test tests/*.test.cjs",
+    "root": "/home/orangepi/.cache/opikvm-dev/responsiveness-candidate-d5cd5495"
+  },
+  "binding": {
+    "complete_governed_source_files": 124,
+    "native_current_working_tree_and_index_contents_modes_equal": true,
+    "verification_command_exit": 0,
+    "independent_input_review": "input-review-d5cd5495.json",
+    "independent_media_review": "media-review-d5cd5495.json",
+    "original_AUTH_QUEUE_1": "independently reproduced, third-context fixed, causally tested and independently closed"
+  },
+  "publication": "Allowed by prior consolidated owner approval after this gate; not yet observed",
+  "activation": "Not attempted; existing installed39966725 retained pending publication and native owner TTY sudo authorization",
+  "client_reachability": "Own FQDN ordinary HTTPS200 with valid certificate and real fresh-browser login form observed; no client routes/DNS/VPN mutations made",
+  "release_behavior": [
+    "Bounded coalesced relative motion with event ordering, immediate first movement and explicit congestion failure",
+    "Application heartbeat paired with ten-second silent-session cleanup",
+    "Off-loop HID/operations with bounded USB EAGAIN recovery and committed-state neutralization",
+    "Cancellation-safe operation drain and worker-admission authority checks",
+    "Newest independent JPEG per read batch, complete-frame size cap, disconnect slow viewer instead of accumulating application-owned frames"
+  ],
+  "not_claimed": [
+    "Authenticated production WebRTC runtime",
+    "Wired adaptive encoder switching or IDR recovery",
+    "Real weak-network latency or physical HID timing",
+    "Post-install authenticated user journey",
+    "Archive of broader add-low-latency-webrtc-video"
+  ]
+}

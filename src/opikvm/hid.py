@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import errno
+from functools import wraps
 import os
 import struct
 import threading
+import time
 from pathlib import Path
 
 
@@ -97,14 +99,23 @@ class HIDWriter:
 
     def write(self, report: bytes) -> None:
         with self._lock:
-            try:
-                written = os.write(self._open(), report)
-                if written != len(report):
-                    raise HIDUnavailable(f"Short HID write to {self.path}: {written}/{len(report)}")
-            except OSError as exc:
-                if exc.errno in {errno.ENODEV, errno.EPIPE, errno.ESHUTDOWN}:
-                    self.close()
-                raise HIDUnavailable(f"HID write failed for {self.path}: {exc}") from exc
+            deadline = time.monotonic() + 0.025
+            while True:
+                try:
+                    written = os.write(self._open(), report)
+                    if written != len(report):
+                        raise HIDUnavailable(f"Short HID write to {self.path}: {written}/{len(report)}")
+                    return
+                except OSError as exc:
+                    remaining = deadline - time.monotonic()
+                    if exc.errno in {errno.EAGAIN, errno.EWOULDBLOCK, errno.EINTR} and remaining > 0:
+                        # HID reports are atomic: EAGAIN consumed no bytes. Never
+                        # retry a short report or replay a partially sent motion.
+                        time.sleep(min(0.001, remaining))
+                        continue
+                    if exc.errno in {errno.ENODEV, errno.EPIPE, errno.ESHUTDOWN}:
+                        self.close()
+                    raise HIDUnavailable(f"HID write failed for {self.path}: {exc}") from exc
 
     def close(self) -> None:
         if self._fd is not None:
@@ -112,48 +123,79 @@ class HIDWriter:
             self._fd = None
 
 
+def _serialized(method):
+    @wraps(method)
+    def call(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return call
+
+
 class Keyboard:
     def __init__(self, path: str) -> None:
+        self._lock = threading.RLock()
         self.writer = HIDWriter(path)
         self.modifiers = 0
         self.keys: list[int] = []
+        self._needs_release = False
 
     @property
     def available(self) -> bool:
         return self.writer.available
 
+    @_serialized
     def report(self) -> bytes:
         keys = self.keys[:6] + [0] * (6 - len(self.keys[:6]))
         return bytes([self.modifiers, 0, *keys])
 
+    @_serialized
     def event(self, code: str, down: bool) -> None:
+        if self._needs_release:
+            self.release_all()
+        modifiers, keys = self.modifiers, list(self.keys)
         if code in MODIFIERS:
             bit = MODIFIERS[code]
-            self.modifiers = self.modifiers | bit if down else self.modifiers & ~bit
+            modifiers = modifiers | bit if down else modifiers & ~bit
         else:
             key = KEYCODES.get(code)
             if key is None:
                 return
-            if down and key not in self.keys and len(self.keys) < 6:
-                self.keys.append(key)
-            elif not down and key in self.keys:
-                self.keys.remove(key)
-        self.writer.write(self.report())
+            if down and key not in keys and len(keys) < 6:
+                keys.append(key)
+            elif not down and key in keys:
+                keys.remove(key)
+        try:
+            self.writer.write(bytes([modifiers, 0, *(keys + [0] * (6 - len(keys)))]))
+        except HIDUnavailable:
+            self._needs_release = True
+            raise
+        self.modifiers, self.keys = modifiers, keys
 
+    @_serialized
     def release_all(self) -> None:
+        self._needs_release = True
+        self.writer.write(bytes(8))
         self.modifiers = 0
         self.keys.clear()
-        self.writer.write(self.report())
+        self._needs_release = False
 
+    @_serialized
     def ctrl_alt_delete(self) -> None:
-        self.writer.write(bytes([0x05, 0, 0x4C, 0, 0, 0, 0, 0]))
-        self.writer.write(bytes(8))
+        if self._needs_release:
+            self.release_all()
+        try:
+            self.writer.write(bytes([0x05, 0, 0x4C, 0, 0, 0, 0, 0]))
+            self.modifiers, self.keys = 0x05, [0x4C]
+        finally:
+            self.release_all()
 
 
 class Mouse:
     def __init__(self, path: str) -> None:
+        self._lock = threading.RLock()
         self.writer = HIDWriter(path)
         self.buttons = 0
+        self._needs_release = False
 
     @property
     def available(self) -> bool:
@@ -168,9 +210,11 @@ class Mouse:
             value -= chunk
         return chunks or [0]
 
+    @_serialized
     def event(self, dx: int = 0, dy: int = 0, wheel: int = 0, buttons: int | None = None) -> None:
-        if buttons is not None:
-            self.buttons = buttons & 0xFF
+        if self._needs_release:
+            self.release_all()
+        next_buttons = self.buttons if buttons is None else buttons & 0xFF
         xs = self._chunks(int(dx))
         ys = self._chunks(int(dy))
         ws = self._chunks(int(wheel))
@@ -179,18 +223,29 @@ class Mouse:
             x = xs[i] if i < len(xs) else 0
             y = ys[i] if i < len(ys) else 0
             w = ws[i] if i < len(ws) else 0
-            self.writer.write(struct.pack("Bbbb", self.buttons, x, y, w))
+            try:
+                self.writer.write(struct.pack("Bbbb", next_buttons, x, y, w))
+            except HIDUnavailable:
+                self._needs_release = True
+                raise
+            self.buttons = next_buttons
 
+    @_serialized
     def release_all(self) -> None:
-        self.buttons = 0
+        self._needs_release = True
         self.writer.write(bytes(4))
+        self.buttons = 0
+        self._needs_release = False
 
 
 class HIDController:
     def __init__(self, keyboard_path: str, mouse_path: str) -> None:
         self.keyboard = Keyboard(keyboard_path)
         self.mouse = Mouse(mouse_path)
+        # One lock covers reports AND committed state across every lifecycle call.
+        self._lock = self.keyboard._lock = self.mouse._lock = threading.RLock()
 
+    @_serialized
     def release_all(self) -> None:
         errors: list[Exception] = []
         for device in (self.keyboard, self.mouse):
@@ -198,5 +253,6 @@ class HIDController:
                 device.release_all()
             except Exception as exc:  # best-effort cleanup on disconnect
                 errors.append(exc)
-        if len(errors) == 2:
-            raise HIDUnavailable("Both HID devices failed to release")
+        if errors:
+            message = "Both HID devices failed to release" if len(errors) == 2 else "A HID device failed to release"
+            raise HIDUnavailable(message) from errors[0]

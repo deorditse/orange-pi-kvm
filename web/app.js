@@ -179,20 +179,78 @@ const api = async (url, options = {}) => {
   }
   return data;
 };
-const send=m=>{if(socket?.readyState===WebSocket.OPEN){socket.send(JSON.stringify(m));return true}status.textContent="Нет канала управления";status.className="bad";return false};
+let inputFailed = false, inputEpoch = -1;
+let inputHeartbeat = null, inputHeartbeatTimer;
+const stopInputHeartbeat = () => { inputHeartbeat = null; clearInterval(inputHeartbeatTimer); };
+const failInput = () => {
+  inputFailed = true;
+  // Closing cannot preempt bytes already queued in TCP. Server disconnect cleanup
+  // is the fallback; neither close() nor send() confirms physical HID release.
+  const channel = socket; socket = undefined;
+  leaveControl();
+  if (channel && channel.readyState < 2) channel.close();
+  status.textContent = "Канал управления перегружен или недоступен. Отпускание клавиш и кнопок не подтверждено. Подключитесь заново.";
+  status.className = "bad";
+  return false;
+};
+const INPUT_BUFFER_LIMIT = 4096, MOTION_LIMIT = 32768, INPUT_MAX_WAIT = 100;
+let inputWatch = null, inputWatchTimer;
+const clearInputWatch = () => { inputWatch = null; clearTimeout(inputWatchTimer); };
+const send = message => {
+  if (socket?.readyState !== WebSocket.OPEN || (message.type !== "release" && inputEpoch !== authEpoch)) return failInput();
+  if (socket.bufferedAmount === 0) clearInputWatch();
+  const data = JSON.stringify(message);
+  // Three bytes per UTF-16 code unit bounds UTF-8 size without a wire dependency.
+  if (socket.bufferedAmount + data.length * 3 > INPUT_BUFFER_LIMIT) return failInput();
+  try { socket.send(data); } catch { return failInput(); }
+  if (!inputWatch && socket.bufferedAmount > 0 && message.type !== "release") {
+    const watch = inputWatch = {channel:socket, epoch:authEpoch};
+    inputWatchTimer = setTimeout(() => {
+      if (inputWatch !== watch || socket !== watch.channel || authEpoch !== watch.epoch) return;
+      clearInputWatch();
+      if (socket.bufferedAmount > 0) failInput();
+    }, INPUT_MAX_WAIT);
+  }
+  return true;
+};
+const sendMotion = (dx, dy) => {
+  // Match control.py's report range; never rely on its lossy clamp.
+  while (dx || dy) {
+    const x = Math.max(-4096, Math.min(4096, dx));
+    const y = Math.max(-4096, Math.min(4096, dy));
+    if (!send({type:"mouse", dx:x, dy:y, wheel:0, buttons})) return false;
+    dx -= x; dy -= y;
+  }
+  return true;
+};
 let pendingMotion = null, motionTimer;
-const flushMotion = (motion = pendingMotion) => {
+const flushMotion = (motion = pendingMotion, retry = false) => {
   if (!motion || pendingMotion !== motion) return;
+  if (socket !== motion.channel || authEpoch !== motion.epoch || document.pointerLockElement !== screen) {
+    pendingMotion = null; clearTimeout(motionTimer); return;
+  }
+  if (!motion.dx && !motion.dy) { pendingMotion = null; clearTimeout(motionTimer); return true; }
+  if (performance.now() - motion.started >= INPUT_MAX_WAIT) return failInput();
+  if (socket.bufferedAmount > 0) {
+    if (!retry) return failInput();
+    clearTimeout(motionTimer);
+    motionTimer = setTimeout(() => flushMotion(motion, true), 4);
+    return;
+  }
   pendingMotion = null;
   clearTimeout(motionTimer);
-  if (socket !== motion.channel || authEpoch !== motion.epoch || document.pointerLockElement !== screen) return;
-  send({type:"mouse", dx:motion.dx, dy:motion.dy, wheel:0, buttons});
+  return sendMotion(motion.dx, motion.dy);
 };
 const queueMotion = (dx, dy) => {
   if (socket?.readyState !== WebSocket.OPEN) return;
+  if (Math.abs(dx) > MOTION_LIMIT || Math.abs(dy) > MOTION_LIMIT ||
+      Math.abs((pendingMotion?.dx || 0) + dx) > MOTION_LIMIT || Math.abs((pendingMotion?.dy || 0) + dy) > MOTION_LIMIT) return failInput();
   if (!pendingMotion) {
-    const motion = pendingMotion = {dx:0, dy:0, channel:socket, epoch:authEpoch};
-    motionTimer = setTimeout(() => flushMotion(motion), 4);
+    const motion = pendingMotion = {dx:0, dy:0, channel:socket, epoch:authEpoch, started:performance.now()};
+    if (!socket.bufferedAmount) { if (!sendMotion(dx, dy)) return; }
+    else { motion.dx = dx; motion.dy = dy; }
+    motionTimer = setTimeout(() => flushMotion(motion, true), 4);
+    return;
   }
   pendingMotion.dx += dx; pendingMotion.dy += dy;
 };
@@ -202,10 +260,21 @@ const connectionUI = () => {
   $("cad").disabled = !onboardingComplete || Boolean(cadChannel);
 };
 const connect = () => {
+  inputFailed = false; inputEpoch = authEpoch;
   const channel = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/input`);
   socket = channel;
   connectionUI();
-  channel.onopen = () => { if (socket !== channel) return; status.textContent = "Управление подключено"; status.className = "ok"; connectionUI(); };
+  channel.onopen = () => {
+    if (socket !== channel) return;
+    stopInputHeartbeat();
+    const heartbeat = inputHeartbeat = {channel, epoch:authEpoch};
+    inputHeartbeatTimer = setInterval(() => {
+      if (inputHeartbeat !== heartbeat || socket !== channel || authEpoch !== heartbeat.epoch ||
+          !normalSession() || !onboardingComplete || document.hidden || document.pointerLockElement !== screen) return;
+      send({type:"ping"});
+    }, 2000);
+    status.textContent = "Управление подключено"; status.className = "ok"; connectionUI();
+  };
   channel.onmessage = event => {
     if (socket !== channel) return;
     try {
@@ -277,7 +346,7 @@ const refreshOnce = async () => {
     ["remoteSettings", "deviceSettings", "videoSettings", "updateSettings", "backToScreen", "wifiForm", "advancedSettings", "screenAdvanced"].forEach(id => $(id).hidden = false);
     ["capture", "fullscreen"].forEach(id => $(id).disabled = false);
     connectionUI();
-    if (!socket) { status.textContent = onboardingComplete ? "Готово к подключению" : "Завершите настройку устройства"; status.className = ""; }
+    if (!socket && !inputFailed) { status.textContent = onboardingComplete ? "Готово к подключению" : "Завершите настройку устройства"; status.className = ""; }
 
     mark("keyboardState", "Клавиатура", s.keyboard);
     mark("mouseState", "Мышь", s.mouse);
@@ -334,7 +403,7 @@ const refresh = () => {
   refreshFlight = flight;
   return flight.promise;
 };
-const release=()=>{pendingMotion=null;clearTimeout(motionTimer);buttons=0;if(socket?.readyState===WebSocket.OPEN)send({type:"release"})};
+const release=()=>{clearInputWatch();pendingMotion=null;clearTimeout(motionTimer);buttons=0;return socket ? send({type:"release"}) : true};
 const capture = () => {
   if (!onboardingComplete) return;
   if (!socket || socket.readyState > WebSocket.OPEN) connect();
@@ -342,12 +411,13 @@ const capture = () => {
 };
 screen.onclick=capture;$("capture").onclick=()=>socket && socket.readyState < 2 ? leaveControl() : capture();
 const leaveControl = () => {
+  stopInputHeartbeat();
   closeCAD();
-  release();
+  if (release() === false) return;
   const channel = socket;
   socket = undefined;
   connectionUI();
-  status.textContent = "Отключено"; status.className = "";
+  if (!inputFailed) { status.textContent = "Отключено"; status.className = ""; }
   if (channel && channel.readyState < 2) channel.close();
   if (document.pointerLockElement === screen) document.exitPointerLock();
 };
@@ -360,7 +430,7 @@ const closeCAD = () => {
 };
 $("cad").onclick = () => {
   if (!onboardingComplete || cadChannel) return;
-  if (socket?.readyState === WebSocket.OPEN) { send({type:"cad"}); return; }
+  if (socket?.readyState === WebSocket.OPEN) { if (flushMotion() !== false) send({type:"cad"}); return; }
   const channel = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/input`);
   cadChannel = channel; connectionUI();
   $("cadResult").textContent = "Отправка…";
@@ -383,7 +453,7 @@ $("cad").onclick = () => {
 };
 $("release").onclick=leaveControl;$("fullscreen").onclick=async()=>{if (!onboardingComplete) return; return document.fullscreenElement?document.exitFullscreen():screen.requestFullscreen();};
 document.onpointerlockchange=()=>{document.body.classList.toggle("pointer-locked",document.pointerLockElement===screen);if(document.pointerLockElement!==screen)leaveControl()};document.onfullscreenchange=()=>{if(!document.fullscreenElement)leaveControl()};document.onmousemove=e=>{if(document.pointerLockElement===screen&&(e.movementX||e.movementY))queueMotion(e.movementX,e.movementY)};
-document.onmousedown=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();flushMotion();buttons|=e.button===0?1:e.button===2?2:e.button===1?4:0;send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.onmouseup=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();flushMotion();buttons&=~(e.button===0?1:e.button===2?2:e.button===1?4:0);send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.addEventListener("wheel",e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();flushMotion();send({type:"mouse",dx:0,dy:0,wheel:Math.sign(e.deltaY),buttons})},{passive:false});document.oncontextmenu=e=>{if(document.pointerLockElement===screen)e.preventDefault()};document.onkeydown=e=>{if(document.pointerLockElement===screen){e.preventDefault();if(!e.repeat){flushMotion();send({type:"key",code:e.code,down:true})}}};document.onkeyup=e=>{if(document.pointerLockElement===screen){e.preventDefault();flushMotion();send({type:"key",code:e.code,down:false})}};window.onblur=leaveControl;window.onbeforeunload=release;
+document.onmousedown=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();if(flushMotion()===false)return;buttons|=e.button===0?1:e.button===2?2:e.button===1?4:0;send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.onmouseup=e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();if(flushMotion()===false)return;buttons&=~(e.button===0?1:e.button===2?2:e.button===1?4:0);send({type:"mouse",dx:0,dy:0,wheel:0,buttons})};document.addEventListener("wheel",e=>{if(document.pointerLockElement!==screen)return;e.preventDefault();if(flushMotion()===false)return;send({type:"mouse",dx:0,dy:0,wheel:Math.sign(e.deltaY),buttons})},{passive:false});document.oncontextmenu=e=>{if(document.pointerLockElement===screen)e.preventDefault()};document.onkeydown=e=>{if(document.pointerLockElement===screen){e.preventDefault();if(!e.repeat){if(flushMotion()===false)return;send({type:"key",code:e.code,down:true})}}};document.onkeyup=e=>{if(document.pointerLockElement===screen){e.preventDefault();if(flushMotion()===false)return;send({type:"key",code:e.code,down:false})}};window.onblur=leaveControl;window.onbeforeunload=release;
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{if (!onboardingComplete) return; leaveControl();document.querySelectorAll(".tab,.panel").forEach(e=>e.classList.remove("active"));t.classList.add("active");$(t.dataset.panel).classList.add("active");
   const settings = t.dataset.panel !== "kvmPanel";
   $("capture").hidden = settings || !onboardingComplete; $("fullscreen").hidden = settings || !onboardingComplete;

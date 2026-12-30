@@ -50,8 +50,8 @@ function page(status = {onboarding_complete: false, setup:verifiedSetup}, protoc
   const calls = [], sockets = [], intervals = [], timeouts = [];
   class WebSocket {
     static OPEN = 1;
-    constructor(url) {this.url = url; this.readyState = 1; this.sent = []; sockets.push(this);}
-    send(data) {this.sent.push(JSON.parse(data));}
+    constructor(url) {this.url = url; this.readyState = 1; this.bufferedAmount = 0; this.sent = []; sockets.push(this);}
+    send(data) {this.sent.push(JSON.parse(data)); if (this.autoBuffer) this.bufferedAmount += Buffer.byteLength(data);}
     close() {
       this.readyState = 2;
       if (!this.deferClose) this.finishClose();
@@ -60,7 +60,8 @@ function page(status = {onboarding_complete: false, setup:verifiedSetup}, protoc
   }
   let response = {ok: true, message: 'saved'};
   const window = {open() {throw Error('Use an explicit safe link, not an async popup');}};
-  const context = {document, window, location: {protocol, host: 'kvm.local'}, WebSocket,
+  let now = 0;
+  const context = {document, window, performance:{now:()=>now}, location: {protocol, host: 'kvm.local'}, WebSocket,
     URL, console, confirm: () => true,
     setTimeout: fn => {timeouts.push(fn); return timeouts.length;}, clearTimeout() {}, setInterval: fn => intervals.push(fn), clearInterval() {},
     fetch: async (url, options = {}) => {
@@ -71,6 +72,7 @@ function page(status = {onboarding_complete: false, setup:verifiedSetup}, protoc
     }};
   vm.runInNewContext(fs.readFileSync(path.join(root, 'web/app.js'), 'utf8'), context);
   return {elements, calls, document, window, sockets, intervals, timeouts, status,
+    elapse(ms) {now += ms;},
     setResponse(v) {response = v;},
     async settle() {await new Promise(setImmediate);},
     async submit(id) {await elements[id].onsubmit({preventDefault() {}});}};
@@ -120,15 +122,290 @@ test('connect toggles to disconnect, navigation releases and returning never rec
   assert.equal(p.elements.capture.textContent, 'Подключиться');
 });
 
+test('input heartbeat keeps only an explicitly opened controller alive without HID events', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  assert.equal(p.sockets.length, 0);
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  assert.equal(p.intervals.length, 2, 'Control needs its own liveness timer in addition to status polling');
+  p.intervals.at(-1)();
+  assert.deepEqual(channel.sent, [{type:'ping'}]);
+});
+
+test('input heartbeat cannot leak from a departed or superseded controller', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const old = p.sockets[0]; old.onopen();
+  const stale = p.intervals.at(-1);
+  p.elements.release.click();
+  const oldSent = old.sent.length;
+  p.elements.capture.click(); const current = p.sockets[1]; current.onopen();
+  stale();
+  assert.equal(old.sent.length, oldSent);
+  assert.deepEqual(current.sent, []);
+  p.intervals.at(-1)();
+  assert.deepEqual(current.sent, [{type:'ping'}]);
+  p.document.hidden = true; p.document.onvisibilitychange();
+  const currentSent = current.sent.length;
+  p.intervals.at(-1)();
+  assert.equal(current.sent.length, currentSent);
+  assert.equal(p.sockets.length, 2, 'Liveness never reacquires control');
+});
+
+test('input heartbeat uses the same bounded backpressure contract as input', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  channel.bufferedAmount = 4096;
+  p.intervals.at(-1)();
+  assert.deepEqual(channel.sent, []);
+  assert.equal(channel.readyState, 3);
+  assert.match(p.elements.status.textContent, /не подтверждено/);
+});
+
 test('high-frequency mouse movement coalesces without losing relative displacement', async () => {
   const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
   p.elements.capture.click(); p.sockets[0].onopen();
   for (let i=0;i<20;i++) p.document.onmousemove({movementX:3,movementY:-1});
-  assert.equal(p.sockets[0].sent.length, 0, 'Motion should occupy one pending slot, not flood the socket');
+  assert.deepEqual(p.sockets[0].sent, [{type:'mouse',dx:3,dy:-1,wheel:0,buttons:0}], 'First motion must not wait for the batching timer');
   const flush = p.timeouts.at(-1);
   assert.equal(typeof flush, 'function');
   flush();
-  assert.deepEqual(p.sockets[0].sent, [{type:'mouse',dx:20*3,dy:-20,wheel:0,buttons:0}]);
+  assert.deepEqual(p.sockets[0].sent, [
+    {type:'mouse',dx:3,dy:-1,wheel:0,buttons:0},
+    {type:'mouse',dx:19*3,dy:-19,wheel:0,buttons:0},
+  ]);
+});
+
+test('socket backpressure retains one summed motion until the transport drains', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  channel.bufferedAmount = 256;
+  for (let i=0;i<100;i++) p.document.onmousemove({movementX:3,movementY:-2});
+  p.timeouts.at(-1)();
+  assert.deepEqual(channel.sent, [], 'Do not add motion to a nonempty TCP send queue');
+  channel.bufferedAmount = 0;
+  const drain = p.timeouts.at(-1); drain(); drain();
+  assert.deepEqual(channel.sent, [{type:'mouse',dx:300,dy:-200,wheel:0,buttons:0}]);
+});
+
+test('a key-up boundary fails closed rather than overtaking blocked motion', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  p.document.onkeydown({code:'KeyA',repeat:false,preventDefault(){}});
+  channel.bufferedAmount = 256;
+  p.document.onmousemove({movementX:4,movementY:2});
+  const stale = p.timeouts.at(-1);
+  p.document.onkeyup({code:'KeyA',preventDefault(){}});
+  assert.equal(channel.readyState, 3, 'A blocked boundary terminates control for server disconnect cleanup');
+  assert.equal(p.document.pointerLockElement, null);
+  assert.equal(p.elements.status.className, 'bad');
+  assert.match(p.elements.status.textContent, /не подтверждено/);
+  channel.bufferedAmount = 0; stale();
+  assert.deepEqual(channel.sent, [{type:'key',code:'KeyA',down:true}]);
+});
+
+test('critical key-up does not enter an already congested websocket queue', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  channel.bufferedAmount = 4096;
+  p.document.onkeyup({code:'KeyA',preventDefault(){}});
+  assert.deepEqual(channel.sent, []);
+  assert.equal(channel.readyState, 3);
+  assert.equal(p.elements.status.className, 'bad');
+});
+
+test('blur reports an unconfirmed release when the transport is congested', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  channel.bufferedAmount = 4096; p.window.onblur();
+  assert.deepEqual(channel.sent, []);
+  assert.equal(channel.readyState, 3);
+  assert.equal(p.document.pointerLockElement, null);
+  assert.equal(p.elements.status.className, 'bad');
+  assert.match(p.elements.status.textContent, /не подтверждено/);
+});
+
+test('motion older than 100ms is not replayed even if the socket has drained', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  channel.bufferedAmount = 256;
+  p.document.onmousemove({movementX:4,movementY:2});
+  p.elapse(100); channel.bufferedAmount = 0;
+  p.timeouts.at(-1)();
+  assert.deepEqual(channel.sent, []);
+  assert.equal(channel.readyState, 3);
+  assert.equal(p.elements.status.className, 'bad');
+});
+
+test('large relative displacement is preserved in server-range reports', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  channel.bufferedAmount = 1;
+  p.document.onmousemove({movementX:3000,movementY:-3000});
+  p.document.onmousemove({movementX:3000,movementY:-3000});
+  channel.bufferedAmount = 0; p.timeouts.at(-1)();
+  assert.equal(channel.sent.reduce((n,m)=>n+m.dx,0), 6000);
+  assert.equal(channel.sent.reduce((n,m)=>n+m.dy,0), -6000);
+  assert.ok(channel.sent.every(m=>Math.abs(m.dx)<=4096 && Math.abs(m.dy)<=4096), 'The server clamps larger reports');
+});
+
+test('motion capacity overflow fails closed instead of losing relative displacement silently', async () => {
+  for (const buffered of [0, 1]) {
+    const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+    p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+    channel.bufferedAmount = buffered;
+    p.document.onmousemove({movementX:32769,movementY:0});
+    assert.deepEqual(channel.sent, []);
+    assert.equal(channel.readyState, 3);
+    assert.equal(p.elements.status.className, 'bad');
+  }
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  channel.bufferedAmount = 1;
+  for (let i=0;i<9;i++) p.document.onmousemove({movementX:4096,movementY:0});
+  assert.equal(channel.readyState, 3, 'Summed pending motion has the same capacity bound');
+});
+
+test('a websocket send failure closes control instead of silently losing a key release', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  channel.send = () => {throw new Error('transport failed');};
+  assert.doesNotThrow(()=>p.document.onkeyup({code:'KeyA',preventDefault(){}}));
+  assert.equal(channel.readyState, 3);
+  assert.equal(p.document.pointerLockElement, null);
+  assert.equal(p.elements.status.className, 'bad');
+});
+
+test('a queued key report that does not drain times out even without subsequent input', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  channel.autoBuffer = true;
+  p.document.onkeydown({code:'KeyA',repeat:false,preventDefault(){}});
+  assert.ok(channel.bufferedAmount > 0);
+  const watch = p.timeouts.at(-1);
+  assert.equal(typeof watch, 'function', 'Transport progress needs a watchdog even with no mouse movement');
+  p.elapse(100); watch();
+  assert.equal(channel.readyState, 3);
+  assert.equal(p.elements.status.className, 'bad');
+});
+
+test('an observed drain starts a fresh transport deadline and invalidates the old watchdog', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen(); channel.autoBuffer = true;
+  p.document.onkeydown({code:'KeyA',repeat:false,preventDefault(){}});
+  const stale = p.timeouts.at(-1);
+  p.elapse(99); channel.bufferedAmount = 0;
+  p.document.onkeyup({code:'KeyA',preventDefault(){}});
+  const fresh = p.timeouts.at(-1);
+  p.elapse(1); stale();
+  assert.equal(channel.readyState, 1, 'A drained old batch must not close a fresh report');
+  assert.notEqual(fresh, stale);
+  p.elapse(99); fresh();
+  assert.equal(channel.readyState, 3);
+});
+
+test('CAD flushes pending movement before its reliable event boundary', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  p.document.onmousemove({movementX:1,movementY:0});
+  p.document.onmousemove({movementX:7,movementY:2});
+  const stale = p.timeouts.at(-1);
+  p.elements.cad.click(); stale();
+  assert.deepEqual(channel.sent, [
+    {type:'mouse',dx:1,dy:0,wheel:0,buttons:0},
+    {type:'mouse',dx:7,dy:2,wheel:0,buttons:0},
+    {type:'cad'},
+  ]);
+});
+
+test('departure on a closing transport reports that release is unconfirmed', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  channel.readyState = 2; p.window.onblur();
+  assert.deepEqual(channel.sent, []);
+  assert.equal(p.document.pointerLockElement, null);
+  assert.equal(p.elements.status.className, 'bad');
+  assert.match(p.elements.status.textContent, /не подтверждено/);
+});
+
+test('an empty batching slot cannot delay fresh motion across a key boundary', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  p.document.onmousemove({movementX:1,movementY:0});
+  channel.bufferedAmount = 1;
+  p.document.onkeyup({code:'KeyA',preventDefault(){}});
+  channel.bufferedAmount = 0;
+  p.document.onmousemove({movementX:9,movementY:0});
+  assert.deepEqual(channel.sent.at(-1), {type:'mouse',dx:9,dy:0,wheel:0,buttons:0});
+});
+
+test('deferred pointer-lock cleanup cannot erase a failed-release warning', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  p.document.exitPointerLock = () => {p.document.pointerLockElement = null;};
+  channel.bufferedAmount = 4096; p.window.onblur();
+  assert.equal(p.elements.status.className, 'bad');
+  p.document.onpointerlockchange();
+  await p.intervals[0]();
+  assert.equal(p.elements.status.className, 'bad');
+  assert.match(p.elements.status.textContent, /не подтверждено/);
+  p.elements.capture.click(); p.sockets[1].onopen();
+  assert.equal(p.elements.status.className, 'ok', 'Only explicit reconnection clears the failure');
+});
+
+// Characterization: all ordinary event boundaries share the same ordered flush.
+for (const [name, invoke, boundary] of [
+  ['button-down', p=>p.document.onmousedown({button:0,preventDefault(){}}), {type:'mouse',dx:0,dy:0,wheel:0,buttons:1}],
+  ['button-up', p=>p.document.onmouseup({button:0,preventDefault(){}}), {type:'mouse',dx:0,dy:0,wheel:0,buttons:0}],
+  ['wheel', p=>p.document.onwheel({deltaY:-10,preventDefault(){}}), {type:'mouse',dx:0,dy:0,wheel:-1,buttons:0}],
+  ['key-down', p=>p.document.onkeydown({code:'KeyB',repeat:false,preventDefault(){}}), {type:'key',code:'KeyB',down:true}],
+  ['key-up', p=>p.document.onkeyup({code:'KeyB',preventDefault(){}}), {type:'key',code:'KeyB',down:false}],
+]) {
+  test(`${name} preserves pending motion ordering and invalidates its timer`, async () => {
+    const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+    p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+    p.document.onmousemove({movementX:1,movementY:0});
+    p.document.onmousemove({movementX:5,movementY:2});
+    const stale = p.timeouts.at(-1); invoke(p); stale();
+    assert.deepEqual(channel.sent, [
+      {type:'mouse',dx:1,dy:0,wheel:0,buttons:0},
+      {type:'mouse',dx:5,dy:2,wheel:0,buttons:0}, boundary,
+    ]);
+  });
+  test(`${name} closes rather than silently dropping a congested boundary`, async () => {
+    const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+    p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+    channel.bufferedAmount = 4096; invoke(p);
+    assert.deepEqual(channel.sent, []);
+    assert.equal(channel.readyState, 3);
+    assert.equal(p.elements.status.className, 'bad');
+  });
+}
+
+test('an old-session transport watchdog cannot close the explicitly acquired replacement', async () => {
+  const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
+  p.elements.capture.click(); const old = p.sockets[0]; old.onopen(); old.autoBuffer = true;
+  p.document.onkeydown({code:'KeyA',repeat:false,preventDefault(){}});
+  const stale = p.timeouts.at(-1);
+  await p.elements.logout.click();
+  p.setResponse({authenticated:true,password_change_required:false,csrf_token:'next'});
+  p.elements.loginPassword.value = 'fixture'; await p.submit('loginForm');
+  assert.equal(p.sockets.length, 1, 'Authentication does not acquire control');
+  p.elements.capture.click(); const fresh = p.sockets[1]; fresh.onopen(); fresh.autoBuffer = true;
+  p.document.onkeyup({code:'KeyA',preventDefault(){}});
+  const watch = p.timeouts.at(-1);
+  p.elapse(100); stale();
+  assert.equal(fresh.readyState, 1);
+  watch(); assert.equal(fresh.readyState, 3);
+});
+
+test('a new authentication attempt cannot send immediate input on the old control epoch', async () => {
+  const login = deferred();
+  const p = page({onboarding_complete:true, setup:verifiedSetup}, 'https:', {'/api/auth/login':login.promise}); await p.settle();
+  p.elements.capture.click(); const channel = p.sockets[0]; channel.onopen();
+  p.elements.loginPassword.value = 'fixture'; const flight = p.submit('loginForm');
+  p.document.onkeydown({code:'KeyA',repeat:false,preventDefault(){}});
+  assert.deepEqual(channel.sent, []);
+  assert.equal(channel.readyState, 3);
+  login.resolve({authenticated:false}); await flight;
 });
 
 test('pending motion reaches its old button state before a click boundary', async () => {
@@ -147,16 +424,19 @@ test('pending motion reaches its old button state before a click boundary', asyn
 test('release discards pending motion before a fresh controller epoch', async () => {
   const p = page({onboarding_complete:true, setup:verifiedSetup}); await p.settle();
   p.elements.capture.click(); p.sockets[0].onopen();
+  p.sockets[0].bufferedAmount = 1;
   p.document.onmousemove({movementX:70,movementY:8});
   const stale = p.timeouts.at(-1);
   p.window.onblur();
   assert.deepEqual(p.sockets[0].sent, [{type:'release'}]);
   p.elements.capture.click(); p.sockets[1].onopen();
+  p.sockets[1].bufferedAmount = 1;
   p.document.onmousemove({movementX:4,movementY:1});
   const fresh = p.timeouts.at(-1);
   assert.notEqual(fresh, stale, 'New control must own a new pending motion slot');
   stale();
   assert.deepEqual(p.sockets[1].sent, []);
+  p.sockets[1].bufferedAmount = 0;
   fresh();
   assert.deepEqual(p.sockets[1].sent, [{type:'mouse',dx:4,dy:1,wheel:0,buttons:0}]);
 });
@@ -273,6 +553,7 @@ test('release button exits pointer lock and input is released on fullscreen exit
 test('a hidden document releases input and pauses video without hidden polling reconnect', async () => {
   const p=page({onboarding_complete:true,setup:verifiedSetup,video:true,video_service:true}); await p.settle();
   p.elements.capture.click(); p.sockets[0].onopen();
+  p.sockets[0].bufferedAmount = 1;
   p.document.onmousemove({movementX:3,movementY:2});
   const staleMotion=p.timeouts.at(-1);
   p.document.hidden=true; p.document.onvisibilitychange?.();

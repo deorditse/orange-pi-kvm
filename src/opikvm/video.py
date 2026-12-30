@@ -31,7 +31,8 @@ class FrameParser:
                     else:
                         del self._buffer[:-2]
                 break
-            frames.append(bytes(self._buffer[start : end + 2]))
+            if end + 2 - start <= self.max_buffer:
+                frames.append(bytes(self._buffer[start : end + 2]))
             del self._buffer[: end + 2]
         return frames
 

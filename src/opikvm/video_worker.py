@@ -89,7 +89,11 @@ class VideoWorker:
         dead: list[asyncio.StreamWriter] = []
         for writer in tuple(self.clients):
             transport = writer.transport
-            if transport is not None and transport.get_write_buffer_size() > 2 * 1024 * 1024:
+            # Length-prefixed JPEG packets cannot be replaced after a partial
+            # write. Never append another frame behind an undelivered packet:
+            # abort this consumer instead of building stale application history.
+            # Kernel/proxy/browser queues remain separate acceptance boundaries.
+            if transport is not None and transport.get_write_buffer_size() > 0:
                 dead.append(writer)
                 continue
             try:
@@ -116,8 +120,12 @@ class VideoWorker:
             assert process.stdout is not None
             parser = FrameParser()
             while chunk := await process.stdout.read(65536):
-                for frame in parser.feed(chunk):
-                    await self.broadcast(frame)
+                frames = parser.feed(chunk)
+                if frames:
+                    # Only independent JPEG frames may be skipped this way.
+                    # Keep parser partial bytes for the next read, but prefer
+                    # the newest complete frame already available in this read.
+                    await self.broadcast(frames[-1])
         finally:
             async def cleanup() -> None:
                 # The spawn may own a child before it returns its Process handle.

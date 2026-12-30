@@ -1,0 +1,33 @@
+{
+  "review": "deleg_4eed35e2/task-0",
+  "passed": true,
+  "scope": "Independent incremental input/HID/frontend acceptance including AUTH-QUEUE-1 remediation; no full WebRTC or installed-runtime acceptance",
+  "candidate_tree": "d5cd5495c78bcce361ff1069bbb7c6260b81a302",
+  "previous_tree": "017db024d4b8117cc9ddf9de28e29ce21d3178e7",
+  "security_concerns": [],
+  "logic_errors": [],
+  "resolved": {
+    "AUTH-QUEUE-1": "Original apply_video/restart/reboot fixture now passes; worker-admission checks cover both provision endpoints, permanent negative cases and additional independent cancellation/revocation variants"
+  },
+  "bindings": {
+    "manifest": "input-review-d5cd5495-bindings.json",
+    "manifest_sha256": "11280490429ad158f9b87c6b8ec0eab85e9f5b38624308c063b4343854471f04",
+    "governed_files": 98,
+    "source_vs_index": "Every governed file and mode matched its index blob; complete index matched candidate tree",
+    "changed_from_previous_review": ["src/opikvm/api/control.py", "tests/test_control_worker_authority.py"],
+    "control_sha256": "aeb0d351d3454828d0ba3a850ad9f95f451b9ffdee8eb148b81191f9d908c43d",
+    "new_test_sha256": "b828b0680e1a6977476d0664a08235c295bf520805070eadcf91920c62616b9b",
+    "scoped_file_modes": "All16 staged files0644",
+    "unchanged_frontend": "Prior independent165 retained and3 adversarial frontend checks remain bound to unchanged source/fixtures; not rerun in this follow-up"
+  },
+  "executed_checks": [
+    {"check": "Original independently failing AUTH-QUEUE-1 case", "tests_run": 1, "failures": 0, "errors": 0, "exit_code": 0},
+    {"check": "Permanent worker authority and adjacent control/auth/route/app/connection suites", "tests_run": 117, "failures": 0, "errors": 0, "exit_code": 0},
+    {"check": "Retained previous-release credential rollback suite", "tests_run": 8, "failures": 0, "errors": 0, "skips": 2, "skip_reason": "Linux /proc FD drain fixtures", "exit_code": 0},
+    {"check": "Additional independent onboarding-revocation and twenty-cancel+revoke-all cases across all five mutating endpoints", "tests_run": 2, "failures": 0, "errors": 0, "exit_code": 0},
+    {"check": "125 retained unique IDs, full source/index binding, whitespace and added-delta security scan", "duplicates": 0, "static_findings": 0, "exit_code": 0}
+  ],
+  "execution_boundary": "macOSPython3.13.9; mocked helpers only; no physical HID, root mutations, network changes, commit or deployment",
+  "remaining_gates": ["Final complete native candidate run", "exact accepted publication and immutable activation", "live ordinary-browser/hardware/performance acceptance"],
+  "limitations": ["Fail-closed transport tests are not a real-network disconnect-rate or physical latency result", "Full authenticated WebRTC and runtime encoder adaptation remain incomplete; do not activate them or archive the broad change"]
+}

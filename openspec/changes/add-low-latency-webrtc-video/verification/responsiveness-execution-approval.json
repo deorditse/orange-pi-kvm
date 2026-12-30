@@ -1,0 +1,33 @@
+{
+  "scope": "Continue already approved add-low-latency-webrtc-video and review-driven input/HID/event-loop fixes; verify the requested LAN origin after delivery",
+  "literal_user_response": "выполни эту задачу - и проверь потом чтобы был доступ @url:`https://192.168.0.162/`",
+  "previous_approval": "../approval.json",
+  "source_baseline": "39966725caaddf6f82d9256bd9c7bd8e59a86e7d",
+  "installed_baseline": "39966725caaddf6f82d9256bd9c7bd8e59a86e7d",
+  "implementation_checkout": "Separate clean worktree based on freshly fetched origin/main; original dirty Mac and Pi checkouts preserved",
+  "allowed": [
+    "Implement and test responsiveness fixes within the existing input/media security contract",
+    "Preserve strict-direct mode and separately available legacy LAN operation",
+    "Publish accepted committed source using the previously approved channel",
+    "Prepare and perform immutable staged delivery after required privileges are available",
+    "Verify https://192.168.0.162/ without treating diagnostic TLS bypass as ordinary browser acceptance"
+  ],
+  "excluded": [
+    "Changes to client routes or managed VPN policy",
+    "OS or system Python upgrade",
+    "New credentials or credential collection through chat",
+    "Exposure of backend/media/admin on public endpoints",
+    "Deploying dirty source or unrelated unfinished work",
+    "Claiming full WebRTC, physical HID, browser or weak-network acceptance from unit-test success"
+  ],
+  "fresh_preflight": {
+    "ssh": "Existing IPv6 tailnet path available with strict stored host key verification",
+    "noninteractive_sudo": "Unavailable: sudo requires a password",
+    "services": "opikvm and opikvm-video active/running; nginx active/running; gadget active/exited; network active/running",
+    "loopback_health": "HTTP response {status: ok}",
+    "board_lan_address": "192.168.0.162/24 on wlan0",
+    "board_self_lan_diagnostic": "HTTPS / and /app.js return HTTP 200 only in an explicitly unverified TLS diagnostic; ordinary certificate verification rejects the self-signed leaf",
+    "mac_lan_path": "TCP timeout; route to 192.168.0.162 selects en0 via 10.20.0.1",
+    "browser_probe": "Harness timeout and user Chrome profile unavailable; no browser document acceptance observed"
+  }
+}

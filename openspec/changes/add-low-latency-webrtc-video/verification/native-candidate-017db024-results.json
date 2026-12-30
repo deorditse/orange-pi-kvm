@@ -1,0 +1,1137 @@
+{
+  "root": "/home/orangepi/.cache/opikvm-dev/responsiveness-candidate-017db024",
+  "python": "3.9.2 (default, May 14 2026, 03:00:00) \n[GCC 10.2.1 20210110]",
+  "duration_seconds": 842.2524226489477,
+  "inventory_count": 628,
+  "case_ids": [
+    "test_app.AppAuthenticationTests.test_bootstrap_requires_https_and_does_not_allow_defaults_on_lan",
+    "test_app.AppAuthenticationTests.test_completed_device_can_be_reconfigured_with_current_credentials",
+    "test_app.AppAuthenticationTests.test_completed_device_can_request_a_new_tailscale_login_url",
+    "test_app.AppAuthenticationTests.test_control_accepts_matching_browser_origin",
+    "test_app.AppAuthenticationTests.test_control_rejects_foreign_or_missing_browser_origin",
+    "test_app.AppAuthenticationTests.test_credential_replacement_revokes_control_and_releases_input",
+    "test_app.AppAuthenticationTests.test_defaults_are_rejected_outside_setup_network",
+    "test_app.AppAuthenticationTests.test_defaults_open_setup_ui_but_not_management",
+    "test_app.AppAuthenticationTests.test_interactive_login_url_is_available_after_onboarding",
+    "test_app.AppAuthenticationTests.test_invalid_secret_payload_is_never_echoed_by_validation",
+    "test_app.AppAuthenticationTests.test_latest_transaction_alias_and_settings_aliases",
+    "test_app.AppAuthenticationTests.test_mouse_values_are_bounded_and_non_integers_rejected",
+    "test_app.AppAuthenticationTests.test_public_bootstrap_discovery_does_not_open_other_apis",
+    "test_app.AppAuthenticationTests.test_replacement_credentials_work_from_lan",
+    "test_app.AppAuthenticationTests.test_settings_changes_require_current_password",
+    "test_app.AppAuthenticationTests.test_setup_subnet_alone_does_not_authorize_defaults_without_active_ap",
+    "test_app.AppAuthenticationTests.test_setup_validates_before_privileged_actions",
+    "test_app.AppAuthenticationTests.test_successful_setup_is_independent_of_tailscale_and_queues_transaction",
+    "test_app.AppAuthenticationTests.test_tailscale_requires_completed_local_enrollment",
+    "test_app.AppAuthenticationTests.test_untrusted_forwarded_address_cannot_enable_defaults",
+    "test_app.AppAuthenticationTests.test_update_status_is_authenticated_and_excludes_unexpected_fields",
+    "test_app.AppAuthenticationTests.test_updater_health_is_loopback_only_and_does_not_depend_on_credentials",
+    "test_auth_persistence_fsm.AuthenticationProcessLifecycleTests.test_actual_process_restart_preserves_enrollment_not_cookie_or_setup_latch",
+    "test_auth_persistence_fsm.AuthenticationProcessLifecycleTests.test_logout_keeps_latch_but_rotation_never_upgrades_stale_cookie",
+    "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_directory_fsync_failure_leaves_complete_new_credentials",
+    "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_failed_replace_before_commit_keeps_previous_credentials",
+    "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_partial_temp_write_keeps_complete_previous_credentials",
+    "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_replace_error_after_commit_leaves_complete_new_credentials",
+    "test_auth_persistence_fsm.CredentialAtomicWriteTests.test_temp_file_fsync_failure_keeps_previous_credentials",
+    "test_browser_auth.BrowserAuthTests.test_cookie_mutations_need_origin_csrf_and_never_fall_back_to_basic",
+    "test_browser_auth.BrowserAuthTests.test_cookie_settings_uses_principal_and_replacement_revokes_sessions",
+    "test_browser_auth.BrowserAuthTests.test_corrupt_state_is_service_unavailable_and_login_json_is_checked_before_parsing",
+    "test_browser_auth.BrowserAuthTests.test_custom_incomplete_account_retains_login_without_false_factory_hint",
+    "test_browser_auth.BrowserAuthTests.test_existing_stream_stops_after_session_revocation",
+    "test_browser_auth.BrowserAuthTests.test_explicit_basic_uses_same_state_and_cookie_never_falls_back",
+    "test_browser_auth.BrowserAuthTests.test_factory_transport_requires_observed_lan_or_actual_ap_and_trusted_proxy",
+    "test_browser_auth.BrowserAuthTests.test_login_does_not_upgrade_old_proof_to_concurrently_replaced_generation",
+    "test_browser_auth.BrowserAuthTests.test_login_origin_json_rate_limit_and_current_password_required",
+    "test_browser_auth.BrowserAuthTests.test_normal_cookie_websocket_logout_and_expiry_revoke_and_release",
+    "test_browser_auth.BrowserAuthTests.test_password_save_canonicalizes_optional_username_and_returns_normal_session",
+    "test_browser_auth.BrowserAuthTests.test_password_save_does_not_mint_session_for_an_unrelated_later_replacement",
+    "test_browser_auth.BrowserAuthTests.test_password_save_is_atomic_preserves_login_hostname_and_replaces_sessions",
+    "test_browser_auth.BrowserAuthTests.test_public_shell_and_minimal_restricted_cookie_session",
+    "test_browser_auth.BrowserAuthTests.test_restricted_session_gates_all_rest_and_stream_routes_before_payloads",
+    "test_browser_auth.BrowserAuthTests.test_stream_admission_does_not_upgrade_old_proof_after_rotation",
+    "test_browser_auth.BrowserAuthTests.test_websocket_admission_does_not_upgrade_old_basic_proof_after_rotation",
+    "test_config.SettingsTests.test_network_settings_have_safe_defaults",
+    "test_config.SettingsTests.test_panel_credentials_are_not_loaded_from_environment",
+    "test_config.SettingsTests.test_valid_settings",
+    "test_connection_setup.ConnectionSetupTests.test_browser_verification_requires_same_origin_and_csrf",
+    "test_connection_setup.ConnectionSetupTests.test_explicit_verification_unlocks_the_authenticated_credential_generation",
+    "test_connection_setup.ConnectionSetupTests.test_non_setup_aliases_stream_and_administration_are_all_denied",
+    "test_connection_setup.ConnectionSetupTests.test_normal_password_mutation_cannot_bypass_unverified_settings",
+    "test_connection_setup.ConnectionSetupTests.test_password_enrollment_does_not_authorize_operational_settings",
+    "test_connection_setup.ConnectionSetupTests.test_setup_network_recovery_and_enrollment_routes_remain_usable",
+    "test_connection_setup.ConnectionSetupTests.test_unverified_status_exposes_setup_without_hardware_diagnostics",
+    "test_connection_setup.ConnectionSetupTests.test_unverified_websocket_is_denied_before_input_claim",
+    "test_connection_setup.ConnectionSetupTests.test_verification_does_not_write_account_and_restart_or_rotation_require_recheck",
+    "test_connection_setup.ConnectionSetupTests.test_verification_rechecks_concurrent_credential_replacement",
+    "test_connection_setup.ConnectionSetupTests.test_verification_rejects_missing_wifi_and_non_own_tailnet_evidence",
+    "test_control_fsm.ControllerFSMTests.test_accept_failure_clears_ownership_then_reclaims",
+    "test_control_fsm.ControllerFSMTests.test_accept_failure_plus_release_unavailable_still_reclaims",
+    "test_control_fsm.ControllerFSMTests.test_denied_admission_never_accepts_claims_or_writes_hid",
+    "test_control_fsm.ControllerFSMTests.test_disconnect_with_both_release_writers_unavailable_still_reclaims",
+    "test_control_fsm.ControllerFSMTests.test_idle_credential_generation_change_revokes_without_next_input",
+    "test_control_fsm.ControllerFSMTests.test_idle_session_expiry_revokes_without_next_input",
+    "test_control_fsm.ControllerFSMTests.test_idle_session_revocation_releases_then_fresh_session_reclaims",
+    "test_control_fsm.ControllerFSMTests.test_keyboard_unavailable_negative_ack_then_same_connection_recovers",
+    "test_control_fsm.ControllerFSMTests.test_malformed_json_terminates_and_releases_then_reclaims",
+    "test_control_fsm.ControllerFSMTests.test_mouse_non_integer_fields_negative_ack_then_valid_message",
+    "test_control_fsm.ControllerFSMTests.test_mouse_unavailable_negative_ack_then_same_connection_recovers",
+    "test_control_fsm.ControllerFSMTests.test_non_object_json_closes_4400_and_reclaims",
+    "test_control_fsm.ControllerFSMTests.test_release_unavailable_negative_ack_then_same_connection_recovers",
+    "test_control_fsm.ControllerFSMTests.test_two_authorized_contenders_cannot_displace_owner_then_reclaim",
+    "test_control_fsm.ControllerFSMTests.test_unknown_event_negative_ack_keeps_owner_and_next_event_works",
+    "test_credential_drain_exit.CredentialDrainExitTests.test_denied_descriptor_of_a_zombie_or_dead_task_cannot_be_a_writer",
+    "test_credential_drain_exit.CredentialDrainExitTests.test_denied_descriptor_of_live_or_unknown_task_fails_closed",
+    "test_credential_drain_exit.CredentialDrainExitTests.test_denied_fd_directory_requires_the_same_independent_exit_proof",
+    "test_credential_drain_exit.CredentialDrainExitTests.test_process_disappearing_after_descriptor_denial_is_not_a_live_writer",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_denied_live_old_writer_remains_barrier_until_confirmed_gone",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_denied_status_itself_remains_unknown_until_deadline",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_fd_symlink_denial_uses_same_terminal_proof_barrier",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_global_proc_denial_fails_closed_immediately",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_known_writer_timeout_keeps_drain_diagnostic_without_inspection_cause",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_live_denial_retries_until_independently_observed_zombie",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_matching_deleted_helper_fd_is_still_a_barrier",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_missing_status_requires_independent_process_absence",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_nonpermission_fd_error_still_fails_closed",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_persistent_live_fd_denial_times_out_without_success",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_resolved_denial_does_not_replace_later_known_writer_timeout",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_terminal_status_allows_omission_without_wait",
+    "test_credential_drain_fsm.CredentialDrainFSMTests.test_unknown_or_malformed_status_never_omits_denied_process",
+    "test_discovery_installation.DiscoveryInstallationTests.test_discovery_commands_have_trusted_environment_and_deadline",
+    "test_discovery_installation.DiscoveryInstallationTests.test_existing_package_does_not_run_apt_or_change_hostname",
+    "test_discovery_installation.DiscoveryInstallationTests.test_explicit_bootstrap_installs_only_missing_avahi_without_os_upgrade",
+    "test_discovery_installation.DiscoveryInstallationTests.test_setup_helper_sudoers_are_scoped_not_wildcard_executors",
+    "test_enrollment_fsm.EnrollmentFSMTests.test_daemon_running_during_up_persists_running_not_failed",
+    "test_enrollment_fsm.EnrollmentFSMTests.test_failed_attempt_polls_and_reload_cannot_retry_without_explicit_action",
+    "test_enrollment_fsm.EnrollmentFSMTests.test_real_flock_contender_rejected_while_starting_poll_is_observational",
+    "test_enrollment_fsm.EnrollmentFSMTests.test_starting_public_grace_exact_boundaries_do_not_mutate_metadata",
+    "test_enrollment_fsm.EnrollmentFSMTests.test_timeout_after_published_url_is_pending_and_retry_reuses_attempt",
+    "test_first_stage_watchdog.FirstStageWatchdogTests.test_dhcp_grace_and_ap_activation_fit_the_recovery_budget",
+    "test_first_stage_watchdog.FirstStageWatchdogTests.test_many_failed_profiles_leave_time_for_ap_and_do_not_flap",
+    "test_first_stage_watchdog.FirstStageWatchdogTests.test_working_lan_survives_without_internet_and_loss_starts_recovery",
+    "test_handoff_fsm.HandoffFSMTests.test_candidate_previous_and_setup_failures_retain_safe_durable_record",
+    "test_handoff_fsm.HandoffFSMTests.test_failed_result_writes_propagate_without_inventing_durable_failure",
+    "test_handoff_fsm.HandoffFSMTests.test_malformed_request_json_becomes_durable_failure",
+    "test_handoff_fsm.HandoffFSMTests.test_missing_request_becomes_durable_failure",
+    "test_handoff_fsm.HandoffFSMTests.test_missing_required_request_fields_become_durable_failure",
+    "test_handoff_fsm.HandoffFSMTests.test_no_wifi_interface_fails_before_candidate_activation",
+    "test_handoff_fsm.HandoffFSMTests.test_real_contended_lock_reaches_ten_second_deadline_without_network",
+    "test_handoff_fsm.HandoffFSMTests.test_real_interrupted_running_worker_reopens_at_strict_status_boundary",
+    "test_handoff_fsm.HandoffFSMTests.test_schedule_exception_persists_failed_and_removes_request",
+    "test_handoff_fsm.HandoffFSMTests.test_terminal_success_is_not_expired_by_status_polling",
+    "test_handoff_fsm.HandoffFSMTests.test_wrong_request_field_types_fail_before_network_commands",
+    "test_hardware.HardwareTests.test_explicit_video_device_is_preserved",
+    "test_hardware.HardwareTests.test_uvc_device_is_selected",
+    "test_hid.KeyboardTests.test_letter_press_and_release",
+    "test_hid.KeyboardTests.test_modifiers",
+    "test_hid.KeyboardTests.test_only_six_keys",
+    "test_hid.MouseTests.test_large_motion_is_split",
+    "test_hid.MouseTests.test_small_motion",
+    "test_hid_backpressure.HIDBackpressureTests.test_cad_neutralizes_previous_failed_release_before_new_press",
+    "test_hid_backpressure.HIDBackpressureTests.test_disconnected_device_closes_descriptor_and_reopens_on_next_report",
+    "test_hid_backpressure.HIDBackpressureTests.test_failed_cad_press_still_attempts_neutral_cleanup",
+    "test_hid_backpressure.HIDBackpressureTests.test_failed_keyup_cannot_reassert_old_key_on_next_event",
+    "test_hid_backpressure.HIDBackpressureTests.test_failed_release_requires_neutral_before_new_input",
+    "test_hid_backpressure.HIDBackpressureTests.test_failed_release_retains_last_committed_state_and_retries",
+    "test_hid_backpressure.HIDBackpressureTests.test_failed_reports_do_not_commit_keyboard_or_mouse_state",
+    "test_hid_backpressure.HIDBackpressureTests.test_partial_cad_failure_tracks_pressed_report_until_cleanup",
+    "test_hid_backpressure.HIDBackpressureTests.test_partial_controller_release_reports_failure_but_attempts_both",
+    "test_hid_backpressure.HIDBackpressureTests.test_partial_motion_failure_requires_neutral_without_motion_replay",
+    "test_hid_backpressure.HIDBackpressureTests.test_permanent_eagain_has_bounded_failure_without_state_commit",
+    "test_hid_backpressure.HIDBackpressureTests.test_release_cannot_interleave_an_inflight_device_operation",
+    "test_hid_backpressure.HIDBackpressureTests.test_short_report_is_never_retried_as_new_report",
+    "test_hid_backpressure.HIDBackpressureTests.test_transient_eagain_retries_same_complete_report",
+    "test_input_lifecycle_responsiveness.InputLifecycleResponsivenessTests.test_logout_usb_release_runs_off_loop",
+    "test_input_lifecycle_responsiveness.InputLifecycleResponsivenessTests.test_wifi_scan_runs_off_loop",
+    "test_input_responsiveness.InputResponsivenessTests.test_blocked_ack_has_bounded_lifetime_and_releases",
+    "test_input_responsiveness.InputResponsivenessTests.test_blocked_revocation_close_cannot_retain_held_input",
+    "test_input_responsiveness.InputResponsivenessTests.test_cancelled_input_waiting_for_worker_never_sends_stale_key",
+    "test_input_responsiveness.InputResponsivenessTests.test_hostname_result_rechecks_cookie_after_helper",
+    "test_input_responsiveness.InputResponsivenessTests.test_input_ping_ack_never_writes_hid",
+    "test_input_responsiveness.InputResponsivenessTests.test_input_verified_gate_is_rechecked_after_admission",
+    "test_input_responsiveness.InputResponsivenessTests.test_operational_helpers_recheck_authority_after_await",
+    "test_input_responsiveness.InputResponsivenessTests.test_panel_password_verification_does_not_delay_input",
+    "test_input_responsiveness.InputResponsivenessTests.test_panel_rotation_release_does_not_block_event_loop",
+    "test_input_responsiveness.InputResponsivenessTests.test_password_preparation_does_not_delay_input",
+    "test_input_responsiveness.InputResponsivenessTests.test_repeated_cancellation_drains_worker_before_releasing_ownership",
+    "test_input_responsiveness.InputResponsivenessTests.test_revocation_during_password_preparation_cannot_start_provision",
+    "test_input_responsiveness.InputResponsivenessTests.test_revocation_during_usb_write_closes_before_ack_and_releases",
+    "test_input_responsiveness.InputResponsivenessTests.test_revoked_input_waiting_for_worker_never_sends_stale_key",
+    "test_input_responsiveness.InputResponsivenessTests.test_revoked_password_verification_cannot_start_provision",
+    "test_input_responsiveness.InputResponsivenessTests.test_settings_rechecks_authority_after_observation",
+    "test_input_responsiveness.InputResponsivenessTests.test_setup_password_verification_does_not_delay_input",
+    "test_input_responsiveness.InputResponsivenessTests.test_silent_half_open_input_expires_and_releases",
+    "test_input_responsiveness.InputResponsivenessTests.test_slow_contender_rejection_cannot_delay_owner_release",
+    "test_input_responsiveness.InputResponsivenessTests.test_slow_operational_helpers_do_not_delay_input",
+    "test_input_responsiveness.InputResponsivenessTests.test_slow_settings_observation_does_not_delay_input",
+    "test_input_responsiveness.InputResponsivenessTests.test_usb_backpressure_does_not_block_event_loop",
+    "test_install_journal_durability.JournalDurabilityTests.test_completed_rollback_cleanup_is_not_replayed_during_recovery",
+    "test_install_journal_durability.JournalDurabilityTests.test_directory_fsync_after_unlink_does_not_recreate_or_rollback_terminal_record",
+    "test_install_journal_durability.JournalDurabilityTests.test_error_before_terminal_boundary_still_rolls_back",
+    "test_install_journal_durability.JournalDurabilityTests.test_recovery_requires_an_exact_boolean_terminal_marker",
+    "test_install_journal_durability.JournalDurabilityTests.test_terminal_directory_fsync_failure_keeps_candidate_and_cleanup_only_recovery",
+    "test_install_journal_durability.JournalDurabilityTests.test_terminal_marker_is_durable_before_the_journal_is_deleted",
+    "test_install_journal_durability.JournalDurabilityTests.test_terminal_write_failure_before_replace_never_starts_rollback",
+    "test_install_journal_durability.JournalDurabilityTests.test_unlink_failure_after_terminal_publication_is_cleanup_only",
+    "test_install_runtime.InstallerRuntimeTests.test_activation_preserves_configuration_and_enables_only_after_finalize",
+    "test_install_runtime.InstallerRuntimeTests.test_all_direct_release_service_entrypoints_remain_executable_after_archive",
+    "test_install_runtime.InstallerRuntimeTests.test_dirty_source_is_rejected_without_staging",
+    "test_install_runtime.InstallerRuntimeTests.test_environment_migrates_without_changing_bytes_and_rolls_back_alias",
+    "test_install_runtime.InstallerRuntimeTests.test_exact_sha_stage_builds_real_venv_at_final_path",
+    "test_install_runtime.InstallerRuntimeTests.test_existing_recovery_unit_is_not_restarted_with_network_dependents",
+    "test_install_runtime.InstallerRuntimeTests.test_existing_runtime_environment_is_never_overwritten",
+    "test_install_runtime.InstallerRuntimeTests.test_failed_health_restores_legacy_directory_platform_modes_and_symlinks",
+    "test_install_runtime.InstallerRuntimeTests.test_first_install_starts_stack_but_never_rebinds_an_existing_gadget",
+    "test_install_runtime.InstallerRuntimeTests.test_incomplete_rollback_keeps_private_journal_for_explicit_recovery",
+    "test_install_runtime.InstallerRuntimeTests.test_missing_legacy_backup_fails_closed_instead_of_claiming_rollback",
+    "test_install_runtime.InstallerRuntimeTests.test_network_lock_is_root_only_and_existing_inode_is_preserved",
+    "test_install_runtime.InstallerRuntimeTests.test_partial_enable_failure_restores_last_good_and_enable_links",
+    "test_install_runtime.InstallerRuntimeTests.test_preparation_does_not_import_modules_from_callers_working_directory",
+    "test_install_runtime.InstallerRuntimeTests.test_restrictive_installer_umask_does_not_hide_release_or_venv_from_runtime",
+    "test_install_runtime.InstallerRuntimeTests.test_revision_cli_resolves_exact_commit_and_rejects_dirty_tree",
+    "test_install_runtime.InstallerRuntimeTests.test_shell_delegates_tracked_staging_and_transactional_activation",
+    "test_install_runtime.InstallerRuntimeTests.test_updater_lock_covers_final_enable_and_rollback_window",
+    "test_install_runtime.InstallerRuntimeTests.test_updater_stays_masked_on_disk_until_health_commits",
+    "test_install_runtime.InstallerRuntimeTests.test_upgrade_does_not_start_or_restart_existing_network_or_hid",
+    "test_install_runtime_credentials.InstallerCredentialTests.test_activation_migrates_in_isolated_release_python_before_web_restart",
+    "test_install_runtime_credentials.InstallerCredentialTests.test_corrupt_state_fails_closed_before_candidate_web_starts",
+    "test_install_runtime_credentials.InstallerCredentialTests.test_drain_timeout_restores_old_helper_and_active_web_without_migration",
+    "test_install_runtime_credentials.InstallerCredentialTests.test_migration_does_not_create_bytecode_in_release",
+    "test_install_runtime_credentials.InstallerCredentialTests.test_password_commit_after_snapshot_survives_failed_activation_rollback",
+    "test_install_runtime_credentials.InstallerCredentialTests.test_platform_commands_use_trusted_root_cwd",
+    "test_install_runtime_credentials.InstallerCredentialTests.test_quiesce_drains_actual_old_helper_before_migration",
+    "test_install_runtime_credentials.InstallerCredentialTests.test_real_migration_matrix_is_idempotent_and_preserves_rollback_fields",
+    "test_local_discovery.LocalDiscoveryTests.test_connected_status_exposes_observed_avahi_name",
+    "test_local_discovery.LocalDiscoveryTests.test_disconnected_device_does_not_probe_discovery",
+    "test_local_discovery.LocalDiscoveryTests.test_discovery_timeout_does_not_invalidate_working_lan",
+    "test_local_discovery.LocalDiscoveryTests.test_invalid_announcements_never_create_a_management_link",
+    "test_media_adaptation.MediaAdaptationTests.test_congestion_downgrades_with_five_second_switch_floor",
+    "test_media_adaptation.MediaAdaptationTests.test_controller_starts_at_lowest_approved_profile",
+    "test_media_adaptation.MediaAdaptationTests.test_invalid_feedback_is_rejected_and_discards_upgrade_credit",
+    "test_media_adaptation.MediaAdaptationTests.test_invalid_or_backward_clock_cannot_grant_upgrade_credit",
+    "test_media_adaptation.MediaAdaptationTests.test_marginal_headroom_never_upgrades_and_neutral_feedback_resets_stability",
+    "test_media_adaptation.MediaAdaptationTests.test_missing_samples_do_not_count_as_stable_headroom",
+    "test_media_adaptation.MediaAdaptationTests.test_upgrades_one_step_after_twenty_seconds_of_measured_headroom",
+    "test_media_feed.MediaFeedTests.test_byte_age_and_sequence_caps_prevent_backlog_or_replay",
+    "test_media_feed.MediaFeedTests.test_cancelled_receivers_do_not_steal_a_later_frame",
+    "test_media_feed.MediaFeedTests.test_close_and_epoch_rotation_wake_waiters_and_discard_history",
+    "test_media_feed.MediaFeedTests.test_constructor_rejects_unbounded_or_ambiguous_capacity",
+    "test_media_feed.MediaFeedTests.test_malformed_epoch_cannot_close_or_consume_the_live_epoch",
+    "test_media_feed.MediaFeedTests.test_malformed_publish_cannot_replace_the_pending_frame",
+    "test_media_feed.MediaFeedTests.test_slow_consumer_retains_only_latest_frame",
+    "test_media_policy.MediaPolicyTests.test_allowed_profiles_are_immutable_speed_first_output_rates",
+    "test_media_policy.MediaPolicyTests.test_confirmed_peer_reflexive_udp_is_not_a_relay",
+    "test_media_policy.MediaPolicyTests.test_scale_preserves_aspect_inside_even_encoder_canvas",
+    "test_media_policy.MediaPolicyTests.test_strict_addresses_require_exact_authorized_tailnet_endpoints",
+    "test_media_policy.MediaPolicyTests.test_strict_direct_accepts_only_confirmed_udp_without_underlay_claim",
+    "test_media_policy.MediaPolicyTests.test_strict_schema_rejects_malformed_types_overflow_and_no_vpn_claim",
+    "test_media_provider.ProviderTests.test_answer_header_and_body_validation",
+    "test_media_provider.ProviderTests.test_chunked_control_response_is_bounded_and_decoded",
+    "test_media_provider.ProviderTests.test_control_get_list_kick_real_paths_and_absence",
+    "test_media_provider.ProviderTests.test_control_huge_jitter_is_safe_provider_error",
+    "test_media_provider.ProviderTests.test_control_rejects_malformed_and_inconsistent_pages",
+    "test_media_provider.ProviderTests.test_control_rejects_mistyped_counter_not_just_required_fields",
+    "test_media_provider.ProviderTests.test_delayed_response_times_out_without_blocking_event_loop",
+    "test_media_provider.ProviderTests.test_foreign_or_malformed_locations_are_not_forwarded",
+    "test_media_provider.ProviderTests.test_invalid_fragment_controls_rejected_before_io",
+    "test_media_provider.ProviderTests.test_invalid_sdp_controls_rejected_before_io",
+    "test_media_provider.ProviderTests.test_malformed_status_cannot_confirm_revocation_or_absence",
+    "test_media_provider.ProviderTests.test_no_environment_proxy_and_no_cross_adapter_handles",
+    "test_media_provider.ProviderTests.test_offer_uses_fixed_path_headers_and_opaque_location",
+    "test_media_provider.ProviderTests.test_origins_credentials_and_timeout_validation",
+    "test_media_provider.ProviderTests.test_oversize_and_malformed_http_are_closed",
+    "test_media_provider.ProviderTests.test_parallel_requests_are_bounded_without_unbounded_queue",
+    "test_media_provider.ProviderTests.test_patch_and_delete_failure_are_not_closed",
+    "test_media_provider.ProviderTests.test_patch_delete_owned_location_and_missing_semantics",
+    "test_media_provider.ProviderTests.test_raw_header_controls_cannot_be_normalized_into_success",
+    "test_media_provider.ProviderTests.test_redirect_never_followed_and_error_never_echoes_upstream",
+    "test_media_provider.ProviderTests.test_retained_location_handles_have_a_fixed_capacity",
+    "test_media_provider.ProviderTests.test_timeout_and_cancellation_close_actual_socket",
+    "test_media_provider.ProviderTests.test_trusted_server_prflx_observation_and_typed_byte_counters",
+    "test_media_sdp.BrowserShapeTests.test_original_broad_codec_offer_requires_explicit_codec_preferences",
+    "test_media_sdp.BrowserShapeTests.test_real_shape_narrowed_to_single_baseline_h264",
+    "test_media_sdp.CandidateOrderingTests.test_all_duplicate_candidate_endpoints_rejected",
+    "test_media_sdp.CandidateOrderingTests.test_candidate_after_end_marker_is_ambiguous",
+    "test_media_sdp.CandidateOrderingTests.test_multiple_candidates_are_quota_bounded_and_secret_ufrag_checked",
+    "test_media_sdp.FragmentTests.test_patch_cannot_restart_or_switch_peer_or_media",
+    "test_media_sdp.FragmentTests.test_patch_same_ice_generation_and_media",
+    "test_media_sdp.FragmentTests.test_session_candidate_quota_and_replay_survive_patches",
+    "test_media_sdp.OfferTests.test_bounded_unambiguous_single_recvonly_h264_contract",
+    "test_media_sdp.OfferTests.test_candidate_ssrf_negative_paths_and_hard_bounds",
+    "test_media_sdp.OfferTests.test_private_and_uuid_mdns_hosts_are_stripped_never_resolved",
+    "test_media_sdp.OfferTests.test_secret_syntax_and_exact_trusted_peer",
+    "test_media_sdp.OfferTests.test_single_browser_h264_offer",
+    "test_media_sdp.SyntaxBoundaryTests.test_ascii_grammar_and_scope_never_have_parser_error_details",
+    "test_media_sdp.SyntaxBoundaryTests.test_numeric_origin_overflow_is_rejected",
+    "test_network.NetworkManagerTests.test_connect_uses_argument_array_and_redacts_password",
+    "test_network.NetworkManagerTests.test_errors_do_not_echo_password",
+    "test_network.NetworkManagerTests.test_lan_ready_requires_connected_infrastructure_and_usable_observed_address",
+    "test_network.NetworkManagerTests.test_lan_ready_reuses_bounded_status_observation_without_more_queries",
+    "test_network.NetworkManagerTests.test_link_local_or_another_ap_is_not_infrastructure_lan",
+    "test_network.NetworkManagerTests.test_login_path_rejects_unobserved_private_tailnet_public_and_failed_observation",
+    "test_network.NetworkManagerTests.test_login_path_uses_observed_connected_interface_cidr_and_route",
+    "test_network.NetworkManagerTests.test_manual_infrastructure_profile_with_lan_is_usable",
+    "test_network.NetworkManagerTests.test_many_saved_access_points_cannot_delay_recovery_unboundedly",
+    "test_network.NetworkManagerTests.test_reset_forgets_generated_project_clients_but_not_manual_networks",
+    "test_network.NetworkManagerTests.test_saved_clients_exclude_ap_and_use_uuid",
+    "test_network.NetworkManagerTests.test_scan_parses_escaped_fields_and_hides_secrets",
+    "test_network.NetworkManagerTests.test_setup_profile_is_idempotent",
+    "test_network.NetworkManagerTests.test_ssid_preserves_actual_spaces_and_backslashes",
+    "test_network.NetworkManagerTests.test_status_metadata_for_setup_disconnected_unavailable_and_failed_queries",
+    "test_network.NetworkManagerTests.test_status_missing_or_malformed_mode_cannot_establish_lan",
+    "test_network.NetworkManagerTests.test_status_observes_ssid_and_addresses_without_scanning_or_profile_alias",
+    "test_network.NetworkManagerTests.test_transaction_created_wifi_is_reported_as_client",
+    "test_network.NetworkManagerTests.test_unrelated_connected_profile_is_not_project_client",
+    "test_network.NetworkManagerTests.test_unusual_ssid_does_not_discard_observed_infrastructure_lan",
+    "test_network_recovery_fsm.NetworkRecoveryFSMTests.test_ap_failure_next_tick_fresh_lan_prevents_another_activation",
+    "test_network_recovery_fsm.NetworkRecoveryFSMTests.test_command_success_without_observed_lan_keeps_next_profile_pending",
+    "test_network_recovery_fsm.NetworkRecoveryFSMTests.test_enumeration_failure_then_fresh_lan_resets_without_activation",
+    "test_network_recovery_fsm.NetworkRecoveryFSMTests.test_persistent_enumeration_failure_falls_back_within_budget",
+    "test_network_recovery_fsm.NetworkRecoveryFSMTests.test_persistent_status_failure_retries_ap_then_holds_fresh_lan",
+    "test_network_recovery_fsm.NetworkRecoveryFSMTests.test_repeated_ap_failure_is_bounded_per_tick_and_recovers_to_stable_ap",
+    "test_network_recovery_fsm.NetworkRecoveryFSMTests.test_saved_client_success_fresh_lan_clears_queue_then_loss_reenumerates",
+    "test_network_recovery_fsm.NetworkRecoveryFSMTests.test_status_failure_then_fresh_lan_never_disrupts_working_connection",
+    "test_network_watchdog.WatchdogTests.test_failed_clients_fall_back_once_with_bounded_timeout",
+    "test_network_watchdog.WatchdogTests.test_in_progress_dhcp_gets_grace_then_bounded_ap_recovery",
+    "test_network_watchdog.WatchdogTests.test_preserves_manual_working_wifi_even_without_onboarding",
+    "test_network_watchdog.WatchdogTests.test_recovers_without_profiles_and_keeps_ap_stable",
+    "test_network_watchdog.WatchdogTests.test_working_wifi_loss_starts_new_recovery",
+    "test_platform_cleanup.PlatformCleanupTests.test_diagnostics_do_not_emit_journal_or_unfiltered_process_secrets",
+    "test_platform_cleanup.PlatformCleanupTests.test_uninstaller_removes_updater_and_only_project_network_profiles",
+    "test_provisioning.BootstrapTests.test_attempt_limit_is_durable_and_success_does_not_bypass_lockout",
+    "test_provisioning.BootstrapTests.test_token_is_hashed_single_use_expiring_and_replaceable",
+    "test_provisioning.TransactionTests.test_bootstrap_completes_only_once_and_existing_settings_need_reauthentication",
+    "test_provisioning.TransactionTests.test_credentials_survive_disconnection_and_worker_persists_result",
+    "test_provisioning.TransactionTests.test_explicit_handoff_waits_for_brief_watchdog_lock",
+    "test_provisioning.TransactionTests.test_failed_handoff_reports_the_restored_lan_address",
+    "test_provisioning.TransactionTests.test_failed_network_restores_previous_profile_without_deleting_it",
+    "test_provisioning.TransactionTests.test_failure_falls_back_to_setup_inside_ninety_second_budget",
+    "test_provisioning.TransactionTests.test_first_login_rechecks_proof_and_winner_without_touching_network_or_hostname",
+    "test_provisioning.TransactionTests.test_overlap_is_rejected_and_crashed_transaction_becomes_durable_failure",
+    "test_provisioning.TransactionTests.test_two_first_login_claimants_have_exactly_one_atomic_winner",
+    "test_provisioning.TransactionTests.test_unconfigured_legacy_submit_cannot_bypass_first_login",
+    "test_provisioning.TransactionTests.test_worker_discovers_interface_and_does_not_race_watchdog",
+    "test_provisioning_boundary.PrivilegedBoundaryTests.test_bootstrap_issue_requires_root_and_console_without_logging_token",
+    "test_provisioning_boundary.PrivilegedBoundaryTests.test_helper_operations_have_root_side_password_replacement_gate",
+    "test_provisioning_boundary.PrivilegedBoundaryTests.test_helper_serializes_network_and_retires_tailscale_radio_dance",
+    "test_provisioning_boundary.PrivilegedBoundaryTests.test_legacy_state_cli_delegates_to_proof_checked_provisioner",
+    "test_provisioning_boundary.PrivilegedBoundaryTests.test_nginx_overwrites_identity_and_tls_forwarding_headers",
+    "test_provisioning_boundary.PrivilegedBoundaryTests.test_require_configured_fails_closed_without_consuming_stdin",
+    "test_provisioning_boundary.PrivilegedBoundaryTests.test_server_preserves_actual_socket_peer_for_auth_boundary",
+    "test_provisioning_boundary.PrivilegedBoundaryTests.test_video_settings_replace_in_writable_root_directory_not_etc_mount",
+    "test_rollback_previous_credentials.PreviousReleaseCredentialTests.test_actual_previous_reader_and_route_guards_reject_all_unrotated_factory_states",
+    "test_rollback_previous_credentials.PreviousReleaseCredentialTests.test_actual_previous_reader_preserves_custom_and_final_replacement",
+    "test_rollback_previous_credentials.PreviousReleaseCredentialTests.test_actual_previous_writer_is_not_serialized_by_new_lock",
+    "test_rollback_previous_credentials.PreviousReleaseCredentialTests.test_drain_preserves_actual_old_writer_password_before_migration",
+    "test_rollback_previous_credentials.PreviousReleaseCredentialTests.test_migration_lock_has_a_bounded_deadline",
+    "test_rollback_previous_credentials.PreviousReleaseCredentialTests.test_old_helper_timeout_denies_new_entries_without_migrating",
+    "test_rollback_previous_credentials.PreviousReleaseCredentialTests.test_quarantine_rejects_incoherent_serialization_without_repair",
+    "test_rollback_previous_credentials.PreviousReleaseCredentialTests.test_writer_inspection_permission_denial_fails_closed",
+    "test_route_architecture.RouteArchitectureTests.test_assembled_inventory_and_unique_endpoint_owners",
+    "test_route_architecture.RouteArchitectureTests.test_checker_rejects_permanent_adversarial_fixtures",
+    "test_route_architecture.RouteArchitectureTests.test_keyword_route_paths_match_positional_declarations",
+    "test_route_architecture.RouteArchitectureTests.test_physical_domains_and_source_ownership",
+    "test_route_architecture.RouteArchitectureTests.test_reference_copy_expression_variants",
+    "test_route_architecture.RouteArchitectureTests.test_registration_representations_fail_closed",
+    "test_route_boundaries.RouteBoundaryTests.test_control_http_role_matrix_denies_before_invalid_body_without_side_effects",
+    "test_route_boundaries.RouteBoundaryTests.test_control_router_itself_has_admission_before_body_validation",
+    "test_route_boundaries.RouteBoundaryTests.test_shared_runtime_identity_and_assets_preserve_the_real_web_root",
+    "test_route_boundaries.RouteBoundaryTests.test_transaction_admission_is_exact_and_unknown_setup_names_do_not_inherit_it",
+    "test_route_boundaries.RouteBoundaryTests.test_unverified_websocket_checks_origin_and_proof_before_accept_lock_or_hid",
+    "test_route_boundaries.RouteBoundaryTests.test_verified_cookie_and_non_browser_basic_reach_control_validation",
+    "test_scripts.PlatformFilesTests.test_diagnostics_do_not_read_secret_files",
+    "test_scripts.PlatformFilesTests.test_helper_has_fixed_allowlist",
+    "test_scripts.PlatformFilesTests.test_install_has_setup_contract_and_no_reverse_tunnel",
+    "test_scripts.PlatformFilesTests.test_installer_leaves_credential_initialization_to_transactional_activation",
+    "test_scripts.PlatformFilesTests.test_installer_preserves_live_release_and_configuration",
+    "test_scripts.PlatformFilesTests.test_installer_reports_new_first_login_and_mandatory_password_change",
+    "test_scripts.PlatformFilesTests.test_sandbox_does_not_make_entire_run_writable_to_web",
+    "test_scripts.PlatformFilesTests.test_separate_units_and_unprivileged_web",
+    "test_scripts.PlatformFilesTests.test_update_is_fast_forward_only_and_restarts_runtime",
+    "test_scripts.PlatformFilesTests.test_web_sudo_boundary_does_not_implicitly_enable_no_new_privileges",
+    "test_sessions.SessionTests.test_digest_only_expiry_generation_scope_and_bounded_sessions",
+    "test_sessions.SessionTests.test_failed_login_rate_windows_per_client_global_and_table_bound",
+    "test_setup_update_api.SetupUpdateTests.test_running_tailscale_rejects_login_without_root_action",
+    "test_setup_update_api.SetupUpdateTests.test_update_status_is_read_only_and_gate_is_authoritative",
+    "test_setup_update_api.UpdateHelperTests.test_fixed_actions_validate_shape_and_never_echo_root_secrets",
+    "test_setup_update_api.UpdateHelperTests.test_shell_dispatch_is_fixed_and_factory_guarded",
+    "test_setup_update_api.UpdateHelperTests.test_terminal_update_payload_invariants_fail_closed",
+    "test_setup_update_api.UpdateHelperTests.test_web_sandbox_allows_fixed_root_update_state_boundary",
+    "test_setup_update_jobs.SetupUpdateJobsTests.test_accepted_enqueue_timeout_stays_correlated_until_real_worker_finishes",
+    "test_setup_update_jobs.SetupUpdateJobsTests.test_active_job_and_installer_journal_prevent_continuation",
+    "test_setup_update_jobs.SetupUpdateJobsTests.test_dead_queued_job_is_projected_as_failure_without_poll_writes",
+    "test_setup_update_jobs.SetupUpdateJobsTests.test_enqueue_releases_worker_lock_before_starting_service",
+    "test_setup_update_jobs.SetupUpdateJobsTests.test_idle_read_and_check_persist_before_fixed_enqueue",
+    "test_setup_update_jobs.SetupUpdateJobsTests.test_only_current_completed_failure_can_be_acknowledged",
+    "test_setup_update_jobs.SetupUpdateJobsTests.test_real_unchanged_run_preserves_job_and_rejects_stale_epoch",
+    "test_setup_update_jobs.SetupUpdateJobsTests.test_real_updated_run_keeps_job_through_restart",
+    "test_setup_update_jobs.SetupUpdateJobsTests.test_service_probe_requires_both_activity_and_pending_job_observations",
+    "test_setup_update_jobs.SetupUpdateJobsTests.test_setup_cli_modes_return_public_json_and_require_root",
+    "test_setup_update_jobs.SetupUpdateJobsTests.test_terminal_failure_requires_confirmed_inactive_service_for_continue_or_check",
+    "test_state.ApplianceStateStoreTests.test_atomic_replacement_preserves_existing_service_group_read_access",
+    "test_state.ApplianceStateStoreTests.test_colon_and_control_characters_cannot_be_enrolled",
+    "test_state.ApplianceStateStoreTests.test_completed_exact_old_factory_is_restricted_but_not_renamed",
+    "test_state.ApplianceStateStoreTests.test_corrupt_state_fails_closed",
+    "test_state.ApplianceStateStoreTests.test_credential_commit_fsyncs_the_containing_directory",
+    "test_state.ApplianceStateStoreTests.test_default_credentials_only_before_onboarding",
+    "test_state.ApplianceStateStoreTests.test_enrolled_unicode_username_can_reauthenticate",
+    "test_state.ApplianceStateStoreTests.test_ensure_shares_provisioning_lock_and_cannot_overwrite_committed_credentials",
+    "test_state.ApplianceStateStoreTests.test_exact_legacy_migration_and_weak_completed_rollback_flag",
+    "test_state.ApplianceStateStoreTests.test_malformed_fields_fail_closed_and_factory_replacements_rejected",
+    "test_state.ApplianceStateStoreTests.test_password_only_replacement_can_preserve_a_legacy_numeric_login",
+    "test_state.ApplianceStateStoreTests.test_plaintext_password_is_not_persisted",
+    "test_state.ApplianceStateStoreTests.test_privileged_ensure_initializes_factory_and_load_is_pure",
+    "test_state.ApplianceStateStoreTests.test_rejects_defaults_and_invalid_hostname",
+    "test_status_responsiveness.StatusResponsivenessTests.test_observers_run_off_loop_for_every_status_entrypoint",
+    "test_status_responsiveness.StatusResponsivenessTests.test_status_rechecks_authorization_after_observation",
+    "test_system.HelperClientTests.test_hostname_and_video_values_are_validated",
+    "test_system.HelperClientTests.test_only_allowlisted_services_can_restart",
+    "test_system.HelperClientTests.test_provisioning_uses_stdin_and_validates_transaction_identifier",
+    "test_system.HelperClientTests.test_secrets_are_sent_on_stdin_not_argv",
+    "test_tailscale.TailscaleClientTests.test_auth_key_is_not_in_result_or_error",
+    "test_tailscale.TailscaleClientTests.test_dashboard_absent_unless_running_with_own_address",
+    "test_tailscale.TailscaleClientTests.test_dashboard_rejects_malicious_or_invalid_dns",
+    "test_tailscale.TailscaleClientTests.test_dashboard_uses_own_ipv4_and_identity_not_peer",
+    "test_tailscale.TailscaleClientTests.test_dashboard_uses_self_ip_fallback_before_dns",
+    "test_tailscale.TailscaleClientTests.test_device_name_is_normalized_display_text_only",
+    "test_tailscale.TailscaleClientTests.test_dns_without_activated_certificate_is_not_a_ready_fallback",
+    "test_tailscale.TailscaleClientTests.test_interactive_login_returns_only_url",
+    "test_tailscale.TailscaleClientTests.test_malformed_nested_status_fields_are_normalized",
+    "test_tailscale.TailscaleClientTests.test_non_object_status_fails_closed",
+    "test_tailscale.TailscaleClientTests.test_parses_connected_status",
+    "test_tailscale.TailscaleClientTests.test_status_returns_only_public_fields_not_daemon_secrets",
+    "test_tailscale.TailscaleClientTests.test_tailnet_display_metadata_is_bounded_inert_text_not_coerced",
+    "test_tailscale.TailscaleClientTests.test_tailnet_falls_back_only_to_network_magicdns_suffix",
+    "test_tailscale.TailscaleClientTests.test_tailnet_name_is_own_active_network_metadata",
+    "test_tailscale_enrollment.EnrollmentTests.test_application_login_url_accessor_is_observational",
+    "test_tailscale_enrollment.EnrollmentTests.test_existing_pending_url_is_reused_and_running_is_never_reenrolled",
+    "test_tailscale_enrollment.EnrollmentTests.test_failed_attempt_requires_explicit_retry_and_preserves_preferences",
+    "test_tailscale_enrollment.EnrollmentTests.test_shell_login_uses_isolated_serialized_adapter",
+    "test_tailscale_enrollment.EnrollmentTests.test_startup_window_is_bounded_and_malformed_metadata_is_inert",
+    "test_tailscale_enrollment.EnrollmentTests.test_status_reports_actual_attempt_without_url_or_poll_mutation",
+    "test_tls_installation.TLSInstallationTests.test_explicit_activation_pins_consent_but_absent_option_never_infers_it",
+    "test_tls_installation.TLSInstallationTests.test_failed_timer_start_restores_links_consent_and_preserves_coherent_pair",
+    "test_tls_installation.TLSInstallationTests.test_namespace_and_public_status_parents_exist_without_inferring_consent",
+    "test_tls_installation.TLSInstallationTests.test_nginx_optional_include_supports_empty_certificate_state",
+    "test_tls_installation.TLSInstallationTests.test_only_timer_is_armed_after_health_without_releasing_update_lock",
+    "test_tls_installation.TLSInstallationTests.test_root_activation_cli_forwards_only_explicit_certificate_consent",
+    "test_tls_lifecycle.LifecycleTests.test_attempt_stage_faults_publish_bounded_nonsecret_evidence",
+    "test_tls_lifecycle.LifecycleTests.test_candidate_failure_restores_exact_old_selection_and_retained_health",
+    "test_tls_lifecycle.LifecycleTests.test_command_diagnostics_expose_only_controlled_returncode",
+    "test_tls_lifecycle.LifecycleTests.test_command_is_sanitized_bounded_and_kills_descendants",
+    "test_tls_lifecycle.LifecycleTests.test_complete_pair_activation_publishes_only_after_exact_readback",
+    "test_tls_lifecycle.LifecycleTests.test_cooldown_preserves_activation_failure_without_new_attempt",
+    "test_tls_lifecycle.LifecycleTests.test_cooldown_retained_pair_requires_fresh_readback_and_preserves_error",
+    "test_tls_lifecycle.LifecycleTests.test_daemon_and_issuance_use_fixed_absolute_argv",
+    "test_tls_lifecycle.LifecycleTests.test_default_identity_wait_caps_mismatches_and_rejects_late_success",
+    "test_tls_lifecycle.LifecycleTests.test_default_rollback_converges_only_to_exact_saved_identity_never_public_ready",
+    "test_tls_lifecycle.LifecycleTests.test_default_rollback_timeout_retains_journal_and_never_reports_ready",
+    "test_tls_lifecycle.LifecycleTests.test_default_to_expected_identity_race_still_requires_a_new_strict_probe",
+    "test_tls_lifecycle.LifecycleTests.test_delayed_reload_waits_for_exact_trusted_leaf_before_ready",
+    "test_tls_lifecycle.LifecycleTests.test_delayed_rollback_readback_retains_primary_failure_and_verified_old_pair",
+    "test_tls_lifecycle.LifecycleTests.test_exact_consent_and_fresh_own_identity_fail_closed",
+    "test_tls_lifecycle.LifecycleTests.test_existing_long_lived_pair_reconciles_boot_without_issuance",
+    "test_tls_lifecycle.LifecycleTests.test_expected_identity_observation_alone_cannot_authorize_ready",
+    "test_tls_lifecycle.LifecycleTests.test_failed_diagnostic_publication_preserves_primary_failure_and_rollback",
+    "test_tls_lifecycle.LifecycleTests.test_failed_first_activation_restores_absent_include_and_default_identity",
+    "test_tls_lifecycle.LifecycleTests.test_failed_rollback_keeps_journal_and_never_reports_ready",
+    "test_tls_lifecycle.LifecycleTests.test_failure_categories_are_controlled_and_never_serialize_exception_messages",
+    "test_tls_lifecycle.LifecycleTests.test_failure_diagnostic_correlates_attempt_stage_without_exception_text",
+    "test_tls_lifecycle.LifecycleTests.test_first_activation_selfsigned_default_converges_only_after_fresh_strict_success",
+    "test_tls_lifecycle.LifecycleTests.test_first_issuance_failure_cooldown_survives_worker_restart",
+    "test_tls_lifecycle.LifecycleTests.test_installed_entrypoint_units_are_fixed_and_bounded",
+    "test_tls_lifecycle.LifecycleTests.test_interrupted_activation_reconciles_old_pair_before_any_new_work",
+    "test_tls_lifecycle.LifecycleTests.test_invalid_or_unsafe_diagnostics_never_create_readiness_or_new_attempt",
+    "test_tls_lifecycle.LifecycleTests.test_malformed_recovery_journal_cannot_select_an_arbitrary_path",
+    "test_tls_lifecycle.LifecycleTests.test_missing_consent_waits_without_daemon_or_issuance",
+    "test_tls_lifecycle.LifecycleTests.test_nginx_accepts_real_version_config_without_default_mutation",
+    "test_tls_lifecycle.LifecycleTests.test_nonsecret_root_config_can_be_readonly_public_but_not_fifo",
+    "test_tls_lifecycle.LifecycleTests.test_outer_update_lock_precedes_tls_and_pending_journals_deny",
+    "test_tls_lifecycle.LifecycleTests.test_pinned_default_convergence_preserves_per_probe_and_total_deadlines",
+    "test_tls_lifecycle.LifecycleTests.test_post_switch_io_failure_never_republishes_unserved_old_pair",
+    "test_tls_lifecycle.LifecycleTests.test_readback_uses_real_tls_exact_sni_trusted_chain_and_leaf",
+    "test_tls_lifecycle.LifecycleTests.test_readiness_wait_bounds_mismatch_probes_and_never_blind_retries",
+    "test_tls_lifecycle.LifecycleTests.test_readiness_wait_keeps_real_ca_hostname_and_exact_leaf_checks",
+    "test_tls_lifecycle.LifecycleTests.test_readiness_wait_rejects_success_after_its_or_total_deadline",
+    "test_tls_lifecycle.LifecycleTests.test_real_chain_exact_SAN_key_validity_fingerprint_and_permissions",
+    "test_tls_lifecycle.LifecycleTests.test_renewal_failure_retains_valid_pair_and_hour_cooldown",
+    "test_tls_lifecycle.LifecycleTests.test_root_boundary_never_accepts_user_owned_config",
+    "test_tls_lifecycle.LifecycleTests.test_unknown_selfsigned_or_wrong_hostname_identity_cannot_authorize_ready",
+    "test_tls_nginx_proxy.NginxProxyTests.test_native_sni_headers_upgrade_and_ap_acl",
+    "test_tls_setup.TLSSetupTests.test_initial_verification_waits_for_root_tls_without_revoking_verified_lan",
+    "test_tls_setup.TLSSetupTests.test_non_boolean_or_missing_tls_cannot_verify",
+    "test_tls_setup.TLSSetupTests.test_non_setup_aliases_stream_and_administration_are_all_denied",
+    "test_tls_setup.TLSSetupTests.test_normal_password_mutation_cannot_bypass_unverified_settings",
+    "test_tls_setup.TLSSetupTests.test_tls_ready_does_not_bypass_origin_csrf_or_generation",
+    "test_tls_setup.TLSSetupTests.test_unverified_websocket_is_denied_before_input_claim",
+    "test_tls_status.TLSStatusTests.test_actual_lifecycle_failure_records_preserve_controlled_reasons",
+    "test_tls_status.TLSStatusTests.test_controlled_waiting_failure_and_renewing_are_not_active",
+    "test_tls_status.TLSStatusTests.test_file_and_each_parent_must_be_root_trusted_and_not_symlinks",
+    "test_tls_status.TLSStatusTests.test_missing_oversized_and_malformed_public_files_fail_closed",
+    "test_tls_status.TLSStatusTests.test_root_activation_is_bound_to_own_domain_and_boot",
+    "test_tls_status.TLSStatusTests.test_tailscale_prefers_only_activated_own_dns_and_preserves_ip_diagnostics",
+    "test_tls_status.TLSStatusTests.test_untrusted_or_stale_evidence_never_projects_readiness",
+    "test_update_sandbox.UpdateSandboxTests.test_update_and_recovery_allow_atomic_helper_and_credential_writes",
+    "test_updater.UpdaterTests.test_boot_recovery_does_not_depend_on_mutable_source_checkout",
+    "test_updater.UpdaterTests.test_boot_recovery_does_not_restart_or_fetch",
+    "test_updater.UpdaterTests.test_bootstrap_refuses_user_writable_release_source",
+    "test_updater.UpdaterTests.test_bootstrap_requires_health_and_sets_private_status_permissions",
+    "test_updater.UpdaterTests.test_candidate_state_migration_precedes_restart_and_preserves_custom_credentials",
+    "test_updater.UpdaterTests.test_cli_has_isolated_runner_arguments_and_strict_config",
+    "test_updater.UpdaterTests.test_command_deadline_kills_descendant_processes_not_only_parent",
+    "test_updater.UpdaterTests.test_commands_ignore_writable_caller_directory",
+    "test_updater.UpdaterTests.test_foreign_git_configuration_is_rejected_before_it_executes",
+    "test_updater.UpdaterTests.test_health_deadline_covers_slow_drip_status_line_and_headers",
+    "test_updater.UpdaterTests.test_health_failure_is_bounded_even_when_loopback_unavailable",
+    "test_updater.UpdaterTests.test_health_failure_restores_pointer_and_exact_platform_bytes",
+    "test_updater.UpdaterTests.test_health_is_loopback_bounded_and_independent_of_missing_devices",
+    "test_updater.UpdaterTests.test_health_rejects_slow_drip_success_at_absolute_deadline",
+    "test_updater.UpdaterTests.test_incompatible_state_schema_rejected_before_preparation",
+    "test_updater.UpdaterTests.test_interrupted_activation_recovers_before_fetch",
+    "test_updater.UpdaterTests.test_missing_bootstrap_commit_refuses_routine_update",
+    "test_updater.UpdaterTests.test_noop_does_not_prepare_or_restart",
+    "test_updater.UpdaterTests.test_offline_is_distinct_nonfatal_and_preserves_current",
+    "test_updater.UpdaterTests.test_overlapping_events_coalesce_under_real_flock",
+    "test_updater.UpdaterTests.test_platform_outside_allowlist_requires_explicit_installer",
+    "test_updater.UpdaterTests.test_power_loss_after_commit_does_not_roll_back_healthy_candidate",
+    "test_updater.UpdaterTests.test_prepare_failure_never_changes_current_and_can_retry",
+    "test_updater.UpdaterTests.test_real_git_fast_forward_stages_switches_and_commits",
+    "test_updater.UpdaterTests.test_real_preparation_cannot_import_caller_venv_or_pip_modules",
+    "test_updater.UpdaterTests.test_real_system_python_venv_preparation_runs_without_network_dependencies",
+    "test_updater.UpdaterTests.test_restart_never_pulls_in_network_or_gadget_dependencies",
+    "test_updater.UpdaterTests.test_restrictive_umask_still_makes_release_readable_to_runtime_user",
+    "test_updater.UpdaterTests.test_startup_restore_failure_is_visible_and_retains_transaction",
+    "test_updater.UpdaterTests.test_subprocess_environment_cannot_inherit_user_code_or_transport_overrides",
+    "test_updater.UpdaterTests.test_successful_releases_are_readonly_and_keep_one_previous",
+    "test_updater.UpdaterTests.test_syntax_error_fails_real_preparation_without_switch",
+    "test_updater.UpdaterTests.test_unhealthy_restored_release_retains_journal_and_reports_rollback_failure",
+    "test_updater.UpdaterTests.test_untrusted_or_changed_source_rejected_without_activation",
+    "test_updater.UpdaterTests.test_video_hardware_dependency_change_restarts_video_only_alongside_web",
+    "test_updater_credentials.UpdaterCredentialTests.test_corrupt_credentials_fail_closed_without_switching_candidate",
+    "test_updater_credentials.UpdaterCredentialTests.test_drain_timeout_preserves_previously_inactive_web",
+    "test_updater_credentials.UpdaterCredentialTests.test_drain_timeout_restores_old_helper_and_active_web_without_migration",
+    "test_updater_credentials.UpdaterCredentialTests.test_isolated_migration_does_not_write_release_bytecode",
+    "test_updater_credentials.UpdaterCredentialTests.test_password_saved_after_journal_survives_candidate_health_rollback",
+    "test_updater_credentials.UpdaterCredentialTests.test_password_saved_after_journal_survives_offline_boot_recovery",
+    "test_updater_credentials.UpdaterCredentialTests.test_quiesce_drains_actual_old_helper_before_migration",
+    "test_updater_credentials.UpdaterCredentialTests.test_unrotated_factory_remains_restricted_after_rollback",
+    "test_updater_observer_admission.ObserverAdmissionTests.test_post_enqueue_observer_cannot_discard_the_accepted_worker",
+    "test_updater_platform.UpdaterPlatformTests.test_dispatcher_only_enqueues_infrastructure_up_without_waiting",
+    "test_updater_platform.UpdaterPlatformTests.test_stable_runner_and_ordered_fail_closed_recovery",
+    "test_video.VideoTests.test_ffmpeg_command_validates_and_uses_copy",
+    "test_video.VideoTests.test_parser_bounds_malformed_buffer",
+    "test_video.VideoTests.test_parser_handles_split_and_multiple_frames",
+    "test_video_freshness.VideoFreshnessTests.test_capture_batch_sends_only_latest_complete_independent_jpeg",
+    "test_video_freshness.VideoFreshnessTests.test_complete_oversized_jpeg_is_discarded_before_egress",
+    "test_video_freshness.VideoFreshnessTests.test_pending_partial_packet_disconnects_only_slow_consumer",
+    "test_video_worker.ProcessLivenessFixtureTests.test_disappearance_during_stat_read_is_not_running",
+    "test_video_worker.ProcessLivenessFixtureTests.test_live_and_zombie_states_retain_original_contract",
+    "test_video_worker.ProcessLivenessFixtureTests.test_missing_stat_is_not_running",
+    "test_video_worker.ProcessLivenessFixtureTests.test_permission_denial_is_not_process_absence",
+    "test_video_worker.ProcessLivenessFixtureTests.test_unknown_read_error_propagates",
+    "test_video_worker.VideoWorkerTests.test_cancel_during_spawn_still_reaps_the_created_process",
+    "test_video_worker.VideoWorkerTests.test_capture_cleanup_kills_a_term_resistant_descendant",
+    "test_video_worker.VideoWorkerTests.test_disconnected_viewer_is_removed",
+    "test_video_worker.VideoWorkerTests.test_genuine_stale_socket_is_recovered",
+    "test_video_worker.VideoWorkerTests.test_idle_listener_does_not_launch_capture",
+    "test_video_worker.VideoWorkerTests.test_last_viewer_stops_blocked_capture_before_fresh_reconnect",
+    "test_video_worker.VideoWorkerTests.test_late_accepted_callback_after_shutdown_cannot_claim_demand",
+    "test_video_worker.VideoWorkerTests.test_listener_refuses_to_delete_a_non_socket_path",
+    "test_video_worker.VideoWorkerTests.test_live_listener_without_cooperative_lock_is_preserved",
+    "test_video_worker.VideoWorkerTests.test_repeated_cancel_during_spawn_reaps_before_return",
+    "test_video_worker.VideoWorkerTests.test_repeated_run_cancel_keeps_lock_until_all_resources_close",
+    "test_video_worker.VideoWorkerTests.test_second_worker_cannot_replace_the_active_listener",
+    "test_video_worker.VideoWorkerTests.test_unplugged_or_exited_capture_is_rate_limited",
+    "test_video_worker.VideoWorkerTests.test_worker_shutdown_closes_subscriber_socket",
+    "test_workstation_route.InstallerTests.test_activation_rollback_preserves_identical_foreign_code_inode",
+    "test_workstation_route.InstallerTests.test_concurrent_uninstall_cannot_stop_installers_job",
+    "test_workstation_route.InstallerTests.test_directory_sync_failure_retains_unknown_creation",
+    "test_workstation_route.InstallerTests.test_foreign_correct_route_survives_uninstall",
+    "test_workstation_route.InstallerTests.test_foreign_exclusive_publication_is_not_creation_ownership",
+    "test_workstation_route.InstallerTests.test_install_writes_fixed_root_job_and_verifies_registration",
+    "test_workstation_route.InstallerTests.test_installer_cli_refuses_user_source_and_linux_before_loading_code",
+    "test_workstation_route.InstallerTests.test_installer_snapshot_uses_file_relative_path_without_user_imports",
+    "test_workstation_route.InstallerTests.test_interposed_foreign_state_directory_is_not_removed",
+    "test_workstation_route.InstallerTests.test_interposed_winner_at_first_mkdir_is_not_rolled_back_by_loser",
+    "test_workstation_route.InstallerTests.test_partial_file_stage_rolls_back_without_any_route_command",
+    "test_workstation_route.InstallerTests.test_persisted_journal_runtime_recovers_three_startups_then_cleans_new_route",
+    "test_workstation_route.InstallerTests.test_publication_sync_failure_retains_unknown_file_and_primary_error",
+    "test_workstation_route.InstallerTests.test_real_process_uninstall_contender_is_nonblocking_and_has_no_side_effects",
+    "test_workstation_route.InstallerTests.test_registration_failure_rolls_back_owned_route_and_created_resources",
+    "test_workstation_route.InstallerTests.test_revision2_archive_capture_is_bounded_strict_data_at_fixed_relative_path",
+    "test_workstation_route.InstallerTests.test_revision2_installer_consumes_data_only_without_root_cli",
+    "test_workstation_route.InstallerTests.test_revision2_root_entrypoint_loads_archive_data_without_vendor_trust",
+    "test_workstation_route.InstallerTests.test_revision2_runtime_reports_only_route_despite_offline_same_ip_id_changes",
+    "test_workstation_route.InstallerTests.test_rollback_never_removes_independently_changed_installed_code",
+    "test_workstation_route.InstallerTests.test_staging_registration_and_rollback_share_one_lock",
+    "test_workstation_route.InstallerTests.test_staging_rollback_preserves_identical_foreign_inode",
+    "test_workstation_route.InstallerTests.test_stale_uninstall_cannot_adopt_next_generation_before_lock_open",
+    "test_workstation_route.InstallerTests.test_uncertain_mutation_keeps_evidence_and_never_blindly_rolls_back",
+    "test_workstation_route.InstallerTests.test_uninstall_does_not_adopt_replaced_cleanup_journal",
+    "test_workstation_route.InstallerTests.test_uninstall_preserves_same_bytes_replacement_after_verification",
+    "test_workstation_route.InstallerTests.test_uninstall_refuses_unknown_directory_content_without_erasing_evidence",
+    "test_workstation_route.InstallerTests.test_uninstall_releases_admission_last_and_does_not_touch_next_install",
+    "test_workstation_route.InstallerTests.test_uninstall_stops_verified_job_and_removes_only_own_route_resources",
+    "test_workstation_route.InstallerTests.test_unknown_existing_resources_and_foreign_job_are_never_adopted",
+    "test_workstation_route.LifecycleTests.test_absence_inventory_is_strict_complete_numeric_and_unambiguous",
+    "test_workstation_route.LifecycleTests.test_absence_proof_rechecks_inventory_before_metadata_expiration",
+    "test_workstation_route.LifecycleTests.test_bad_ipv6_proof_never_authorizes_ipv4_mutation",
+    "test_workstation_route.LifecycleTests.test_bad_readback_cannot_claim_route",
+    "test_workstation_route.LifecycleTests.test_boot_change_never_makes_foreign_wrong_static_replaceable",
+    "test_workstation_route.LifecycleTests.test_boot_change_preserves_identical_foreign_correct_route_in_reconcile_and_cleanup",
+    "test_workstation_route.LifecycleTests.test_boot_expiration_still_requires_fresh_both_own_ip_proof",
+    "test_workstation_route.LifecycleTests.test_cleanup_deletes_only_exact_owned_route",
+    "test_workstation_route.LifecycleTests.test_complete_inventory_allows_selected_clone_fallback_not_old_static_claim",
+    "test_workstation_route.LifecycleTests.test_destroyed_utun_recovers_only_after_complete_positive_absence_proof",
+    "test_workstation_route.LifecycleTests.test_foreign_correct_is_never_claimed",
+    "test_workstation_route.LifecycleTests.test_foreign_replacement_is_preserved_on_cleanup",
+    "test_workstation_route.LifecycleTests.test_foreign_static_wrong_route_is_never_changed",
+    "test_workstation_route.LifecycleTests.test_legacy_or_missing_lifetime_metadata_never_authorizes_any_mutation",
+    "test_workstation_route.LifecycleTests.test_lifetime_change_during_mutation_is_uncertain_not_ownership_readback",
+    "test_workstation_route.LifecycleTests.test_lifetime_is_repeated_after_pending_before_each_network_mutation",
+    "test_workstation_route.LifecycleTests.test_mismatch_identity_refuses_without_write",
+    "test_workstation_route.LifecycleTests.test_missing_or_malformed_boot_observation_never_retires_a_claim",
+    "test_workstation_route.LifecycleTests.test_missing_owned_effective_route_is_uncertain_not_proof_of_removal",
+    "test_workstation_route.LifecycleTests.test_old_interface_name_reuse_cannot_authorize_deleting_foreign_route",
+    "test_workstation_route.LifecycleTests.test_owned_route_is_idempotent_then_reconciles_changed_utun",
+    "test_workstation_route.LifecycleTests.test_pending_record_is_not_proof_of_ownership",
+    "test_workstation_route.LifecycleTests.test_revision2_cleanup_restores_cloned_conflicting_host_baseline",
+    "test_workstation_route.LifecycleTests.test_revision2_ipv4_gateway_readback_is_not_a_direct_owned_route",
+    "test_workstation_route.LifecycleTests.test_revision2_ipv6_gateway_cannot_authorize_mutation",
+    "test_workstation_route.LifecycleTests.test_revision2_kernel_proof_matrix_refuses_missing_down_foreign_and_ambiguous",
+    "test_workstation_route.LifecycleTests.test_revision2_primary_mutation_error_survives_failed_uncertain_publication",
+    "test_workstation_route.LifecycleTests.test_revision2_repeated_proof_refuses_switch_before_each_mutation",
+    "test_workstation_route.LifecycleTests.test_revision2_root_runtime_and_cleanup_never_execute_tailscale",
+    "test_workstation_route.LifecycleTests.test_same_name_new_incarnation_can_recover_eligible_broad_lookup",
+    "test_workstation_route.LifecycleTests.test_same_name_new_incarnation_never_adopts_or_deletes_foreign_lookalike",
+    "test_workstation_route.LifecycleTests.test_scoped_or_nonselected_target_entries_prevent_false_absence",
+    "test_workstation_route.LifecycleTests.test_startup_after_kernel_boot_change_expires_old_claim_without_delete",
+    "test_workstation_route.LifecycleTests.test_uncertain_add_is_journaled_without_cleanup_hiding_failure",
+    "test_workstation_route.LifecycleTests.test_wrong_interface_address_family_labels_refuse_before_add_or_cleanup",
+    "test_workstation_route.LifecycleTests.test_wrong_route_is_repaired_only_after_pending_journal_and_fresh_proof",
+    "test_workstation_route.ParsingTests.test_identity_is_captured_once_for_local_config_not_baked_into_source",
+    "test_workstation_route.ParsingTests.test_interface_parser_rejects_multiple_headers_and_foreign_global_addresses",
+    "test_workstation_route.ParsingTests.test_pinned_config_cannot_introduce_hosts_commands_or_executables",
+    "test_workstation_route.ParsingTests.test_pinned_identity_or_peer_change_is_not_auto_adopted",
+    "test_workstation_route.ParsingTests.test_real_os_shapes_bind_wrong_route_to_pinned_interface",
+    "test_workstation_route.ParsingTests.test_revision2_capture_requires_exact_peer_fqdn",
+    "test_workstation_route.TrustTests.test_command_adapter_rejects_free_argv_and_bounds_processes",
+    "test_workstation_route.TrustTests.test_command_deadline_timeout_and_readonly_mode_cannot_mutate",
+    "test_workstation_route.TrustTests.test_command_exit_status_is_typed_without_secret_output",
+    "test_workstation_route.TrustTests.test_duplicate_and_malformed_observations_are_fail_closed",
+    "test_workstation_route.TrustTests.test_kernel_metadata_argv_is_fixed_trusted_numeric_and_bounded",
+    "test_workstation_route.TrustTests.test_kernel_metadata_reader_rejects_warnings_even_with_zero_exit",
+    "test_workstation_route.TrustTests.test_lock_never_creates_unowned_missing_lock",
+    "test_workstation_route.TrustTests.test_lock_rejects_unlinked_inode_after_acquisition",
+    "test_workstation_route.TrustTests.test_missing_duplicate_or_malformed_interface_generation_is_not_incarnation_proof",
+    "test_workstation_route.TrustTests.test_owned_store_rejects_wrong_owner_hardlinks_and_mutable_ancestors",
+    "test_workstation_route.TrustTests.test_python_is_not_the_mutable_xcode_selection_trampoline",
+    "test_workstation_route.TrustTests.test_revision2_capture_cli_requires_nonroot_owner_tty_and_pin_confirmation",
+    "test_workstation_route.TrustTests.test_revision2_capture_closed_owner_input_fails_without_emitting_pins",
+    "test_workstation_route.TrustTests.test_revision2_root_cannot_dispatch_cli_even_with_injected_trust",
+    "test_workstation_route.TrustTests.test_runtime_refuses_source_tree_before_any_command",
+    "test_workstation_route.TrustTests.test_shebangs_do_not_enter_mutable_xcode_before_the_guard",
+    "test_workstation_route.TrustTests.test_tailscale_minimal_environment_requests_cli_mode_without_a_shell",
+    "test_workstation_route.TrustTests.test_trusted_atomic_store_rejects_symlink_and_mutable_file"
+  ],
+  "tests_run": 628,
+  "failures": [],
+  "errors": [],
+  "skips": [],
+  "unexpected_successes": [],
+  "successful": true,
+  "source_manifest": {
+    "scripts/90-opikvm-update": {
+      "sha256": "57816e18d5b7a83d9cd94525d801b51581a17e1486f432fa5e6b9c7bd23ac287",
+      "mode": 493
+    },
+    "scripts/diagnose.sh": {
+      "sha256": "789d126798512ad89e5184e803692376012b538eace84988c6f970391f14dc99",
+      "mode": 493
+    },
+    "scripts/find_capture.sh": {
+      "sha256": "764c628c675f4cb85c686378f046e9debbab5fae19d06c828bebd45962f68819",
+      "mode": 493
+    },
+    "scripts/install.sh": {
+      "sha256": "b5569c43b60a38eecbe1e4f71ce3ee7e2c04c9fd426308b22f7aef37a57cea8e",
+      "mode": 493
+    },
+    "scripts/install_macos_route.py": {
+      "sha256": "3145a0a460f2a68e509d2e4f2ff54d42dd5ac3d1dcfefc72dbff59fb6c0241d0",
+      "mode": 420
+    },
+    "scripts/install_runtime.py": {
+      "sha256": "3ae98dd7d80852b6d001e8c5b617216aad2aef95f0625e8d670d7b984c77634f",
+      "mode": 420
+    },
+    "scripts/opikvm-helper.sh": {
+      "sha256": "c9b2e6ae0d2c24a9d7b8a4dd3234bb8d9d2aa7344ba5852c9dd9bc3ce8725d9e",
+      "mode": 493
+    },
+    "scripts/opikvm-tls": {
+      "sha256": "2b24ec91dcc22dc9256a3cbb1bec0e4439f7ae102068488e972d8d7efb94b416",
+      "mode": 493
+    },
+    "scripts/opikvm-update": {
+      "sha256": "7cfacb976226577296ce531a3a16192b29dbe74f183f902c746969a2704859c0",
+      "mode": 493
+    },
+    "scripts/reset_setup.sh": {
+      "sha256": "1c120bf2e8f7100c19c47997b22f9d12558b96920854954d9d3ad8eab3906fde",
+      "mode": 493
+    },
+    "scripts/setup_hid_gadget.sh": {
+      "sha256": "bebbe24c601dd7cf6b1154cfa88329cce3c0a99bf1a36e9a5bc9c2d02f2841e6",
+      "mode": 493
+    },
+    "scripts/tailscale_monitor.sh": {
+      "sha256": "58adab8d8d79a41212bcf3958e0ebdd74201e6ef9ff3300750a2b08e61508cc5",
+      "mode": 493
+    },
+    "scripts/uninstall.sh": {
+      "sha256": "00633ae6c4cdfe23b6b766e885362dfed145d27c808b76540bd2c1d4006cf194",
+      "mode": 493
+    },
+    "scripts/update-policy.json": {
+      "sha256": "e6ef9aadab38f61aed4f6c2fcb573f1990353d5b4c7e2dbc874d8820b5421552",
+      "mode": 420
+    },
+    "scripts/update.sh": {
+      "sha256": "e050f1ea96e8ad1bd15196b1608d336f63af787bbe26f92269bc23038f6a80d5",
+      "mode": 493
+    },
+    "src/opikvm/__init__.py": {
+      "sha256": "aba55404a1a331d6d683cba715ed3ebed4dd6ace11997b384c1684f9bd5b0aa1",
+      "mode": 420
+    },
+    "src/opikvm/__main__.py": {
+      "sha256": "53be1c3e292c63a0b97b818a89e020b6aa25c4cd9698c7f217135b5cc5efce41",
+      "mode": 420
+    },
+    "src/opikvm/api/__init__.py": {
+      "sha256": "880d804b338c9f3f71cbfbe19424ede7c0e29f80f1bc1ed3c5e9216415b54b9a",
+      "mode": 420
+    },
+    "src/opikvm/api/access.py": {
+      "sha256": "02fd18cce277092ab43d1347880c1450081c4023862d8e3c62ff476cdb11a2e9",
+      "mode": 420
+    },
+    "src/opikvm/api/common.py": {
+      "sha256": "8068252d270e827d06ebd57627f8e53828f3d096673470b516b8bb80092b6299",
+      "mode": 420
+    },
+    "src/opikvm/api/control.py": {
+      "sha256": "5d822dd3c4005b38ca8f6bb1568e7bbec797b4566d904be05f5ab9d83167fcd4",
+      "mode": 420
+    },
+    "src/opikvm/api/onboarding.py": {
+      "sha256": "12de1ef762a4b70338355dde671bd63188af1d1edec111aa70c94fda0d027871",
+      "mode": 420
+    },
+    "src/opikvm/api/runtime.py": {
+      "sha256": "c5ba54f61166007c19871a7e80f7a59cc3c04a232a44e7e179b7dc9b4001166b",
+      "mode": 420
+    },
+    "src/opikvm/app.py": {
+      "sha256": "8fec0a0099c8ccb4b3ff8c82ced00e61d507994585678b6fd90351f5fd9ffd9e",
+      "mode": 420
+    },
+    "src/opikvm/auth.py": {
+      "sha256": "7342b848909ae8e8e0871442f441928c988f2137528a0ba6e17bb25997f8a634",
+      "mode": 420
+    },
+    "src/opikvm/config.py": {
+      "sha256": "111ccc84b85df4307ec8fca367eaae61ecb9a50febe233ddd1af8e809d0911a4",
+      "mode": 420
+    },
+    "src/opikvm/hardware.py": {
+      "sha256": "ec2e51f8bb69122bebbe7a7c3954564f8f67822a642f0ad4657bd342f840bdcd",
+      "mode": 420
+    },
+    "src/opikvm/hid.py": {
+      "sha256": "05c3ed79736740b686961e8dcb38d387f631887870f02190095e405b5c18e827",
+      "mode": 420
+    },
+    "src/opikvm/hid_async.py": {
+      "sha256": "d1cbe5d802ab15d3bd8ed562bd03fa039b536bcd765b04de3a9020135a9bd9f1",
+      "mode": 420
+    },
+    "src/opikvm/media_adaptation.py": {
+      "sha256": "0f1e2ce19526d8bf92654c610e153c2b5fa4d2c05be261600e977664379c339c",
+      "mode": 420
+    },
+    "src/opikvm/media_feed.py": {
+      "sha256": "4f7e97f86e21ac8bf27108993cd102123c149e1bf93ba10da316dee02db6acc5",
+      "mode": 420
+    },
+    "src/opikvm/media_policy.py": {
+      "sha256": "b50d8ef17a398e54d2731f392ff271b43e8df99bd91e7452d4f37958817c8601",
+      "mode": 420
+    },
+    "src/opikvm/media_provider.py": {
+      "sha256": "a9a2315f1a8b4d19297b273069c8bd3a560bc14c5e7cad2a191249d4d58b6919",
+      "mode": 420
+    },
+    "src/opikvm/media_sdp.py": {
+      "sha256": "37a9c69eb6ae9973d9885cc45f2863c29711b497f366625a633740acd0529366",
+      "mode": 420
+    },
+    "src/opikvm/network.py": {
+      "sha256": "eaabd7f82fa69ef9cb066e58e627bb308c7816cbb70051cf58971c018608ef85",
+      "mode": 420
+    },
+    "src/opikvm/network_service.py": {
+      "sha256": "4b0033041424ab167b482e2ffe35147b476dd2a156ea697528d136bd0c2e4637",
+      "mode": 420
+    },
+    "src/opikvm/provisioning.py": {
+      "sha256": "81522490b69c6254399a311ae74df76359ff8ea20240aabbe56fa388807f224b",
+      "mode": 420
+    },
+    "src/opikvm/sessions.py": {
+      "sha256": "fa87800479aa7b38b740ec90b65b93a0f78ac18d38ccfddf8390e59b33b23da9",
+      "mode": 420
+    },
+    "src/opikvm/state.py": {
+      "sha256": "5ef0104379818330cffdf0f47ca37a85d50f671745c27d3059136294c25e47b5",
+      "mode": 420
+    },
+    "src/opikvm/state_cli.py": {
+      "sha256": "7d5ad693dd56e2f758d18e69ce07993e535992f5155434c82c0c72de760ab948",
+      "mode": 420
+    },
+    "src/opikvm/system.py": {
+      "sha256": "4ce76a491d5b52f144c4f9fb4bd26fef8e6ce1454d2c4724728e3168662981ae",
+      "mode": 420
+    },
+    "src/opikvm/tailscale.py": {
+      "sha256": "aa27e8b5509fd050807ba5d5490af83e105428e6aebfa98429ac4dbd7a5c46c6",
+      "mode": 420
+    },
+    "src/opikvm/tailscale_enrollment.py": {
+      "sha256": "883125eae9805aef40d88bc5527a9ef40791e5fd55c2f50524d9169c25868f33",
+      "mode": 420
+    },
+    "src/opikvm/tls_lifecycle.py": {
+      "sha256": "4eac05801898fca3c007d66259a504f45db00c1380dad1904d9ba1e4951284c4",
+      "mode": 420
+    },
+    "src/opikvm/tls_status.py": {
+      "sha256": "c445466a7decb4bdfa7aaa6542d13df1a5cdf00cdfe777d0f83cc2c624952f11",
+      "mode": 420
+    },
+    "src/opikvm/updater.py": {
+      "sha256": "472d3b36fc19faa508dd5b4e9bd6b152bbb99e680ba0d7f3bf0c28cd2169fca7",
+      "mode": 420
+    },
+    "src/opikvm/video.py": {
+      "sha256": "b63333783b413cd55311ecb3fec2d3a1e729b5a343eea2586b199c8f3efad02a",
+      "mode": 420
+    },
+    "src/opikvm/video_worker.py": {
+      "sha256": "125a7d9ab6d3c8d6a1cfb2d7f9ed330e2baa86fe46710f636688523c61b42f38",
+      "mode": 420
+    },
+    "src/opikvm/workstation_route.py": {
+      "sha256": "8d26187518c8b65fc74fe31b2933ffad06c209e78af7fc5929678e21348f3cc5",
+      "mode": 420
+    },
+    "systemd/opikvm-gadget.service": {
+      "sha256": "67f6f2223006305989eae4ba40309b9c3a10d1f6d4528a01c9f6672d551bc381",
+      "mode": 420
+    },
+    "systemd/opikvm-network.service": {
+      "sha256": "07fbe91b950fa6e41da86f1ba00aa2e543c1523e04cdc451fdd7507e310324b1",
+      "mode": 420
+    },
+    "systemd/opikvm-nginx.conf": {
+      "sha256": "2a11ae50df201f299747a2e7f23bba40fcd555eec2a9b1e9d0260e95eb1cb13f",
+      "mode": 420
+    },
+    "systemd/opikvm-tailscale.service": {
+      "sha256": "7f91bd30417e12743f6bf1399f23660a07308769e72d8ebc606c6059a1d35f58",
+      "mode": 420
+    },
+    "systemd/opikvm-tls.service": {
+      "sha256": "bcfebd0c54ab216ababfcc143de8942fb4a30de9be33a231504d55dc0f005588",
+      "mode": 420
+    },
+    "systemd/opikvm-tls.timer": {
+      "sha256": "eae7ad885ba08e40f4994c38a15225313c19a5ebb348c6a8f307f30c0a80f6a0",
+      "mode": 420
+    },
+    "systemd/opikvm-update-recover.service": {
+      "sha256": "b9ff7f39f6e356f82639b437596f0b1cc9c0fc9103f838ec2603d63a8bc852df",
+      "mode": 420
+    },
+    "systemd/opikvm-update-recovery.conf": {
+      "sha256": "676fc25a9466293da63142b3772b7a538ee40e04412725a8794a0810d632b473",
+      "mode": 420
+    },
+    "systemd/opikvm-update.service": {
+      "sha256": "e11b9b2e0061c5837a74a56d945e87930e47deaea8cc601aec9bd2e62f0da8d5",
+      "mode": 420
+    },
+    "systemd/opikvm-video.service": {
+      "sha256": "966fc0f94d4a62213191a051efaf9b70e166b138c52e2309abd05aca440ea921",
+      "mode": 420
+    },
+    "systemd/opikvm.service": {
+      "sha256": "c05824d8c7760be4212bf746cf11a771f469eaf7e919fa03000bff5f9c89b1a1",
+      "mode": 420
+    },
+    "tests/frontend.test.cjs": {
+      "sha256": "e6b43a632585a057ec60898141a6801c16c34130abd14a37899cd8690b6aa1a0",
+      "mode": 420
+    },
+    "tests/frontend_tls.test.cjs": {
+      "sha256": "a36b2bf4cd4b66f7e1632ba3765ad8b12cb1e72cc64c68d73e70ad1bcbe6fddc",
+      "mode": 420
+    },
+    "tests/test_app.py": {
+      "sha256": "f0519fe5f2af881a1a4e480fd15e17f6556cd0a0bd5c04682f8fe76d8c314348",
+      "mode": 420
+    },
+    "tests/test_auth_persistence_fsm.py": {
+      "sha256": "fab9eba3dba654f5eb8da5d8a705e7674cce8a8273c888b66d191c2522e62a00",
+      "mode": 420
+    },
+    "tests/test_browser_auth.py": {
+      "sha256": "032e72b2e7e067afc618f468d1c31f37ed05f6c68b142c9f7dc25107e7c9784b",
+      "mode": 420
+    },
+    "tests/test_config.py": {
+      "sha256": "40bfd9d959f719f78fe016d68fb331a7f85eba191357079330c62a787c7b9c01",
+      "mode": 420
+    },
+    "tests/test_connection_setup.py": {
+      "sha256": "c152444563d9df5dc59827aee7acf9a0f812dd557efb723f9232f60f4b741a17",
+      "mode": 420
+    },
+    "tests/test_control_fsm.py": {
+      "sha256": "69b80c0606a3f8d09a680c524b0e0badf4d588234df97953cea66b00070bf4cf",
+      "mode": 420
+    },
+    "tests/test_credential_drain_exit.py": {
+      "sha256": "ec4d1b9f9be402b8ee70b0871087256e276b8afc3d868468b55e34d61e5fcdbe",
+      "mode": 420
+    },
+    "tests/test_credential_drain_fsm.py": {
+      "sha256": "f30758e54430d55e98090803906b807eb685c56906b3798e493094200b5110b3",
+      "mode": 420
+    },
+    "tests/test_discovery_installation.py": {
+      "sha256": "604ee417eb97c313796a41faa233a5655d9dde6c9ad3760513fbda74ea42500e",
+      "mode": 420
+    },
+    "tests/test_enrollment_fsm.py": {
+      "sha256": "a77829022579d37fd00f9a2c78b009da31856b6aed1ad44f33bf2c0948218e5a",
+      "mode": 420
+    },
+    "tests/test_first_stage_watchdog.py": {
+      "sha256": "6bba743a0926cf8d441790b108503ee9952b7041980f4b541a99798f84150bdc",
+      "mode": 420
+    },
+    "tests/test_handoff_fsm.py": {
+      "sha256": "e3fd636e2fbfcb874c0ef663b2d69b294d1e6b8cba7820832d7e9c607e4692bb",
+      "mode": 420
+    },
+    "tests/test_hardware.py": {
+      "sha256": "50e2da2768e628d6348c03747a9200df6d72bdf8a0083be1989096707ac2eb23",
+      "mode": 420
+    },
+    "tests/test_hid.py": {
+      "sha256": "f5adda6b102153bb355b2d88d17fad45bc4e7f5235508071fc13800080fb94a2",
+      "mode": 420
+    },
+    "tests/test_hid_backpressure.py": {
+      "sha256": "b129dbcf583a1fc7415370fb49df17b4ee9756b3bd47874e682f532def5d8376",
+      "mode": 420
+    },
+    "tests/test_input_lifecycle_responsiveness.py": {
+      "sha256": "fa28a33f1cd73b1ba0cc98b08963f2fcd148a2d34390dfed188d28ff5d751c2f",
+      "mode": 420
+    },
+    "tests/test_input_responsiveness.py": {
+      "sha256": "83c6692c137cd44742b64f318bc83bfb1e4b762513be992a27eae122cfc5ca86",
+      "mode": 420
+    },
+    "tests/test_install_journal_durability.py": {
+      "sha256": "8514ef27aa6a5dfa3a81e0581768f82cafbf7d1fa1b67d37bd2cb318bac769c9",
+      "mode": 420
+    },
+    "tests/test_install_runtime.py": {
+      "sha256": "621a186a02ef55f473645abd5b4a66e0eb7c3f87f819cd7924043f80e9409089",
+      "mode": 420
+    },
+    "tests/test_install_runtime_credentials.py": {
+      "sha256": "716c12d5d9f58a87f4b5c94d79c4889a95bde23ddd9baf8fed5baac603fe2be3",
+      "mode": 420
+    },
+    "tests/test_local_discovery.py": {
+      "sha256": "e21cb77443d7363c4781ede7a7280af4bc2d5baa9a9d9bac3d5427a58bca398b",
+      "mode": 420
+    },
+    "tests/test_media_adaptation.py": {
+      "sha256": "dbeafb71eaac99aeef9ced94f47cf3a1e2f83011fc6b43ae265560c2630e8158",
+      "mode": 420
+    },
+    "tests/test_media_feed.py": {
+      "sha256": "d5689f8c9405f45c74412bc4721fd2ff8738765d6dc40adf970a5bf622f51dc7",
+      "mode": 420
+    },
+    "tests/test_media_policy.py": {
+      "sha256": "914a0a5ead80dce8b7f73f8405a6a321735305d94053432efb12e991b4a742f9",
+      "mode": 420
+    },
+    "tests/test_media_provider.py": {
+      "sha256": "9d9f06c8dd4beaf28ed45340d8e7d8a1f7344c771649c0fa47e9543e00c0a25c",
+      "mode": 420
+    },
+    "tests/test_media_sdp.py": {
+      "sha256": "21977c12fae8aaba2d24b4c037edf88e9283c1d23b00463c30cd12f0ebefda88",
+      "mode": 420
+    },
+    "tests/test_network.py": {
+      "sha256": "c1e135f16c445f472dd59b2a6e7b2c2a4024f55e51adde843e5f2f8d708ff253",
+      "mode": 420
+    },
+    "tests/test_network_recovery_fsm.py": {
+      "sha256": "b74eeba22d02c85b5194792e8e7023609d8c469fc122f06a6da0e6451bb85e09",
+      "mode": 420
+    },
+    "tests/test_network_watchdog.py": {
+      "sha256": "e8c476af9c87f2f093d90584d3a382fc9ea39d2ed1b0445d5d4a50664e86e28d",
+      "mode": 420
+    },
+    "tests/test_platform_cleanup.py": {
+      "sha256": "3d7348ecc40956036ba9acf3df76385271538da598b3a5f138ace26f6bcfc192",
+      "mode": 420
+    },
+    "tests/test_provisioning.py": {
+      "sha256": "ad2e0f5fd06635cbe4727e7d85f37ce0ad28d2d2b152865f869115d91d048c17",
+      "mode": 420
+    },
+    "tests/test_provisioning_boundary.py": {
+      "sha256": "f4e06813fde9ed73cd5f974ee29dab5999f3067233c9d1f956560c8808175f54",
+      "mode": 420
+    },
+    "tests/test_rollback_previous_credentials.py": {
+      "sha256": "e673e37b321daf79c5cf7bdb1fc9c1b21f5ddeb89daa03f19d6f2c0f6749105e",
+      "mode": 420
+    },
+    "tests/test_route_architecture.py": {
+      "sha256": "7a0f8f4f43c4e9402c1cdf473a5f2051d3284bfe7d795f0dad72a0b7444d2de5",
+      "mode": 420
+    },
+    "tests/test_route_boundaries.py": {
+      "sha256": "7ecef345311dac079f5220038dc4a3c9876b3d7faafba3879d3c38dc4113b489",
+      "mode": 420
+    },
+    "tests/test_scripts.py": {
+      "sha256": "3172e3be08482e1613aa463da5fb5cbe4355f95a91b212a6c137ff67e6c3d5aa",
+      "mode": 420
+    },
+    "tests/test_sessions.py": {
+      "sha256": "205f80c1d20b4cfef9a40ea3ba5769dec47c54a109fc4f36ea1a788fe7fe1faf",
+      "mode": 420
+    },
+    "tests/test_setup_update_api.py": {
+      "sha256": "f4dc73eef69aab7eae90ce322067acb168efec90d4d50ac7e9712a6dcbe04dcb",
+      "mode": 420
+    },
+    "tests/test_setup_update_jobs.py": {
+      "sha256": "e4d72c9dc70033f9865535fdb4cc6d914a633ab5ddd69f1bfb34f6ffc003eaf4",
+      "mode": 420
+    },
+    "tests/test_state.py": {
+      "sha256": "a4293e9da011e7f0125532ad766b85f173f549a9680e7b625b089ca03e1dcff5",
+      "mode": 420
+    },
+    "tests/test_status_responsiveness.py": {
+      "sha256": "4b6ba79635e97c4f3c2ec32e37ff849c3dee6b8ab87cc019787ce32b09762022",
+      "mode": 420
+    },
+    "tests/test_system.py": {
+      "sha256": "5658d140ef34208527e60e9f1fab76ee31d29c898c278f6f1e43e0a1053fc0f1",
+      "mode": 420
+    },
+    "tests/test_tailscale.py": {
+      "sha256": "cbf3b6643a14847edb0d3231fa607db4ab4582e81bc82bd20ba4f30f7ceeaed5",
+      "mode": 420
+    },
+    "tests/test_tailscale_enrollment.py": {
+      "sha256": "efd43ee16f9556dbec4aca61f0dcdb714f49f2d488547fed236734146d1f6809",
+      "mode": 420
+    },
+    "tests/test_tls_installation.py": {
+      "sha256": "5a9cf05e259f5b0f2bdc143b1fd0b6d30d69406468033d6d8bac5d47c58510bd",
+      "mode": 420
+    },
+    "tests/test_tls_lifecycle.py": {
+      "sha256": "d32a9c50e5667ad948c50d659c52b3eea419fff99fa82605aca4c88830f4a9c2",
+      "mode": 420
+    },
+    "tests/test_tls_nginx_proxy.py": {
+      "sha256": "1ac196bce3e103342588bcd0b003a44ef2f05819cbc9e4b685c5ceb8e14d2d76",
+      "mode": 420
+    },
+    "tests/test_tls_setup.py": {
+      "sha256": "1c51778452b4579e5ef7ab2c6d5b08c052c0dc4ea2403a392f2efc680f5b9e24",
+      "mode": 420
+    },
+    "tests/test_tls_status.py": {
+      "sha256": "2dc43d3fb629ce5f80485baa8ce928c5428238b57a3b278eb30439c3674fc6d2",
+      "mode": 420
+    },
+    "tests/test_update_sandbox.py": {
+      "sha256": "1f4ce7741ba1d8107eccb9eb52b72df416b1f739b2dd0f90fdad949abcfc87fe",
+      "mode": 420
+    },
+    "tests/test_updater.py": {
+      "sha256": "b0c03c35e9f33c1b6e09099f0f9a8179a186d3aa3dc661ee0f0782640437a6cc",
+      "mode": 420
+    },
+    "tests/test_updater_credentials.py": {
+      "sha256": "b55d55ca08cfa3815b6618d0e601b191e01b7b669bbfa80fec370eb098512533",
+      "mode": 420
+    },
+    "tests/test_updater_observer_admission.py": {
+      "sha256": "2f79da729c70c16d82a513afc2c8f79b92c666003af534218805fd2bd8b68968",
+      "mode": 420
+    },
+    "tests/test_updater_platform.py": {
+      "sha256": "5588604bea26b7b9832cad83baea92901daa611efaad40807411091864b0522e",
+      "mode": 420
+    },
+    "tests/test_video.py": {
+      "sha256": "60c710a5640f96971a8336416a1ad08ff5a97049cf359f49d395bdb0bc99904e",
+      "mode": 420
+    },
+    "tests/test_video_freshness.py": {
+      "sha256": "18d4692537edfb051de592beec71f2f61a5b3b54a4e0f829221eee1e9e764f1b",
+      "mode": 420
+    },
+    "tests/test_video_worker.py": {
+      "sha256": "3181fdf0af6c09eeb2edd30eb6601d9c4ed2ec36bffecd7f2147813fab4b309c",
+      "mode": 420
+    },
+    "tests/test_workstation_route.py": {
+      "sha256": "74f55ba0efbd2f67a3c888712295cd63219c597b8e98dda6199838dde68792e7",
+      "mode": 420
+    },
+    "web/app.js": {
+      "sha256": "741ab4537947650e04686c6a46af190ce2459cb648cd0489c36461884a3ff067",
+      "mode": 420
+    },
+    "web/index.html": {
+      "sha256": "0cae6170ccda3ee3a707f9882b7df89d7348b873db379659506aef98065f33ba",
+      "mode": 420
+    },
+    "web/style.css": {
+      "sha256": "6bb1e1727e459cf7280576f0630a50fce5ab537c18a7bdfb6adc18e5eefd8c14",
+      "mode": 420
+    }
+  },
+  "source_unchanged": true
+}

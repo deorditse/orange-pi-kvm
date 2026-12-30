@@ -102,7 +102,7 @@ async def auth_password(payload: PasswordRequest, request: Request):
     except (StateError, SystemActionError) as exc:
         raise HTTPException(status_code=400, detail='Password replacement failed') from exc
     runtime.sessions.revoke_all()
-    access._release_input()
+    await access.release_input_async()
     current = runtime.state_store.load()
     if (current.password_change_required or current.username != replacement
             or not hmac.compare_digest(current.password_hash, runtime.state_store._derive(payload.password, current.password_salt))):
@@ -116,7 +116,7 @@ async def auth_logout(request: Request):
         raise HTTPException(status_code=401, detail='Browser session is required')
     access._principal(request, restricted=True)
     runtime.sessions.revoke(request.cookies[COOKIE_NAME])
-    access._release_input()
+    await access.release_input_async()
     response = JSONResponse(access._description(request), headers={'Cache-Control': 'no-store'})
     response.delete_cookie(COOKIE_NAME, path='/', secure=access._https(request), httponly=True, samesite='strict')
     return response
@@ -124,9 +124,12 @@ async def auth_logout(request: Request):
 
 @router.get("/api/network/scan")
 async def scan_networks(request: Request) -> JSONResponse:
-    access.require(request, allow_setup_default=True)
+    generation = access.require(request, allow_setup_default=True)
     try:
-        return JSONResponse({"networks": runtime.network.scan()})
+        networks = await asyncio.to_thread(runtime.network.scan)
+        if access.require(request, allow_setup_default=True) != generation:
+            raise HTTPException(status_code=409, detail='Credentials changed; log in again')
+        return JSONResponse({"networks": networks})
     except NetworkError as exc:
         raise access._problem(exc, 503) from exc
 

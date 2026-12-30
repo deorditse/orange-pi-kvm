@@ -1,0 +1,270 @@
+{
+  "scope": "web/app.js and tests/frontend.test.cjs only; isolated worktree; no commit/push/deploy",
+  "baseline_head": "39966725caaddf6f82d9256bd9c7bd8e59a86e7d",
+  "evidence_note": "Every listed RED command was observed before its implementation: exit 1 / 0 pass / 1 fail for the stated production behavior. GREEN was subsequently observed in the command recorded per cycle; some commands included prior regressions. These are concise observations of actual tool results in this conversation, not reconstructed raw command output.",
+  "vertical_cycles": [
+    {
+      "observed_red": "First motion must not wait for the batching timer; actual []",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='high-frequency mouse movement' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='high-frequency mouse movement' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "Do not add motion to a nonempty TCP send queue; actual two mouse reports",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 2,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='socket backpressure' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='socket backpressure|high-frequency mouse movement' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "A blocked boundary terminates control for server disconnect cleanup; actual readyState 1, expected 3",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 3,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='a key-up boundary' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='a key-up boundary|socket backpressure|high-frequency mouse movement' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "Actual key-up report entered congested queue; expected []",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='critical key-up does not enter' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='critical key-up does not enter' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "status.className actual empty, expected bad",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='blur reports an unconfirmed release' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='blur reports an unconfirmed release' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "Actual stale mouse report sent after drain; expected []",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='motion older than 100ms' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='motion older than 100ms' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "The server clamps larger reports; range assertion false",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='large relative displacement' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='large relative displacement' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "Actual nine mouse reports for 32769 pixels; expected []",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='motion capacity overflow' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='motion capacity overflow' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "Got unwanted exception: transport failed",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='a websocket send failure' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='a websocket send failure' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "Transport progress needs a watchdog even with no mouse movement; actual undefined, expected function",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 3,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='a queued key report that does not drain' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='a queued key report that does not drain|release discards|a hidden document' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "A drained old batch must not close a fresh report; actual readyState 3, expected 1",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='an observed drain starts a fresh' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='an observed drain starts a fresh' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "Actual order motion,CAD,pending motion; expected motion,pending motion,CAD",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='CAD flushes pending movement' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='CAD flushes pending movement' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "status.className actual empty, expected bad",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='departure on a closing transport' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='departure on a closing transport' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "Last sent event actual KeyA up, expected fresh mouse dx9",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='an empty batching slot cannot' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='an empty batching slot cannot' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "status.className actual empty after deferred pointerlockchange, expected bad",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='deferred pointer-lock cleanup cannot' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='deferred pointer-lock cleanup cannot' tests/frontend.test.cjs"
+    },
+    {
+      "observed_red": "Actual KeyA down on old channel; expected []",
+      "red": {
+        "exit": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "green": {
+        "exit": 0,
+        "pass": 1,
+        "fail": 0
+      },
+      "red_command": "node --test --test-name-pattern='a new authentication attempt cannot' tests/frontend.test.cjs",
+      "green_command": "node --test --test-name-pattern='a new authentication attempt cannot' tests/frontend.test.cjs"
+    }
+  ],
+  "final": {
+    "node": "v24.5.0",
+    "command": "TMPDIR=/Users/dmitrijdeordice/.hermes/profiles/my-projects/cache/scratch node --test --test-reporter=tap tests/*.test.cjs",
+    "exit": 0,
+    "pass": 162,
+    "fail": 0,
+    "skip": 0,
+    "syntax": "node --check web/app.js; node --check tests/frontend.test.cjs: exit 0",
+    "diff_check": "git diff --check: exit 0",
+    "raw_output": "/Users/dmitrijdeordice/.hermes/profiles/my-projects/cache/scratch/frontend-input-final-tests.tap"
+  },
+  "hashes": {
+    "web/app.js": "1453e6c9cc041f32f2f7061361c1542e2b10ad1432d2855794c93532ec7f53dc",
+    "tests/frontend.test.cjs": "1bdf2d66a5cedff13466092851b69462774998e790618087772cd0b3bff333a9"
+  },
+  "limitations": [
+    "VM boundary tests do not establish physical HID delivery, actual browser latency, hardware or weak-network acceptance.",
+    "TCP queued bytes cannot be preempted; close handshake and server disconnect cleanup have no browser-guaranteed delivery deadline.",
+    "100ms watchdogs are application deadlines, not real-time guarantees under browser event-loop suspension.",
+    "Input releases are sent if admissible, otherwise channel fails closed with explicit unconfirmed-release warning; do not claim guaranteed release.",
+    "Default macOS TMPDIR /var is a symlink rejected by the existing TLS no-follow fixture. Full frontend gate passed when TMPDIR used the real profile scratch path; TLS files unchanged.",
+    "No live deployment or https://192.168.0.162/ acceptance performed by this frontend-only subtask."
+  ]
+}

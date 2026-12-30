@@ -1,0 +1,41 @@
+{
+  "review": "deleg_d6166704/task-0",
+  "passed": true,
+  "scope": "Incremental legacy MJPEG freshness fixes and advisory ProfileController only",
+  "candidate_tree": "d5cd5495c78bcce361ff1069bbb7c6260b81a302",
+  "supersedes": "Incomplete media execution component of responsiveness-review-017db024.json; AUTH-QUEUE-1 remains governed by separate input acceptance",
+  "security_concerns": [],
+  "logic_errors": [],
+  "sha256": {
+    "src/opikvm/video.py": "b63333783b413cd55311ecb3fec2d3a1e729b5a343eea2586b199c8f3efad02a",
+    "src/opikvm/video_worker.py": "125a7d9ab6d3c8d6a1cfb2d7f9ed330e2baa86fe46710f636688523c61b42f38",
+    "src/opikvm/media_adaptation.py": "0f1e2ce19526d8bf92654c610e153c2b5fa4d2c05be261600e977664379c339c",
+    "tests/test_video_freshness.py": "18d4692537edfb051de592beec71f2f61a5b3b54a4e0f829221eee1e9e764f1b",
+    "tests/test_media_adaptation.py": "dbeafb71eaac99aeef9ced94f47cf3a1e2f83011fc6b43ae265560c2630e8158"
+  },
+  "mode": "100644 for all scoped files; contents/modes verified before and after independent checks and rehashed by parent",
+  "execution": {
+    "runtime": "macOS repository Python3.13.9; bytecode disabled",
+    "unique_cases": 80,
+    "initial_run": 80,
+    "stress_rounds": 10,
+    "cases_per_stress_round": 15,
+    "total_invocations": 230,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "exit_code": 0,
+    "elapsed_seconds": 1.701,
+    "independent_adversarial_cases": 12,
+    "retained_suites": ["test_video", "test_video_freshness", "test_media_adaptation", "selected test_video_worker", "test_media_feed", "test_media_policy", "test_media_sdp", "test_media_provider"],
+    "negative_seams": ["fragmented header/payload and truncated EOF", "complete and split oversized JPEG plus valid recovery", "newest JPEG with unfinished next frame preserved", "real socket slow-viewer abort isolated from two healthy viewers", "one pending byte backpressure boundary", "controller bitrate/time/sampling thresholds and fresh epoch"],
+    "cleanup": "Disposable sockets/generators/tasks cleaned in finally; bounded close; ResourceWarning promoted to error without observed warnings"
+  },
+  "probe": {
+    "file": "media-acceptance-independent.py",
+    "sha256": "7bb3e095214b1d807d945e241851810c9f2119888b0569727b5fbedd76957bd8"
+  },
+  "nonblocking_suggestion": "Existing freshness tests use a single sock_recv; exact-length fixture receiving could avoid short-read flakiness. Independent readexactly probes passed; no production defect reproduced, no new source edits made.",
+  "remaining_gates": ["final source-bound native suite and input re-review", "accepted commit/publication and immutable activation", "live ordinary-browser/hardware acceptance"],
+  "excluded_acceptance": ["production WebRTC", "runtime encoder/controller wiring or IDR recovery", "kernel/proxy/browser frame-age performance", "weak-network impairment matrix", "archive of broader change"]
+}

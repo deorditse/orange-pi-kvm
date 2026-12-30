@@ -1,0 +1,112 @@
+{
+  "scope": "Media-only source changes, no commit/push/deploy and no production capture or network mutations",
+  "head": "39966725caaddf6f82d9256bd9c7bd8e59a86e7d",
+  "modified_files": [
+    "src/opikvm/video.py",
+    "src/opikvm/video_worker.py"
+  ],
+  "new_files": [
+    "src/opikvm/media_adaptation.py",
+    "tests/test_video_freshness.py",
+    "tests/test_media_adaptation.py"
+  ],
+  "red_green": [
+    {
+      "test": "test_video_freshness.VideoFreshnessTests.test_pending_partial_packet_disconnects_only_slow_consumer",
+      "red_exit": 1,
+      "red": "Real socket retained slow consumer with 61,453 pending bytes (< old 2MiB threshold)",
+      "green_exit": 0
+    },
+    {
+      "test": "test_video_freshness.VideoFreshnessTests.test_capture_batch_sends_only_latest_complete_independent_jpeg",
+      "red_exit": 1,
+      "red": "Actual disposable pipe -> worker -> Unix socket emitted old+new JPEG packets, not only new",
+      "green_exit": 0
+    },
+    {
+      "test": "test_video_freshness.VideoFreshnessTests.test_complete_oversized_jpeg_is_discarded_before_egress",
+      "red_exit": 1,
+      "red": "Complete oversized JPEG returned despite configured parser cap",
+      "green_exit": 0
+    },
+    {
+      "test": "test_media_adaptation.MediaAdaptationTests.test_controller_starts_at_lowest_approved_profile",
+      "red_exit": 1,
+      "red": "Missing new module (ModuleNotFoundError)",
+      "green_exit": 0
+    },
+    {
+      "test": "test_media_adaptation.MediaAdaptationTests.test_upgrades_one_step_after_twenty_seconds_of_measured_headroom",
+      "red_exit": 1,
+      "red": "Missing observe method (AttributeError)",
+      "green_exit": 0
+    },
+    {
+      "test": "test_media_adaptation.MediaAdaptationTests.test_congestion_downgrades_with_five_second_switch_floor",
+      "red_exit": 1,
+      "red": "All 5 congestion signal subtests kept 720p20 instead of downgrading at t=45",
+      "green_exit": 0
+    },
+    {
+      "test": "test_media_adaptation.MediaAdaptationTests.test_missing_samples_do_not_count_as_stable_headroom",
+      "red_exit": 1,
+      "red": "Two observations 21s apart incorrectly upgraded",
+      "green_exit": 0
+    },
+    {
+      "test": "test_media_adaptation.MediaAdaptationTests.test_invalid_feedback_is_rejected_and_discards_upgrade_credit",
+      "red_exit": 1,
+      "red": "40 subtest failures,20 type errors: malformed/unbounded feedback accepted or raised wrong exception",
+      "green_exit": 0
+    },
+    {
+      "test": "test_media_adaptation.MediaAdaptationTests.test_invalid_or_backward_clock_cannot_grant_upgrade_credit",
+      "red_exit": 1,
+      "red": "10 subtest failures,4 errors: invalid/backward clocks accepted or raised wrong exception",
+      "green_exit": 0
+    }
+  ],
+  "characterization_green": [
+    "test_media_adaptation.MediaAdaptationTests.test_marginal_headroom_never_upgrades_and_neutral_feedback_resets_stability"
+  ],
+  "rerun_specific_prefix": "TMPDIR=/Users/dmitrijdeordice/.hermes/profiles/my-projects/cache/scratch PYTHONPATH=src:tests .venv/bin/python -B -m unittest ",
+  "final_core_command": "TMPDIR=/Users/dmitrijdeordice/.hermes/profiles/my-projects/cache/scratch PYTHONPATH=src:tests .venv/bin/python -B /Users/dmitrijdeordice/.hermes/profiles/my-projects/cache/scratch/media-core-runner.py",
+  "final_core": {
+    "exit": 0,
+    "testsRun": 64,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "retained_baseline_ids": 54,
+    "new_ids": 10,
+    "inventory": "media-core-results.json"
+  },
+  "worker_suite": {
+    "status": "NOT ACCEPTED on macOS/Python3.13.9",
+    "unfiltered_exit": 124,
+    "unfiltered_timeout_seconds": 120,
+    "observed_failure": "test_genuine_stale_socket_is_recovered",
+    "observed_timeout": "test_late_accepted_callback_after_shutdown_cannot_claim_demand",
+    "baseline_isolation": "Both reproduce against unchanged git archive HEAD; stale exit1, late timeout exit124 after10s",
+    "later_selected_attempt": "Exit124 after60s; repeated_run_cancel case error, worker_shutdown wait timed out; no full green result",
+    "runtime_evidence": "Actual Python3.13 Server.wait_closed source waits accepted connections to detach; current cleanup awaits it before closing clients. Linux /proc/net/unix unavailable on macOS. Target Python3.9/native lifecycle suite remains required; no lifecycle code modified in this pass."
+  },
+  "audit": {
+    "media_feed": "LatestFrameMailbox is one-frame byte/age/epoch bounded, single-loop competing receivers, not broadcast/IPC; no runtime caller found",
+    "media_policy": "Immutable approved profiles and 480p15 default; exact authorized host/prflx UDP endpoint policy requires trusted direct/UDP observations; not admission or routing producer",
+    "media_provider": "Bounded fixed numeric-loopback HTTP adapter, raw-wire status/header remediations present and retained tests pass; no auth/session authority or provider process lifecycle",
+    "media_sdp": "Constrained single baseline H264 recvonly offer/PATCH binding and candidate quotas; no runtime caller; existing hand-narrowed browser fixture is not unmodified browser interoperability",
+    "native_evidence": "Recorded v1.22.1 native feasibility and actual decoded1590 synthetic browser frames plus loopback API/cleanup/resource evidence; not current installed runtime, physical HDMI or strict-direct/revocation/performance acceptance"
+  },
+  "remaining_blockers": [
+    "Protected owner/session/generation/Origin/CSRF/setup signalling composition; trusted expected peer producer; bounded request/session limits and reconciliation for ambiguous POST failures",
+    "Real periodic active/idle revocation and independent closure proof <=2s; fail-closed provider cleanup under API failure",
+    "Single-UVC latest timestamped feed to actual H264 encoder with output profiles, owned process lifecycle, bounded codec/IPC/egress queues and IDR recovery; advisory controller is complete but not wired into an encoder/runtime",
+    "Fresh independent Tailscale-direct observation with exact authorized peer plus actual nominated UDP endpoint; own tailnet IPv4 UDP8189-only bind and no fallback config",
+    "Unmodified real codec-preferenced browser offer through actual SDP validator/provider/admission; protected media decoding",
+    "Pinned MediaMTX immutable stage/service sandbox/config and rollback integration; MediaMTX not installed as production runtime",
+    "Native Python3.9 affected lifecycle suites, independent review, literal impairment3x60s percell/stall/10minsoak, physicalHDMI/HID and actual-browser acceptance",
+    "Kernel/proxy/browser queues and frame age remain unmeasured; disconnect-on-application-backlog does not bound them",
+    "No deployment: parent handles publication/install and owner sudo gate"
+  ]
+}
